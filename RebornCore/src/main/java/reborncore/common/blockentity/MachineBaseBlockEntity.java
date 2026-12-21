@@ -579,6 +579,14 @@ public class MachineBaseBlockEntity extends BlockEntity implements BlockEntityTi
 	}
 
 	@Override
+	public int getMaxStackSize() {
+		if(getOptionalInventory().isPresent()){
+			return getOptionalInventory().get().getMaxStackSize();
+		}
+		return WorldlyContainer.super.getMaxStackSize();
+	}
+
+	@Override
 	public boolean stillValid(Player playerEntity) {
 		if(getOptionalInventory().isPresent()){
 			return getOptionalInventory().get().stillValid(playerEntity);

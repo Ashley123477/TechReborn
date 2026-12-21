@@ -25,9 +25,11 @@
 package techreborn.blockentity.machine.tier0.block;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jspecify.annotations.Nullable;
 import reborncore.common.screen.BuiltScreenHandler;
 import reborncore.common.screen.BuiltScreenHandlerProvider;
 import reborncore.common.screen.builder.BlockEntityScreenHandlerBuilder;
@@ -64,6 +66,17 @@ public class BlockPlacerBlockEntity extends AbstractBlockBlockEntity implements 
 				return super.getItem(i);
 			}
 		};
+	}
+
+	// fake slot, just for display
+	@Override
+	public boolean canPlaceItem(int slot, ItemStack stack) {
+		return slot != FAKE_OUTPUT_SLOT && super.canPlaceItem(slot, stack);
+	}
+
+	@Override
+	public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction direction) {
+		return slot != FAKE_OUTPUT_SLOT && super.canPlaceItemThroughFace(slot, stack, direction);
 	}
 
 	// BuiltScreenHandlerProvider
