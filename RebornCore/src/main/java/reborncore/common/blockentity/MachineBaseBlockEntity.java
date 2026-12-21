@@ -41,6 +41,7 @@ import reborncore.common.network.NetworkManager;
 import reborncore.common.network.clientbound.CustomDescriptionPayload;
 import reborncore.common.recipes.IUpgradeHandler;
 import reborncore.common.recipes.RecipeCrafter;
+import reborncore.common.util.ItemHandlerUtils;
 import reborncore.common.util.RebornInventory;
 import reborncore.common.util.Tank;
 
@@ -411,6 +412,14 @@ public class MachineBaseBlockEntity extends BlockEntity implements BlockEntityTi
 		}
 		upgradeInventory.write(view, "Upgrades");
 		view.store("redstoneConfig", RedstoneConfiguration.CODEC.codec(), redstoneConfiguration);
+	}
+
+	@Override
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		super.preRemoveSideEffects(pos, state);
+		if (level != null) {
+			ItemHandlerUtils.dropItemHandler(level, pos, upgradeInventory);
+		}
 	}
 
 	// Inventory end

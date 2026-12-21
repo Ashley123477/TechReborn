@@ -26,7 +26,6 @@ package techreborn.blocks.storage.energy;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -46,7 +45,6 @@ import reborncore.api.blockentity.IMachineGuiHandler;
 import reborncore.common.BaseBlockEntityProvider;
 import reborncore.common.blocks.BlockWrenchEventHandler;
 import reborncore.common.powerSystem.PowerAcceptorBlockEntity;
-import reborncore.common.util.ItemHandlerUtils;
 import reborncore.common.util.WrenchUtils;
 import techreborn.init.TRBlockSettings;
 
@@ -115,12 +113,6 @@ public abstract class EnergyStorageBlock extends BaseBlockEntityProvider {
 		}
 
 		return super.useWithoutItem(state, worldIn, pos, playerIn, hitResult);
-	}
-
-	@Override
-	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel worldIn, BlockPos pos, boolean isMoving) {
-		ItemHandlerUtils.dropContainedItems(worldIn, pos);
-		super.affectNeighborsAfterRemoval(state, worldIn, pos, isMoving);
 	}
 
 	@Override
