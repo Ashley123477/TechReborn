@@ -66,7 +66,7 @@ class BlockLootTableProvider extends BlockLootSubProvider {
 	void generate() {
 		TRContent.StorageBlocks.values().each {
 			dropSelf(it.getBlock())
-			dropSelf(it.getSlabBlock())
+			add(it.getSlabBlock(), createSlabItemTable(it.getSlabBlock()))
 			dropSelf(it.getStairsBlock())
 			dropSelf(it.getWallBlock())
 		}
@@ -98,7 +98,7 @@ class BlockLootTableProvider extends BlockLootSubProvider {
 		dropSelf(TRContent.RUBBER_PLANKS)
 		dropSelf(TRContent.RUBBER_PRESSURE_PLATE)
 		dropSelf(TRContent.RUBBER_SAPLING)
-		dropSelf(TRContent.RUBBER_SLAB)
+		add(TRContent.RUBBER_SLAB, createSlabItemTable(TRContent.RUBBER_SLAB))
 		dropSelf(TRContent.RUBBER_STAIR)
 		dropSelf(TRContent.RUBBER_TRAPDOOR)
 		dropSelf(TRContent.RUBBER_WOOD)
