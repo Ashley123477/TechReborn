@@ -24,22 +24,22 @@
 
 package techreborn.blockentity.storage.energy.idsu;
 
-import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 import reborncore.common.powerSystem.RcEnergyTier;
 import reborncore.common.screen.BuiltScreenHandler;
 import reborncore.common.screen.BuiltScreenHandlerProvider;
 import reborncore.common.screen.builder.ScreenHandlerBuilder;
-import team.reborn.energy.api.EnergyStorage;
-import team.reborn.energy.api.base.DelegatingEnergyStorage;
-import team.reborn.energy.api.base.SimpleEnergyStorage;
+import reborncore.api.energy.EnergyStorage;
+import reborncore.api.energy.DelegatingEnergyStorage;
+import reborncore.api.energy.SimpleEnergyStorage;
 import techreborn.blockentity.storage.energy.EnergyStorageBlockEntity;
 import techreborn.config.TechRebornConfig;
 import techreborn.init.TRBlockEntities;
@@ -69,12 +69,12 @@ public class InterdimensionalSUBlockEntity extends EnergyStorageBlockEntity impl
 		return new DelegatingEnergyStorage(globalStorage, null) {
 			@Override
 			public long insert(long maxAmount, TransactionContext transaction) {
-				return backingStorage.get().insert(Math.min(maxAmount, getMaxInput(side)), transaction);
+				return backingStorage.insert(Math.min(maxAmount, getMaxInput(side)), transaction);
 			}
 
 			@Override
 			public long extract(long maxAmount, TransactionContext transaction) {
-				return backingStorage.get().extract(Math.min(maxAmount, getMaxOutput(side)), transaction);
+				return backingStorage.extract(Math.min(maxAmount, getMaxOutput(side)), transaction);
 			}
 		};
 	}

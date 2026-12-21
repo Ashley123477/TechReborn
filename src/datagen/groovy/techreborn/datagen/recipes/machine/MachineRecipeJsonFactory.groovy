@@ -25,9 +25,6 @@
 package techreborn.datagen.recipes.machine
 
 import com.mojang.serialization.JsonOps
-import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition
-import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditions
-import net.fabricmc.fabric.impl.datagen.FabricDataGenHelper
 import net.minecraft.advancements.Advancement.Builder
 import net.minecraft.advancements.Criterion
 import net.minecraft.advancements.criterion.InventoryChangeTrigger
@@ -42,6 +39,8 @@ import net.minecraft.core.registries.Registries
 import net.minecraft.tags.TagKey
 import net.minecraft.world.flag.FeatureFlag
 import net.minecraft.resources.Identifier
+import net.neoforged.neoforge.common.conditions.ICondition
+import net.neoforged.neoforge.common.conditions.NeoForgeConditions
 import org.jspecify.annotations.NonNull
 import reborncore.common.crafting.SizedIngredient
 import reborncore.common.crafting.RebornRecipe
@@ -60,7 +59,7 @@ class MachineRecipeJsonFactory<R extends RebornRecipe> {
 	protected int time = -1
 	protected Identifier customId = null
 	protected String source = null
-	protected List<ResourceCondition> conditions = []
+	protected List<ICondition> conditions = []
 
 	protected MachineRecipeJsonFactory(RecipeType<R> type, TechRebornRecipesProvider provider) {
 		this.type = type
@@ -168,8 +167,8 @@ class MachineRecipeJsonFactory<R extends RebornRecipe> {
 		return this
 	}
 
-	def condition(ResourceCondition conditionJsonProvider) {
-		this.conditions.add(conditionJsonProvider)
+	def condition(ICondition condition) {
+		this.conditions.add(condition)
 		return this
 	}
 
@@ -236,11 +235,7 @@ class MachineRecipeJsonFactory<R extends RebornRecipe> {
 
 		def recipe = createRecipe()
 
-		if (!conditions.isEmpty()) {
-			FabricDataGenHelper.addConditions(recipe, conditions.toArray(new ResourceCondition[0]))
-		}
-
-		exporter.accept(key, recipe, builder.build(advancementId))
+		exporter.accept(key, recipe, builder.build(advancementId), conditions.toArray(new ICondition[0]))
 	}
 
 	def getIdentifier() {
@@ -258,6 +253,6 @@ class MachineRecipeJsonFactory<R extends RebornRecipe> {
 	}
 
 	def feature(FeatureFlag flag) {
-		condition(DefaultResourceConditions.featuresEnabled(flag))
+		condition(NeoForgeConditions.featureFlagsEnabled(flag))
 	}
 }

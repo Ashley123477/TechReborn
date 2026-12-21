@@ -270,8 +270,8 @@ public class SolarPanelBlockEntity extends PowerAcceptorBlockEntity implements I
 
 	// MachineBaseBlockEntity
 	@Override
-	public void onLoad() {
-		super.onLoad();
+	public void onFirstTick() {
+		super.onFirstTick();
 		updatePanel();
 	}
 

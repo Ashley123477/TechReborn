@@ -1,7 +1,7 @@
 /*
  * This file is part of RebornCore, licensed under the MIT License (MIT).
  *
- * Copyright (c) 2021 TeamReborn
+ * Copyright (c) 2026 TeamReborn
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -24,62 +24,63 @@
 
 package reborncore.client;
 
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientBlockEntityEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
-import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
-import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.PackSource;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
+import net.neoforged.neoforge.client.event.lifecycle.ClientStartedEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddPackFindersEvent;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import reborncore.RebornCore;
-import reborncore.api.blockentity.UnloadHandler;
 import reborncore.client.gui.ThemeManager;
 import reborncore.client.gui.element.MachineFaceElementRenderer;
+import reborncore.client.gui.element.MachineFaceState;
 
 import java.util.Locale;
 
-public class RebornCoreClient implements ClientModInitializer {
+@Mod(value = RebornCore.MOD_ID, dist = Dist.CLIENT)
+public class RebornCoreClient {
 
-	@Override
-	public void onInitializeClient() {
-		RebornFluidRenderManager.setupClient();
-		ClientBoundPacketHandlers.init();
-		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("reborncore", "item_stack_renderer"), new ItemStackRenderer());
-		ItemTooltipCallback.EVENT.register(new StackToolTipHandler());
-		BlockOutlineRenderer outline = new BlockOutlineRenderer();
-		LevelRenderEvents.AFTER_BLOCK_OUTLINE_EXTRACTION.register(outline);
-		LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register(outline);
-		PictureInPictureRendererRegistry.register(MachineFaceElementRenderer::new);
+	public RebornCoreClient(IEventBus modBus) {
+		modBus.addListener(RebornFluidRenderManager::register);
+		modBus.addListener(ClientBoundPacketHandlers::register);
+		modBus.addListener(RegisterGuiLayersEvent.class, event ->
+			event.registerAboveAll(Identifier.fromNamespaceAndPath(RebornCore.MOD_ID, "item_stack_renderer"), new ItemStackRenderer()));
+		modBus.addListener(RegisterPictureInPictureRenderersEvent.class, event ->
+			event.register(MachineFaceState.class, MachineFaceElementRenderer::new));
+		modBus.addListener(AddClientReloadListenersEvent.class, event ->
+			event.addListener(Identifier.fromNamespaceAndPath(RebornCore.MOD_ID, "theme_manager"), new ThemeManager()));
+		modBus.addListener(AddPackFindersEvent.class, event -> event.addPackFinders(
+			Identifier.fromNamespaceAndPath(RebornCore.MOD_ID, "resourcepacks/reborncore_darkmode"),
+			PackType.CLIENT_RESOURCES,
+			Component.literal("reborncore/reborncore_darkmode"),
+			PackSource.BUILT_IN,
+			false,
+			Pack.Position.TOP
+		));
 
-		/* register UnloadHandler */
-		ClientBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((blockEntity, world) -> {
-			if (blockEntity instanceof UnloadHandler) ((UnloadHandler) blockEntity).onUnload();
-		});
+		NeoForge.EVENT_BUS.addListener(ItemTooltipEvent.class, event ->
+			StackToolTipHandler.getTooltip(event.getItemStack(), event.getContext(), event.getFlags(), event.getToolTip()));
 
-		ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
-			String strangeMcLang = client.getLanguageManager().getSelected();
+		NeoForge.EVENT_BUS.addListener(ClientStartedEvent.class, event -> {
+			String strangeMcLang = Minecraft.getInstance().getLanguageManager().getSelected();
 			RebornCore.locale = Locale.forLanguageTag(strangeMcLang.substring(0, 2));
 		});
 
-		ClientTickEvents.END_CLIENT_TICK.register(client -> {
-			if (client.options.keyJump.isDown()) {
+		NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> {
+			if (Minecraft.getInstance().options.keyJump.isDown()) {
 				ClientJumpEvent.EVENT.invoker().jump();
 			}
 		});
-
-		ResourceManagerHelper.get(PackType.CLIENT_RESOURCES)
-			.registerReloadListener(new ThemeManager());
-
-		ResourceManagerHelper.registerBuiltinResourcePack(
-			Identifier.fromNamespaceAndPath("reborncore", "reborncore_darkmode"),
-			FabricLoader.getInstance().getModContainer("reborncore").get(),
-			ResourcePackActivationType.NORMAL
-		);
 	}
 }

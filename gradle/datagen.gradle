@@ -1,0 +1,36 @@
+apply plugin: 'groovy'
+
+def datagenOutput = project.findProperty('datagen_output') ?: 'src/main/generated'
+
+sourceSets {
+	datagen {
+		compileClasspath += sourceSets.client.output
+		compileClasspath += sourceSets.client.compileClasspath
+		runtimeClasspath += sourceSets.client.output
+		runtimeClasspath += sourceSets.client.runtimeClasspath
+	}
+}
+
+dependencies {
+	datagenImplementation 'org.apache.groovy:groovy:5.0.3'
+}
+
+neoForge {
+	mods {
+		techreborn_datagen {
+			sourceSet sourceSets.datagen
+		}
+	}
+	runs {
+		datagen {
+			clientData()
+			sourceSet.set(sourceSets.datagen)
+			gameDirectory.set(project.file('run/datagen'))
+			programArgument '--mod'
+			programArgument 'techreborn_datagen'
+			programArgument '--all'
+			programArgument '--output'
+			programArgument project.file(datagenOutput).absolutePath
+		}
+	}
+}

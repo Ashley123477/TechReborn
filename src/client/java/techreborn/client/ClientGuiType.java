@@ -24,8 +24,8 @@
 
 package techreborn.client;
 
-import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import techreborn.blockentity.GuiType;
 import techreborn.blockentity.generator.PlasmaGeneratorBlockEntity;
 import techreborn.blockentity.generator.SolarPanelBlockEntity;
@@ -58,10 +58,14 @@ import techreborn.blockentity.storage.fluid.TankUnitBaseBlockEntity;
 import techreborn.blockentity.storage.item.StorageUnitBaseBlockEntity;
 import techreborn.client.gui.*;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 @SuppressWarnings("unused")
 public record ClientGuiType<T extends BlockEntity>(GuiType<T> guiType, GuiFactory<T> guiFactory) {
+	private static final List<ClientGuiType<?>> TYPES = new ArrayList<>();
+
 	public static final ClientGuiType<AdjustableSUBlockEntity> AESU = register(GuiType.AESU, GuiAESU::new);
 	public static final ClientGuiType<IronAlloyFurnaceBlockEntity> ALLOY_FURNACE = register(GuiType.ALLOY_FURNACE, GuiAlloyFurnace::new);
 	public static final ClientGuiType<AlloySmelterBlockEntity> ALLOY_SMELTER = register(GuiType.ALLOY_SMELTER, GuiAlloySmelter::new);
@@ -116,13 +120,17 @@ public record ClientGuiType<T extends BlockEntity>(GuiType<T> guiType, GuiFactor
 	public static final ClientGuiType<NuclearReactorBlockEntity> NUCLEAR_REACTOR = register(GuiType.NUCLEAR_REACTOR, GuiNuclearReactor::new);
 
 	public static <T extends BlockEntity> ClientGuiType<T> register(GuiType<T> type, GuiFactory<T> factory) {
-		return new ClientGuiType<>(type, factory);
+		ClientGuiType<T> clientType = new ClientGuiType<>(type, factory);
+		TYPES.add(clientType);
+		return clientType;
+	}
+
+	public static void registerScreens(RegisterMenuScreensEvent event) {
+		TYPES.forEach(type -> event.register(type.guiType.getScreenHandlerType(), type.guiFactory));
 	}
 
 	public ClientGuiType(GuiType<T> guiType, GuiFactory<T> guiFactory) {
 		this.guiType = Objects.requireNonNull(guiType);
 		this.guiFactory = Objects.requireNonNull(guiFactory);
-
-		MenuScreens.register(guiType.getScreenHandlerType(), guiFactory());
 	}
 }

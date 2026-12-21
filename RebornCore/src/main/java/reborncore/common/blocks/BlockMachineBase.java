@@ -24,10 +24,6 @@
 
 package reborncore.common.blocks;
 
-import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
-import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
-import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
-import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -50,6 +46,9 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.VanillaContainerWrapper;
 import reborncore.api.ToolManager;
 import reborncore.api.blockentity.IMachineGuiHandler;
 import reborncore.api.blockentity.IUpgrade;
@@ -192,10 +191,11 @@ public abstract class BlockMachineBase extends BaseBlockEntityProvider implement
 				}
 			} else if (stack.getItem() instanceof IUpgrade && blockEntity instanceof IUpgradeable upgradeableEntity) {
 				if (upgradeableEntity.canBeUpgraded()) {
-					int inserted = (int) insertItemStacked(
-							ContainerStorage.of(upgradeableEntity.getUpgradeInventory(), null),
-							ItemVariant.of(stack),
-							stack.getCount()
+					int inserted = ResourceHandlerUtil.insertStacking(
+							VanillaContainerWrapper.of(upgradeableEntity.getUpgradeInventory()),
+							ItemResource.of(stack),
+							stack.getCount(),
+							null
 					);
 					if (inserted > 0) {
 						stack.shrink(inserted);
@@ -211,27 +211,6 @@ public abstract class BlockMachineBase extends BaseBlockEntityProvider implement
 		}
 
 		return super.useWithoutItem(state, worldIn, pos, playerIn, hitResult);
-	}
-
-	// TODO: use the fabric one when it will be PR'ed.
-	public static long insertItemStacked(ContainerStorage inventory, ItemVariant variant, long maxAmount) {
-		long inserted = 0;
-		try (Transaction tx = Transaction.openOuter()) {
-			outer: for (int loop = 0; loop < 2; ++loop) {
-				for (SingleSlotStorage<ItemVariant> slot : inventory.getSlots()) {
-					if (slot.getResource().equals(variant) || loop == 1) {
-						inserted += slot.insert(variant, maxAmount - inserted, tx);
-
-						if (inserted == maxAmount) {
-							break outer;
-						}
-					}
-				}
-			}
-
-			tx.commit();
-		}
-		return inserted;
 	}
 
 	@Override

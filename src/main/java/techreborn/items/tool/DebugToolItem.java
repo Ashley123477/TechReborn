@@ -25,7 +25,7 @@
 package techreborn.items.tool;
 
 import reborncore.common.powerSystem.PowerSystem;
-import team.reborn.energy.api.EnergyStorage;
+import reborncore.api.energy.EnergyStorage;
 import techreborn.init.TRItemSettings;
 
 import net.minecraft.ChatFormatting;
@@ -66,7 +66,7 @@ public class DebugToolItem extends Item {
 			sendMessage(context, Component.literal(getPropertyString(value)));
 		});
 
-		EnergyStorage energyStorage = EnergyStorage.SIDED.find(context.getLevel(), context.getClickedPos(), context.getClickedFace());
+		EnergyStorage energyStorage = EnergyStorage.find(context.getLevel(), context.getClickedPos(), context.getClickedFace());
 		if (energyStorage != null) {
 			sendMessage(context, Component.literal(getRCPower(energyStorage)));
 		}

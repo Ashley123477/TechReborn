@@ -30,16 +30,19 @@ import com.google.gson.JsonSyntaxException;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.GsonHelper;
 import reborncore.common.util.FluidTextHelper;
 
 public record FluidValue(long rawValue) {
+	// 81000 per bucket
+	public static final long UNITS_PER_MILLIBUCKET = 81;
+	public static final long UNITS_PER_BUCKET = 1000 * UNITS_PER_MILLIBUCKET;
+
 	public static final FluidValue EMPTY = new FluidValue(0);
-	public static final FluidValue BUCKET_QUARTER = new FluidValue(FluidConstants.BUCKET / 4);
-	public static final FluidValue BUCKET = new FluidValue(FluidConstants.BUCKET);
+	public static final FluidValue BUCKET_QUARTER = new FluidValue(UNITS_PER_BUCKET / 4);
+	public static final FluidValue BUCKET = new FluidValue(UNITS_PER_BUCKET);
 
 	public static final Codec<FluidValue> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 		Codec.LONG.fieldOf("value").forGetter(FluidValue::getRawValue)
@@ -50,7 +53,7 @@ public record FluidValue(long rawValue) {
 	);
 
 	public static FluidValue fromMillibuckets(long millibuckets) {
-		return new FluidValue(millibuckets * 81);
+		return new FluidValue(millibuckets * UNITS_PER_MILLIBUCKET);
 	}
 
 	public FluidValue multiply(long value) {

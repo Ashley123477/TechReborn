@@ -24,13 +24,13 @@
 
 package techreborn.packets;
 
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import reborncore.common.blockentity.MachineBaseBlockEntity;
+import reborncore.common.network.NetworkManager;
 import techreborn.blockentity.GuiType;
 import techreborn.blockentity.machine.tier1.ElevatorBlockEntity;
 import techreborn.component.TRDataComponentTypes;
@@ -55,33 +55,33 @@ import techreborn.packets.serverbound.SuitNightVisionPayload;
 
 public class ServerboundPackets {
 	public static void init() {
-		ServerPlayNetworking.registerGlobalReceiver(AESUConfigPayload.ID, (payload, context) -> {
+		NetworkManager.registerServerReceiver(AESUConfigPayload.ID, (payload, context) -> {
 			var aesu = GuiType.AESU.getBlockEntity(context, payload, TRBlockEntities.ADJUSTABLE_SU);
 			aesu.handleGuiInputFromClient(payload.buttonID(), payload.shift(), payload.ctrl());
 		});
 
 
-		ServerPlayNetworking.registerGlobalReceiver(AutoCraftingLockPayload.ID, (payload, context) -> {
+		NetworkManager.registerServerReceiver(AutoCraftingLockPayload.ID, (payload, context) -> {
 			var autoCraftingTable = GuiType.AUTO_CRAFTING_TABLE.getBlockEntity(context, payload, TRBlockEntities.AUTO_CRAFTING_TABLE);
 			autoCraftingTable.locked = payload.locked();
 		});
 
-		ServerPlayNetworking.registerGlobalReceiver(RollingMachineLockPayload.ID, (payload, context) -> {
+		NetworkManager.registerServerReceiver(RollingMachineLockPayload.ID, (payload, context) -> {
 			var rollingMachine = GuiType.ROLLING_MACHINE.getBlockEntity(context, payload, TRBlockEntities.ROLLING_MACHINE);
 			rollingMachine.locked = payload.locked();
 		});
 
-		ServerPlayNetworking.registerGlobalReceiver(StorageUnitLockPayload.ID, (payload, context) -> {
+		NetworkManager.registerServerReceiver(StorageUnitLockPayload.ID, (payload, context) -> {
 			var storageUnit = GuiType.STORAGE_UNIT.getBlockEntity(context, payload, TRBlockEntities.STORAGE_UNIT);
 			storageUnit.setLocked(payload.locked());
 		});
 
-		ServerPlayNetworking.registerGlobalReceiver(FusionControlSizePayload.ID, (payload, context) -> {
+		NetworkManager.registerServerReceiver(FusionControlSizePayload.ID, (payload, context) -> {
 			var fusionControlComputer = GuiType.FUSION_CONTROLLER.getBlockEntity(context, payload, TRBlockEntities.FUSION_CONTROL_COMPUTER);
 			fusionControlComputer.changeSize(payload.sizeDelta());
 		});
 
-		ServerPlayNetworking.registerGlobalReceiver(RefundPayload.ID, (payload, context) -> {
+		NetworkManager.registerServerReceiver(RefundPayload.ID, (payload, context) -> {
 			if (!TechRebornConfig.allowManualRefund) {
 				return;
 			}
@@ -97,44 +97,44 @@ public class ServerboundPackets {
 			}
 		});
 
-		ServerPlayNetworking.registerGlobalReceiver(ChunkloaderPayload.ID, (payload, context) -> {
+		NetworkManager.registerServerReceiver(ChunkloaderPayload.ID, (payload, context) -> {
 			var chunkLoader = GuiType.CHUNK_LOADER.getBlockEntity(context, payload, TRBlockEntities.CHUNK_LOADER);
 			chunkLoader.handleGuiInputFromClient(payload.buttonID(), payload.sync() ? context.player() : null);
 		});
 
-		ServerPlayNetworking.registerGlobalReceiver(ExperiencePayload.ID, (payload, context) -> {
+		NetworkManager.registerServerReceiver(ExperiencePayload.ID, (payload, context) -> {
 			var ironFurnace = GuiType.IRON_FURNACE.getBlockEntity(context, payload, TRBlockEntities.IRON_FURNACE);
 			ironFurnace.handleGuiInputFromClient(context.player());
 		});
 
-		ServerPlayNetworking.registerGlobalReceiver(DetectorRadiusPayload.ID, (payload, context) -> {
+		NetworkManager.registerServerReceiver(DetectorRadiusPayload.ID, (payload, context) -> {
 			var playerDetector = GuiType.PLAYER_DETECTOR.getBlockEntity(context, payload, TRBlockEntities.PLAYER_DETECTOR);
 			playerDetector.handleGuiInputFromClient(payload.buttonAmount());
 		});
 
-		ServerPlayNetworking.registerGlobalReceiver(LaunchSpeedPayload.ID, (payload, context) -> {
+		NetworkManager.registerServerReceiver(LaunchSpeedPayload.ID, (payload, context) -> {
 			var launchpad = GuiType.LAUNCHPAD.getBlockEntity(context, payload, TRBlockEntities.LAUNCHPAD);
 			launchpad.handleGuiInputFromClient(payload.buttonAmount());
 		});
 
-		ServerPlayNetworking.registerGlobalReceiver(PumpDepthPayload.ID, (payload, context) -> {
+		NetworkManager.registerServerReceiver(PumpDepthPayload.ID, (payload, context) -> {
 			var pump = GuiType.PUMP.getBlockEntity(context, payload, TRBlockEntities.PUMP);
 			pump.handleDepthGuiInputFromClient(payload.buttonAmount());
 		});
 
-		ServerPlayNetworking.registerGlobalReceiver(PumpRangePayload.ID, (payload, context) -> {
+		NetworkManager.registerServerReceiver(PumpRangePayload.ID, (payload, context) -> {
 			var pump = GuiType.PUMP.getBlockEntity(context, payload, TRBlockEntities.PUMP);
 			pump.handleRangeGuiInputFromClient(payload.buttonAmount());
 		});
 
-		ServerPlayNetworking.registerGlobalReceiver(JumpPayload.ID, (payload, context) -> {
+		NetworkManager.registerServerReceiver(JumpPayload.ID, (payload, context) -> {
 			MachineBaseBlockEntity legacyMachineBase = (MachineBaseBlockEntity) context.player().level().getBlockEntity(payload.pos().below());
 			if (legacyMachineBase instanceof ElevatorBlockEntity) {
 				((ElevatorBlockEntity) legacyMachineBase).teleportUp(context.player());
 			}
 		});
 
-		ServerPlayNetworking.registerGlobalReceiver(SuitNightVisionPayload.ID, (payload, context) -> {
+		NetworkManager.registerServerReceiver(SuitNightVisionPayload.ID, (payload, context) -> {
 			for (EquipmentSlot equipmentSlot : EquipmentSlotGroup.ARMOR) {
 				ItemStack itemStack = context.player().getItemBySlot(equipmentSlot);
 				if (itemStack.is(TRContent.NANO_HELMET) || itemStack.is(TRContent.QUANTUM_HELMET)) {
@@ -144,7 +144,7 @@ public class ServerboundPackets {
 			}
 		});
 
-		ServerPlayNetworking.registerGlobalReceiver(QuantumSuitSprintPayload.ID, (payload, context) -> {
+		NetworkManager.registerServerReceiver(QuantumSuitSprintPayload.ID, (payload, context) -> {
 			for (EquipmentSlot equipmentSlot : EquipmentSlotGroup.ARMOR) {
 				ItemStack itemStack = context.player().getItemBySlot(equipmentSlot);
 				if (itemStack.is(TRContent.QUANTUM_LEGGINGS)) {

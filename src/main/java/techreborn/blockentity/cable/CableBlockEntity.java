@@ -24,7 +24,6 @@
 
 package techreborn.blockentity.cable;
 
-import net.fabricmc.fabric.api.lookup.v1.block.BlockApiCache;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -42,15 +41,18 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.model.data.ModelData;
+import net.neoforged.neoforge.model.data.ModelProperty;
 import org.jspecify.annotations.Nullable;
 import reborncore.api.IListInfoProvider;
 import reborncore.api.IToolDrop;
+import reborncore.api.energy.EnergyLookupCache;
 import reborncore.common.network.NetworkManager;
 import reborncore.common.network.clientbound.CustomDescriptionPayload;
 import reborncore.common.powerSystem.PowerSystem;
 import reborncore.common.util.StringUtils;
-import team.reborn.energy.api.EnergyStorage;
-import team.reborn.energy.api.base.SimpleSidedEnergyContainer;
+import reborncore.api.energy.EnergyStorage;
+import reborncore.api.energy.SimpleSidedEnergyContainer;
 import techreborn.blocks.cable.CableBlock;
 import techreborn.init.TRBlockEntities;
 import techreborn.init.TRContent;
@@ -60,6 +62,8 @@ import java.util.List;
 
 public class CableBlockEntity extends BlockEntity
 	implements BlockEntityTicker<CableBlockEntity>, IListInfoProvider, IToolDrop {
+	public static final ModelProperty<BlockState> COVER = new ModelProperty<>();
+
 	// Can't use SimpleEnergyStorage because the cable type is not available when the BE is constructed.
 	final SimpleSidedEnergyContainer energyContainer = new SimpleSidedEnergyContainer() {
 		@Override
@@ -89,7 +93,7 @@ public class CableBlockEntity extends BlockEntity
 	 * Adjacent caches, used to quickly query adjacent cable block entities.
 	 */
 	@SuppressWarnings("unchecked")
-	private final BlockApiCache<EnergyStorage, Direction>[] adjacentCaches = new BlockApiCache[6];
+	private final EnergyLookupCache[] adjacentCaches = new EnergyLookupCache[6];
 	/**
 	 * Bitmask to prevent input or output into/from the cable when the cable already transferred in the target direction.
 	 * This prevents double transfer rates, and back and forth between two cables.
@@ -143,6 +147,7 @@ public class CableBlockEntity extends BlockEntity
 
 	public void setCover(BlockState cover) {
 		this.cover = cover;
+		requestModelDataUpdate();
 		if (level != null && !level.isClientSide()) {
 			NetworkManager.sendToTracking(new CustomDescriptionPayload(getBlockPos(), this.saveWithoutMetadata(level.registryAccess())), this);
 		}
@@ -156,9 +161,9 @@ public class CableBlockEntity extends BlockEntity
 		energyContainer.amount = energy;
 	}
 
-	private BlockApiCache<EnergyStorage, Direction> getAdjacentCache(Direction direction) {
+	private EnergyLookupCache getAdjacentCache(Direction direction) {
 		if (adjacentCaches[direction.get3DDataValue()] == null) {
-			adjacentCaches[direction.get3DDataValue()] = BlockApiCache.create(EnergyStorage.SIDED, (ServerLevel) level, worldPosition.relative(direction));
+			adjacentCaches[direction.get3DDataValue()] = new EnergyLookupCache((ServerLevel) level, worldPosition.relative(direction), direction.getOpposite());
 		}
 		return adjacentCaches[direction.get3DDataValue()];
 	}
@@ -182,14 +187,14 @@ public class CableBlockEntity extends BlockEntity
 			for (Direction direction : Direction.values()) {
 				boolean foundSomething = false;
 
-				BlockApiCache<EnergyStorage, Direction> adjCache = getAdjacentCache(direction);
+				EnergyLookupCache adjCache = getAdjacentCache(direction);
 
 				if (adjCache.getBlockEntity() instanceof CableBlockEntity adjCable) {
 					if (adjCable.getCableType().getTransferRate() == getCableType().getTransferRate()) {
 						// Make sure cables are not used as regular targets.
 						foundSomething = true;
 					}
-				} else if (adjCache.find(direction.getOpposite()) != null) {
+				} else if (adjCache.find() != null) {
 					foundSomething = true;
 					targets.add(new CableTarget(direction, adjCache));
 				}
@@ -235,6 +240,7 @@ public class CableBlockEntity extends BlockEntity
 		super.loadAdditional(view);
 		energyContainer.amount = view.getLongOr("energy", 0);
 		cover = view.read("cover", BlockState.CODEC).orElse(null);
+		requestModelDataUpdate();
 	}
 
 	@Override
@@ -294,15 +300,15 @@ public class CableBlockEntity extends BlockEntity
 	}
 
 	@Override
-	public @Nullable BlockState getRenderData() {
-		return cover;
+	public ModelData getModelData() {
+		return cover == null ? ModelData.EMPTY : ModelData.of(COVER, cover);
 	}
 
-	private record CableTarget(Direction directionTo, BlockApiCache<EnergyStorage, Direction> cache) {
+	private record CableTarget(Direction directionTo, EnergyLookupCache cache) {
 
 		@Nullable
 		EnergyStorage find() {
-			return cache.find(directionTo.getOpposite());
+			return cache.find();
 		}
 	}
 }

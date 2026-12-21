@@ -26,7 +26,6 @@ package techreborn.client.events;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
-import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
@@ -41,6 +40,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import reborncore.api.IListInfoProvider;
 import reborncore.common.BaseBlockEntityProvider;
 import techreborn.blocks.cable.CableBlock;
@@ -57,13 +58,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-public class StackToolTipHandler implements ItemTooltipCallback {
+public class StackToolTipHandler {
 
 	public static final Map<Item, Boolean> ITEM_ID = Maps.newHashMap();
 	private static final List<Block> UNOBTAINABLE_ORES = Lists.newLinkedList();
 
 	public static void setup() {
-		ItemTooltipCallback.EVENT.register(new StackToolTipHandler());
+		NeoForge.EVENT_BUS.addListener(ItemTooltipEvent.class, event ->
+			getTooltip(event.getItemStack(), event.getContext(), event.getFlags(), event.getToolTip()));
 
 		for (TRContent.Ores ore : TRContent.Ores.values()) {
 			if (ore.isDeepslate()) {
@@ -74,8 +76,7 @@ public class StackToolTipHandler implements ItemTooltipCallback {
 		}
 	}
 
-	@Override
-	public void getTooltip(ItemStack stack, Item.TooltipContext tooltipContext, TooltipFlag tooltipType, List<Component> lines) {
+	public static void getTooltip(ItemStack stack, Item.TooltipContext tooltipContext, TooltipFlag tooltipType, List<Component> lines) {
 		Item item = stack.getItem();
 
 		// Can currently be executed by a ForkJoinPool.commonPool-worker when REI is in async search mode

@@ -29,4 +29,7 @@ import reborncore.common.config.Config;
 public class RebornCoreConfig {
 	@Config(config = "misc", key = "Selected Energy system", comment = "Possible values are: E (was FE, EU)")
 	public static String selectedSystem = "E";
+
+	@Config(config = "misc", key = "FE per energy", comment = "How much FE (the energy unit other mods use) one unit of energy is worth. Whole numbers from 1 upwards")
+	public static int forgeEnergyRate = 4;
 }

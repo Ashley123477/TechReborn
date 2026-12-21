@@ -25,7 +25,6 @@
 package reborncore.common.crafting;
 
 import com.mojang.serialization.MapCodec;
-import net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -34,11 +33,20 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
 public class RecipeManager {
+	private static final List<RecipeType<?>> SYNCED_TYPES = new ArrayList<>();
+
+	// clients only get the recipes we send
+	public static void syncRecipes(OnDatapackSyncEvent event) {
+		event.sendRecipes(SYNCED_TYPES);
+	}
+
 	public static RecipeType<RebornRecipe> newRecipeType(Identifier name) {
 		return newRecipeType(name, RebornRecipe.CODEC, RebornRecipe.PACKET_CODEC);
 	}
@@ -54,7 +62,7 @@ public class RecipeManager {
 
 		RecipeSerializer<R> serializer = new RecipeSerializer<>(codec.apply(type), packetCodec.apply(type));
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, name, serializer);
-		RecipeSynchronization.synchronizeRecipeSerializer(serializer);
+		SYNCED_TYPES.add(type);
 
 		return type;
 	}

@@ -100,8 +100,8 @@ public class LapotronicSUBlockEntity extends EnergyStorageBlockEntity implements
 
 	// MachineBaseBlockEntity
 	@Override
-	public void onLoad() {
-		super.onLoad();
+	public void onFirstTick() {
+		super.onFirstTick();
 		if (!(level instanceof ServerLevel)) return;
 
 		// 1. Collect information and change the relationship between surrounding blocks

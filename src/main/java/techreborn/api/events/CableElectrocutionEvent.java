@@ -24,16 +24,15 @@
 
 package techreborn.api.events;
 
-import net.fabricmc.fabric.api.event.Event;
-import net.fabricmc.fabric.api.event.EventFactory;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import reborncore.api.events.Event;
 import techreborn.blockentity.cable.CableBlockEntity;
 import techreborn.init.TRContent;
 
 public interface CableElectrocutionEvent {
-	Event<CableElectrocutionEvent> EVENT = EventFactory.createArrayBacked(CableElectrocutionEvent.class, (listeners) ->
+	Event<CableElectrocutionEvent> EVENT = new Event<>((listeners) ->
 		(livingEntity, cableType, blockPos, world, cableBlockEntity) -> {
 			for (CableElectrocutionEvent listener : listeners) {
 				if (!listener.electrocute(livingEntity, cableType, blockPos, world, cableBlockEntity)) {

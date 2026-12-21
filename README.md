@@ -6,6 +6,14 @@
 
 *Tech Reborn is a completely standalone tech mod including tools and machines to gather resources, process materials, and progress through the mod.*
 
+# Unofficial NeoForge port
+
+This is an unofficial port of Tech Reborn and Reborn Core to NeoForge, based on Tech Reborn 6.0.5 for Fabric. It is not made or supported by the Tech Reborn team, so please don't report problems with it to them.
+
+* Tech Reborn needs the matching version of Reborn Core, which is a separate mod built from this same project.
+* Tech Reborn energy is converted to and from Forge Energy (FE) at the edge of the mod. One unit is worth 4 FE unless you change `FE per energy` in `config/reborncore/misc.json`.
+* The downloads below are the original Fabric mod.
+
 # Downloads
 
 *Remember to always backup your worlds before adding or updating mods!*
@@ -35,6 +43,8 @@ Techreborn is available in a range of different languages, if you want to help o
 [![reborncore](https://i.imgur.com/NcOEWOh.png)](https://minecraft.curseforge.com/projects/reborncore/)
 
 # Credits
+
+All of the original work is by the Tech Reborn team:
 
 * Modmuss50 - Lead Developer
 * Gigabit101 - Developer

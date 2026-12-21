@@ -26,9 +26,6 @@ package reborncore.common.blockentity;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.netty.buffer.ByteBuf;
-import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
-import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
-import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -42,6 +39,12 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.RangedResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.VanillaContainerWrapper;
 import org.apache.commons.lang3.Validate;
 import org.jspecify.annotations.Nullable;
 import reborncore.common.util.NBTSerializable;
@@ -351,6 +354,14 @@ public class SlotConfiguration implements NBTSerializable {
 			return slotID;
 		}
 
+		private @Nullable ResourceHandler<ItemResource> getNeighbour(MachineBaseBlockEntity machineBase) {
+			return machineBase.getLevel().getCapability(Capabilities.Item.BLOCK, machineBase.getBlockPos().relative(side), side.getOpposite());
+		}
+
+		private ResourceHandler<ItemResource> getMachineSlot(MachineBaseBlockEntity machineBase) {
+			return RangedResourceHandler.ofSingleIndex(VanillaContainerWrapper.of(machineBase), slotID);
+		}
+
 		private void handleItemInput(MachineBaseBlockEntity machineBase) {
 			RebornInventory<?> inventory = machineBase.getOptionalInventory().get();
 			ItemStack targetStack = inventory.getItem(slotID);
@@ -358,10 +369,10 @@ public class SlotConfiguration implements NBTSerializable {
 				return;
 			}
 
-			StorageUtil.move(
-					ItemStorage.SIDED.find(machineBase.getLevel(), machineBase.getBlockPos().relative(side), side.getOpposite()),
-					ContainerStorage.of(machineBase, null).getSlot(slotID),
-					iv -> true,
+			ResourceHandlerUtil.move(
+					getNeighbour(machineBase),
+					getMachineSlot(machineBase),
+					item -> true,
 					4, // Move up to 4 per tick.
 					null
 			);
@@ -374,11 +385,11 @@ public class SlotConfiguration implements NBTSerializable {
 				return;
 			}
 
-			StorageUtil.move(
-					ContainerStorage.of(machineBase, null).getSlot(slotID),
-					ItemStorage.SIDED.find(machineBase.getLevel(), machineBase.getBlockPos().relative(side), side.getOpposite()),
-					iv -> true,
-					Long.MAX_VALUE,
+			ResourceHandlerUtil.move(
+					getMachineSlot(machineBase),
+					getNeighbour(machineBase),
+					item -> true,
+					Integer.MAX_VALUE,
 					null
 			);
 		}

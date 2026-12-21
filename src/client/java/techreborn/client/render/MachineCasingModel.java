@@ -25,7 +25,7 @@
 package techreborn.client.render;
 
 
-import net.fabricmc.fabric.api.client.model.loading.v1.BlockStateResolver;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.client.renderer.block.dispatch.BlockModelRotation;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
@@ -40,17 +40,24 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import techreborn.blocks.misc.BlockMachineCasing;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.neoforged.neoforge.client.model.block.CustomBlockModelDefinition;
+import techreborn.TechReborn;
 import techreborn.utils.DirectionUtils;
 
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 
 public record MachineCasingModel(BlockStateModelPart part) implements BlockStateModel {
 	public static final String MODEL_PATH = "block/machines/structure/";
 
-	public static void resolveBlockStates(BlockStateResolver.Context context) {
-		BlockMachineCasing block = (BlockMachineCasing) context.block();
+	private static Map<BlockState, BlockStateModel.UnbakedRoot> resolveBlockStates(StateDefinition<Block, BlockState> states) {
+		Map<BlockState, BlockStateModel.UnbakedRoot> models = new IdentityHashMap<>();
+		Block block = states.getOwner();
 		Identifier model = BuiltInRegistries.BLOCK.getKey(block).withPrefix(MODEL_PATH);
 		Material alone = new Material(model);
 		Material start = new Material(model.withSuffix("_start"));
@@ -59,7 +66,7 @@ public record MachineCasingModel(BlockStateModelPart part) implements BlockState
 		TextureSlots.Data.Builder builder = new TextureSlots.Data.Builder();
 		builder.addTexture(Direction.DOWN.getName(), alone);
 		builder.addTexture(Direction.UP.getName(), alone);
-		block.getStateDefinition().getPossibleStates().forEach(state -> {
+		states.getPossibleStates().forEach(state -> {
 			for (Direction direction : Direction.Plane.HORIZONTAL) {
 				switch (DirectionUtils.getHorizontalPart(direction, state.getValue(DirectionUtils.HORIZONTAL_NEIGHBORS))) {
 					case ALONE -> builder.addTexture(direction.getName(), alone);
@@ -69,8 +76,9 @@ public record MachineCasingModel(BlockStateModelPart part) implements BlockState
 				}
 			}
 			TextureSlots textures = new TextureSlots.Resolver().addLast(builder.build()).resolve(null);
-			context.setModel(state, new Unbaked(model, textures, alone));
+			models.put(state, new Unbaked(model, textures, alone));
 		});
+		return models;
 	}
 
 	@Override
@@ -86,6 +94,21 @@ public record MachineCasingModel(BlockStateModelPart part) implements BlockState
 	@Override
 	public @BakedQuad.MaterialFlags int materialFlags() {
 		return 0;
+	}
+
+	public record Definition() implements CustomBlockModelDefinition {
+		public static final Identifier ID = Identifier.fromNamespaceAndPath(TechReborn.MOD_ID, "machine_casing");
+		public static final MapCodec<Definition> CODEC = MapCodec.unit(Definition::new);
+
+		@Override
+		public Map<BlockState, BlockStateModel.UnbakedRoot> instantiate(StateDefinition<Block, BlockState> states, Supplier<String> sourceSupplier) {
+			return resolveBlockStates(states);
+		}
+
+		@Override
+		public MapCodec<? extends CustomBlockModelDefinition> codec() {
+			return CODEC;
+		}
 	}
 
 	public record Unbaked(Identifier id, TextureSlots textures, Material particle) implements BlockStateModel.UnbakedRoot {

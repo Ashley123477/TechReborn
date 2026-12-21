@@ -285,15 +285,8 @@ public class CableBlock extends BaseEntityBlock implements SimpleWaterloggedBloc
 	@Override
 	public BlockState getAppearance(BlockState state, BlockAndLightGetter renderView, BlockPos pos, Direction side, @Nullable BlockState sourceState, @Nullable BlockPos sourcePos) {
 		if (state.getValue(COVERED)) {
-			final BlockState cover;
-
-			if (renderView.getBlockEntityRenderData(pos) instanceof BlockState blockState) {
-				cover = blockState;
-			} else {
-				cover = Blocks.OAK_PLANKS.defaultBlockState();
-			}
-
-			return cover;
+			final BlockState cover = renderView.getModelData(pos).get(CableBlockEntity.COVER);
+			return cover != null ? cover : Blocks.OAK_PLANKS.defaultBlockState();
 		}
 
 		return super.getAppearance(state, renderView, pos, side, sourceState, sourcePos);

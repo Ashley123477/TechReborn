@@ -25,11 +25,11 @@
 package techreborn.client.keybindings;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.KeyMapping.Category;
 import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.lwjgl.glfw.GLFW;
 import techreborn.packets.serverbound.QuantumSuitSprintPayload;
 import techreborn.packets.serverbound.SuitNightVisionPayload;
@@ -40,28 +40,26 @@ public class KeyBindings {
 	// Actual keybindings are in TechRebornClient
 	public static final Category CATEGORY = new Category(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
 
-	public static KeyMapping suitNightVision;
-	public static KeyMapping quantumSuitSprint;
+	public static final KeyMapping suitNightVision = new KeyMapping("key.techreborn.suitNightVision",
+		InputConstants.Type.KEYSYM,
+		GLFW.GLFW_KEY_N,
+		CATEGORY);
+	public static final KeyMapping quantumSuitSprint = new KeyMapping("key.techreborn.quantumSuitSprint",
+		InputConstants.Type.KEYSYM,
+		GLFW.GLFW_KEY_R,
+		CATEGORY);
 
-	public static void registerKeys() {
-		suitNightVision = KeyMappingHelper.registerKeyMapping(
-			new KeyMapping("key.techreborn.suitNightVision",
-				InputConstants.Type.KEYSYM,
-				GLFW.GLFW_KEY_N,
-				CATEGORY));
-
-		quantumSuitSprint = KeyMappingHelper.registerKeyMapping(
-			new KeyMapping("key.techreborn.quantumSuitSprint",
-				InputConstants.Type.KEYSYM,
-				GLFW.GLFW_KEY_R,
-				CATEGORY));
+	public static void registerKeys(RegisterKeyMappingsEvent event) {
+		event.registerCategory(CATEGORY);
+		event.register(suitNightVision);
+		event.register(quantumSuitSprint);
 	}
 
 	public static void handleSuitNVToggle() {
-		ClientPlayNetworking.send(new SuitNightVisionPayload());
+		ClientPacketDistributor.sendToServer(new SuitNightVisionPayload());
 	}
 
 	public static void handleQuantumSuitSprintToggle() {
-		ClientPlayNetworking.send(new QuantumSuitSprintPayload());
+		ClientPacketDistributor.sendToServer(new QuantumSuitSprintPayload());
 	}
 }

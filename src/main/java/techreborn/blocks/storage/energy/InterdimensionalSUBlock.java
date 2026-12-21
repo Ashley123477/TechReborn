@@ -50,6 +50,7 @@ public class InterdimensionalSUBlock extends EnergyStorageBlock {
 		final BlockEntity blockEntity = context.getLevel().getBlockEntity(context.getClickedPos());
 		if (blockEntity instanceof InterdimensionalSUBlockEntity) {
 			((InterdimensionalSUBlockEntity) blockEntity).ownerUdid = context.getPlayer().getUUID().toString();
+			blockEntity.invalidateCapabilities();
 		}
 		return this.defaultBlockState();
 	}
@@ -60,6 +61,7 @@ public class InterdimensionalSUBlock extends EnergyStorageBlock {
 		BlockEntity blockEntity = world.getBlockEntity(pos);
 		if (blockEntity instanceof InterdimensionalSUBlockEntity) {
 			((InterdimensionalSUBlockEntity) blockEntity).ownerUdid = placer.getUUID().toString();
+			blockEntity.invalidateCapabilities();
 		}
 	}
 

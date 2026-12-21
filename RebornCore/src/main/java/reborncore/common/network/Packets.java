@@ -24,8 +24,6 @@
 
 package reborncore.common.network;
 
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import reborncore.common.network.clientbound.ChunkSyncPayload;
 import reborncore.common.network.clientbound.CustomDescriptionPayload;
 import reborncore.common.network.clientbound.FluidConfigSyncPayload;
@@ -42,26 +40,26 @@ import reborncore.common.network.serverbound.SlotSavePayload;
 
 public class Packets {
 	public static void register() {
-		clientbound(PayloadTypeRegistry.clientboundPlay());
-		serverbound(PayloadTypeRegistry.serverboundPlay());
+		clientbound();
+		serverbound();
 	}
 
-	private static void clientbound(PayloadTypeRegistry<RegistryFriendlyByteBuf> registry) {
-		registry.register(ChunkSyncPayload.ID, ChunkSyncPayload.PACKET_CODEC);
-		registry.register(CustomDescriptionPayload.ID, CustomDescriptionPayload.PACKET_CODEC);
-		registry.register(FluidConfigSyncPayload.ID, FluidConfigSyncPayload.PACKET_CODEC);
-		registry.register(QueueItemStacksPayload.ID, QueueItemStacksPayload.PACKET_CODEC);
-		registry.register(ScreenHandlerUpdatePayload.ID, ScreenHandlerUpdatePayload.PACKET_CODEC);
-		registry.register(SlotSyncPayload.ID, SlotSyncPayload.PACKET_CODEC);
+	private static void clientbound() {
+		NetworkManager.registerClientbound(ChunkSyncPayload.ID, ChunkSyncPayload.PACKET_CODEC);
+		NetworkManager.registerClientbound(CustomDescriptionPayload.ID, CustomDescriptionPayload.PACKET_CODEC);
+		NetworkManager.registerClientbound(FluidConfigSyncPayload.ID, FluidConfigSyncPayload.PACKET_CODEC);
+		NetworkManager.registerClientbound(QueueItemStacksPayload.ID, QueueItemStacksPayload.PACKET_CODEC);
+		NetworkManager.registerClientbound(ScreenHandlerUpdatePayload.ID, ScreenHandlerUpdatePayload.PACKET_CODEC);
+		NetworkManager.registerClientbound(SlotSyncPayload.ID, SlotSyncPayload.PACKET_CODEC);
 	}
 
-	private static void serverbound(PayloadTypeRegistry<RegistryFriendlyByteBuf> registry) {
-		registry.register(ChunkLoaderRequestPayload.ID, ChunkLoaderRequestPayload.PACKET_CODEC);
-		registry.register(FluidConfigSavePayload.ID, FluidConfigSavePayload.PACKET_CODEC);
-		registry.register(FluidIoSavePayload.ID, FluidIoSavePayload.PACKET_CODEC);
-		registry.register(IoSavePayload.ID, IoSavePayload.PACKET_CODEC);
-		registry.register(SetRedstoneStatePayload.ID, SetRedstoneStatePayload.CODEC);
-		registry.register(SlotConfigSavePayload.ID, SlotConfigSavePayload.PACKET_CODEC);
-		registry.register(SlotSavePayload.ID, SlotSavePayload.PACKET_CODEC);
+	private static void serverbound() {
+		NetworkManager.registerServerbound(ChunkLoaderRequestPayload.ID, ChunkLoaderRequestPayload.PACKET_CODEC);
+		NetworkManager.registerServerbound(FluidConfigSavePayload.ID, FluidConfigSavePayload.PACKET_CODEC);
+		NetworkManager.registerServerbound(FluidIoSavePayload.ID, FluidIoSavePayload.PACKET_CODEC);
+		NetworkManager.registerServerbound(IoSavePayload.ID, IoSavePayload.PACKET_CODEC);
+		NetworkManager.registerServerbound(SetRedstoneStatePayload.ID, SetRedstoneStatePayload.CODEC);
+		NetworkManager.registerServerbound(SlotConfigSavePayload.ID, SlotConfigSavePayload.PACKET_CODEC);
+		NetworkManager.registerServerbound(SlotSavePayload.ID, SlotSavePayload.PACKET_CODEC);
 	}
 }

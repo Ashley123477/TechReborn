@@ -24,31 +24,21 @@
 
 package techreborn.world;
 
-import net.fabricmc.fabric.api.biome.v1.BiomeModificationContext;
-import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
-import net.fabricmc.fabric.api.biome.v1.BiomeSelectionContext;
-import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
-import net.fabricmc.fabric.api.biome.v1.ModificationPhase;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
-import net.minecraft.tags.BiomeTags;
-import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.grower.TreeGrower;
-import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
-import techreborn.config.TechRebornConfig;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import techreborn.init.TRContent;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
 // /fill ~ ~ ~ ~20 ~20 ~20 air replace #minecraft:base_stone_overworld
 public class WorldGenerator {
@@ -76,30 +66,7 @@ public class WorldGenerator {
 	);
 
 	public static void initWorldGen() {
-		if (!TechRebornConfig.enableOreGeneration && !TechRebornConfig.enableRubberTreeGeneration && !TechRebornConfig.enableOilLakeGeneration) {
-			return;
-		}
-
-		BiomeModifications.create(Identifier.fromNamespaceAndPath("techreborn", "features"))
-				.add(ModificationPhase.ADDITIONS, BiomeSelectors.all(), oreModifier())
-				.add(ModificationPhase.ADDITIONS, BiomeSelectors.tag(BiomeTags.IS_FOREST)
-					.or(BiomeSelectors.tag(BiomeTags.IS_TAIGA))
-					.or(BiomeSelectors.includeByKey(Biomes.SWAMP)), rubberTreeModifier())
-				.add(ModificationPhase.ADDITIONS, BiomeSelectors.tag(BiomeTags.IS_OVERWORLD), oilLakeModifier());
-	}
-
-	private static BiConsumer<BiomeSelectionContext, BiomeModificationContext> oreModifier() {
-		return (biomeSelectionContext, biomeModificationContext) -> {
-			if (!TechRebornConfig.enableOreGeneration) {
-				return;
-			}
-
-			for (TROreFeatureConfig feature : ORE_FEATURES) {
-				if (feature.biomeSelector().test(biomeSelectionContext)) {
-					biomeModificationContext.getGenerationSettings().addFeature(GenerationStep.Decoration.UNDERGROUND_ORES, feature.placedFeature());
-				}
-			}
-		};
+		Registry.register(NeoForgeRegistries.BIOME_MODIFIER_SERIALIZERS, Identifier.fromNamespaceAndPath("techreborn", "features"), TRBiomeModifier.CODEC);
 	}
 
 	private static List<TROreFeatureConfig> getOreFeatures() {
@@ -108,22 +75,5 @@ public class WorldGenerator {
 				.filter(ores -> ores.distribution.isGenerating())
 				.map(TROreFeatureConfig::of)
 				.toList();
-	}
-
-	private static BiConsumer<BiomeSelectionContext, BiomeModificationContext> rubberTreeModifier() {
-		if (!TechRebornConfig.enableRubberTreeGeneration) {
-			return (biomeSelectionContext, biomeModificationContext) -> {};
-		}
-
-		return (biomeSelectionContext, biomeModificationContext) ->
-				biomeModificationContext.getGenerationSettings().addFeature(GenerationStep.Decoration.VEGETAL_DECORATION, RUBBER_TREE_PATCH_PLACED_FEATURE);
-	}
-
-	private static Consumer<BiomeModificationContext> oilLakeModifier(){
-		if (!TechRebornConfig.enableOilLakeGeneration) {
-			return (biomeModificationContext) -> {};
-		}
-
-		return (biomeModificationContext) -> biomeModificationContext.getGenerationSettings().addFeature(GenerationStep.Decoration.LAKES, OIL_LAKE_PLACED_FEATURE);
 	}
 }

@@ -48,7 +48,7 @@ import reborncore.common.fluid.FluidUtils;
 import reborncore.common.powerSystem.PowerAcceptorBlockEntity;
 import reborncore.common.screen.Syncable;
 import reborncore.common.screen.slot.*;
-import team.reborn.energy.api.EnergyStorageUtil;
+import reborncore.api.energy.EnergyStorage;
 
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -114,7 +114,7 @@ public class BlockEntityScreenHandlerBuilder {
 
 	public BlockEntityScreenHandlerBuilder energySlot(final int index, final int x, final int y) {
 		this.parent.slots.add(new FilteredSlot(this.inventory, index, x, y)
-				.setFilter(EnergyStorageUtil::isEnergyStorage));
+				.setFilter(EnergyStorage::isEnergyStorage));
 		return this;
 	}
 

@@ -24,7 +24,6 @@
 
 package techreborn.client.gui;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.util.Util;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -33,6 +32,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import reborncore.client.gui.Theme;
 import reborncore.client.gui.ThemeManager;
 import techreborn.config.TechRebornConfig;
@@ -74,7 +74,7 @@ public class GuiManual extends Screen {
 		if (TechRebornConfig.allowManualRefund) {
 			addRenderableWidget(
 				Button.builder(Component.translatable("techreborn.manual.refundbtn"), button -> {
-					ClientPlayNetworking.send(new RefundPayload());
+					ClientPacketDistributor.sendToServer(new RefundPayload());
 					minecraft.setScreen(null);
 				}).bounds((width / 2 - 30), y + 160, 60, 20).build()
 			);

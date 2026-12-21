@@ -25,18 +25,18 @@
 package techreborn.client.compat.jei;
 
 import mezz.jei.api.IModPlugin;
+import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.helpers.IJeiHelpers;
-import mezz.jei.api.recipe.types.IRecipeHolderType;
 import mezz.jei.api.registration.*;
 import mezz.jei.api.runtime.IJeiRuntime;
-import net.fabricmc.fabric.api.client.recipe.v1.sync.ClientRecipeSynchronizedEvent;
-import net.fabricmc.fabric.api.recipe.v1.sync.SynchronizedRecipes;
-import net.fabricmc.fabric.impl.recipe.sync.SynchronizedRecipesImpl;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.crafting.RecipeMap;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import reborncore.client.gui.GuiBase;
-import reborncore.common.crafting.RebornRecipe;
 import techreborn.client.compat.jei.gui.handler.GuiBaseExtraAreaHandler;
 import techreborn.client.compat.jei.gui.render.RecipeClickAreaRenderable;
 import techreborn.client.compat.jei.recipe.category.*;
@@ -51,43 +51,20 @@ import techreborn.recipe.recipes.*;
 import java.util.List;
 import java.util.stream.IntStream;
 
+import static techreborn.client.compat.jei.JEIRecipeTypes.*;
+
+@JeiPlugin
 public class JEIPlugin implements IModPlugin {
 	public static final Identifier UID = Identifier.parse("techreborn:techreborn");
 
-	public static SynchronizedRecipes recipeMap = SynchronizedRecipesImpl.EMPTY;
+	public static RecipeMap recipeMap = RecipeMap.EMPTY;
 
 	public static IJeiHelpers jeiHelpers;
 	public static IJeiRuntime jeiRuntime;
 
-	public static final IRecipeHolderType<RebornRecipe> ALLOY_SMELTER = IRecipeHolderType.create(ModRecipes.ALLOY_SMELTER);
-	public static final IRecipeHolderType<AssemblingMachineRecipe> ASSEMBLING_MACHINE = IRecipeHolderType.create(ModRecipes.ASSEMBLING_MACHINE);
-	public static final IRecipeHolderType<BlastFurnaceRecipe> BLAST_FURNACE = IRecipeHolderType.create(ModRecipes.BLAST_FURNACE);
-	public static final IRecipeHolderType<CentrifugeRecipe> CENTRIFUGE = IRecipeHolderType.create(ModRecipes.CENTRIFUGE);
-	public static final IRecipeHolderType<RebornRecipe> CHEMICAL_REACTOR = IRecipeHolderType.create(ModRecipes.CHEMICAL_REACTOR);
-	public static final IRecipeHolderType<RebornRecipe> COMPRESSOR = IRecipeHolderType.create(ModRecipes.COMPRESSOR);
-	public static final IRecipeHolderType<RebornRecipe> DISTILLATION_TOWER = IRecipeHolderType.create(ModRecipes.DISTILLATION_TOWER);
-	public static final IRecipeHolderType<RebornRecipe> EXTRACTOR = IRecipeHolderType.create(ModRecipes.EXTRACTOR);
-	public static final IRecipeHolderType<FluidReplicatorRecipe> FLUID_REPLICATOR = IRecipeHolderType.create(ModRecipes.FLUID_REPLICATOR);
-	public static final IRecipeHolderType<FusionReactorRecipe> FUSION_REACTOR = IRecipeHolderType.create(ModRecipes.FUSION_REACTOR);
-	public static final IRecipeHolderType<RebornRecipe> GRINDER = IRecipeHolderType.create(ModRecipes.GRINDER);
-	public static final IRecipeHolderType<RebornRecipe> IMPLOSION_COMPRESSOR = IRecipeHolderType.create(ModRecipes.IMPLOSION_COMPRESSOR);
-	public static final IRecipeHolderType<RebornRecipe> INDUSTRIAL_ELECTROLYZER = IRecipeHolderType.create(ModRecipes.INDUSTRIAL_ELECTROLYZER);
-	public static final IRecipeHolderType<IndustrialGrinderRecipe> INDUSTRIAL_GRINDER = IRecipeHolderType.create(ModRecipes.INDUSTRIAL_GRINDER);
-	public static final IRecipeHolderType<IndustrialSawmillRecipe> INDUSTRIAL_SAWMILL = IRecipeHolderType.create(ModRecipes.INDUSTRIAL_SAWMILL);
-	public static final IRecipeHolderType<RollingMachineRecipe> ROLLING_MACHINE = IRecipeHolderType.create(ModRecipes.ROLLING_MACHINE);
-	public static final IRecipeHolderType<ScrapBoxRecipe> SCRAPBOX = IRecipeHolderType.create(ModRecipes.SCRAPBOX);
-	public static final IRecipeHolderType<RebornRecipe> SOLID_CANNING_MACHINE = IRecipeHolderType.create(ModRecipes.SOLID_CANNING_MACHINE);
-	public static final IRecipeHolderType<RebornRecipe> VACUUM_FREEZER = IRecipeHolderType.create(ModRecipes.VACUUM_FREEZER);
-	public static final IRecipeHolderType<RebornRecipe> WIRE_MILL = IRecipeHolderType.create(ModRecipes.WIRE_MILL);
-
-	public static final IRecipeHolderType<FluidGeneratorRecipe> THERMAL_GENERATOR = IRecipeHolderType.create(ModRecipes.THERMAL_GENERATOR);
-	public static final IRecipeHolderType<FluidGeneratorRecipe> GAS_GENERATOR = IRecipeHolderType.create(ModRecipes.GAS_GENERATOR);
-	public static final IRecipeHolderType<FluidGeneratorRecipe> DIESEL_GENERATOR = IRecipeHolderType.create(ModRecipes.DIESEL_GENERATOR);
-	public static final IRecipeHolderType<FluidGeneratorRecipe> SEMI_FLUID_GENERATOR = IRecipeHolderType.create(ModRecipes.SEMI_FLUID_GENERATOR);
-	public static final IRecipeHolderType<FluidGeneratorRecipe> PLASMA_GENERATOR = IRecipeHolderType.create(ModRecipes.PLASMA_GENERATOR);
-
 	public JEIPlugin() {
-		ClientRecipeSynchronizedEvent.EVENT.register((client, recipes) -> recipeMap = recipes);
+		// needs the recipes first
+		NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, RecipesReceivedEvent.class, event -> recipeMap = event.getRecipeMap());
 	}
 
 	@Override
@@ -161,32 +138,32 @@ public class JEIPlugin implements IModPlugin {
 
 	@Override
 	public void registerRecipes(IRecipeRegistration registration) {
-		registration.addRecipes(ALLOY_SMELTER, List.copyOf(recipeMap.getAllOfType(ModRecipes.ALLOY_SMELTER)));
-		registration.addRecipes(ASSEMBLING_MACHINE, List.copyOf(recipeMap.getAllOfType(ModRecipes.ASSEMBLING_MACHINE)));
-		registration.addRecipes(BLAST_FURNACE, List.copyOf(recipeMap.getAllOfType(ModRecipes.BLAST_FURNACE)));
-		registration.addRecipes(CENTRIFUGE, List.copyOf(recipeMap.getAllOfType(ModRecipes.CENTRIFUGE)));
-		registration.addRecipes(CHEMICAL_REACTOR, List.copyOf(recipeMap.getAllOfType(ModRecipes.CHEMICAL_REACTOR)));
-		registration.addRecipes(COMPRESSOR, List.copyOf(recipeMap.getAllOfType(ModRecipes.COMPRESSOR)));
-		registration.addRecipes(DISTILLATION_TOWER, List.copyOf(recipeMap.getAllOfType(ModRecipes.DISTILLATION_TOWER)));
-		registration.addRecipes(EXTRACTOR, List.copyOf(recipeMap.getAllOfType(ModRecipes.EXTRACTOR)));
-		registration.addRecipes(FLUID_REPLICATOR, List.copyOf(recipeMap.getAllOfType(ModRecipes.FLUID_REPLICATOR)));
-		registration.addRecipes(FUSION_REACTOR, List.copyOf(recipeMap.getAllOfType(ModRecipes.FUSION_REACTOR)));
-		registration.addRecipes(GRINDER, List.copyOf(recipeMap.getAllOfType(ModRecipes.GRINDER)));
-		registration.addRecipes(IMPLOSION_COMPRESSOR, List.copyOf(recipeMap.getAllOfType(ModRecipes.IMPLOSION_COMPRESSOR)));
-		registration.addRecipes(INDUSTRIAL_ELECTROLYZER, List.copyOf(recipeMap.getAllOfType(ModRecipes.INDUSTRIAL_ELECTROLYZER)));
-		registration.addRecipes(INDUSTRIAL_GRINDER, List.copyOf(recipeMap.getAllOfType(ModRecipes.INDUSTRIAL_GRINDER)));
-		registration.addRecipes(INDUSTRIAL_SAWMILL, List.copyOf(recipeMap.getAllOfType(ModRecipes.INDUSTRIAL_SAWMILL)));
-		registration.addRecipes(ROLLING_MACHINE, List.copyOf(recipeMap.getAllOfType(ModRecipes.ROLLING_MACHINE)));
-		registration.addRecipes(SCRAPBOX, List.copyOf(recipeMap.getAllOfType(ModRecipes.SCRAPBOX)));
-		registration.addRecipes(SOLID_CANNING_MACHINE, List.copyOf(recipeMap.getAllOfType(ModRecipes.SOLID_CANNING_MACHINE)));
-		registration.addRecipes(VACUUM_FREEZER, List.copyOf(recipeMap.getAllOfType(ModRecipes.VACUUM_FREEZER)));
-		registration.addRecipes(WIRE_MILL, List.copyOf(recipeMap.getAllOfType(ModRecipes.WIRE_MILL)));
+		registration.addRecipes(ALLOY_SMELTER, List.copyOf(recipeMap.byType(ModRecipes.ALLOY_SMELTER)));
+		registration.addRecipes(ASSEMBLING_MACHINE, List.copyOf(recipeMap.byType(ModRecipes.ASSEMBLING_MACHINE)));
+		registration.addRecipes(BLAST_FURNACE, List.copyOf(recipeMap.byType(ModRecipes.BLAST_FURNACE)));
+		registration.addRecipes(CENTRIFUGE, List.copyOf(recipeMap.byType(ModRecipes.CENTRIFUGE)));
+		registration.addRecipes(CHEMICAL_REACTOR, List.copyOf(recipeMap.byType(ModRecipes.CHEMICAL_REACTOR)));
+		registration.addRecipes(COMPRESSOR, List.copyOf(recipeMap.byType(ModRecipes.COMPRESSOR)));
+		registration.addRecipes(DISTILLATION_TOWER, List.copyOf(recipeMap.byType(ModRecipes.DISTILLATION_TOWER)));
+		registration.addRecipes(EXTRACTOR, List.copyOf(recipeMap.byType(ModRecipes.EXTRACTOR)));
+		registration.addRecipes(FLUID_REPLICATOR, List.copyOf(recipeMap.byType(ModRecipes.FLUID_REPLICATOR)));
+		registration.addRecipes(FUSION_REACTOR, List.copyOf(recipeMap.byType(ModRecipes.FUSION_REACTOR)));
+		registration.addRecipes(GRINDER, List.copyOf(recipeMap.byType(ModRecipes.GRINDER)));
+		registration.addRecipes(IMPLOSION_COMPRESSOR, List.copyOf(recipeMap.byType(ModRecipes.IMPLOSION_COMPRESSOR)));
+		registration.addRecipes(INDUSTRIAL_ELECTROLYZER, List.copyOf(recipeMap.byType(ModRecipes.INDUSTRIAL_ELECTROLYZER)));
+		registration.addRecipes(INDUSTRIAL_GRINDER, List.copyOf(recipeMap.byType(ModRecipes.INDUSTRIAL_GRINDER)));
+		registration.addRecipes(INDUSTRIAL_SAWMILL, List.copyOf(recipeMap.byType(ModRecipes.INDUSTRIAL_SAWMILL)));
+		registration.addRecipes(ROLLING_MACHINE, List.copyOf(recipeMap.byType(ModRecipes.ROLLING_MACHINE)));
+		registration.addRecipes(SCRAPBOX, List.copyOf(recipeMap.byType(ModRecipes.SCRAPBOX)));
+		registration.addRecipes(SOLID_CANNING_MACHINE, List.copyOf(recipeMap.byType(ModRecipes.SOLID_CANNING_MACHINE)));
+		registration.addRecipes(VACUUM_FREEZER, List.copyOf(recipeMap.byType(ModRecipes.VACUUM_FREEZER)));
+		registration.addRecipes(WIRE_MILL, List.copyOf(recipeMap.byType(ModRecipes.WIRE_MILL)));
 
-		registration.addRecipes(THERMAL_GENERATOR, List.copyOf(recipeMap.getAllOfType(ModRecipes.THERMAL_GENERATOR)));
-		registration.addRecipes(GAS_GENERATOR, List.copyOf(recipeMap.getAllOfType(ModRecipes.GAS_GENERATOR)));
-		registration.addRecipes(DIESEL_GENERATOR, List.copyOf(recipeMap.getAllOfType(ModRecipes.DIESEL_GENERATOR)));
-		registration.addRecipes(SEMI_FLUID_GENERATOR, List.copyOf(recipeMap.getAllOfType(ModRecipes.SEMI_FLUID_GENERATOR)));
-		registration.addRecipes(PLASMA_GENERATOR, List.copyOf(recipeMap.getAllOfType(ModRecipes.PLASMA_GENERATOR)));
+		registration.addRecipes(THERMAL_GENERATOR, List.copyOf(recipeMap.byType(ModRecipes.THERMAL_GENERATOR)));
+		registration.addRecipes(GAS_GENERATOR, List.copyOf(recipeMap.byType(ModRecipes.GAS_GENERATOR)));
+		registration.addRecipes(DIESEL_GENERATOR, List.copyOf(recipeMap.byType(ModRecipes.DIESEL_GENERATOR)));
+		registration.addRecipes(SEMI_FLUID_GENERATOR, List.copyOf(recipeMap.byType(ModRecipes.SEMI_FLUID_GENERATOR)));
+		registration.addRecipes(PLASMA_GENERATOR, List.copyOf(recipeMap.byType(ModRecipes.PLASMA_GENERATOR)));
 	}
 
 	@Override

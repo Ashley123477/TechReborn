@@ -1,0 +1,12 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="techreborn_datagen"
+version="1.0.0"
+displayName="Tech Reborn Datagen"
+description='''The data generator of Tech Reborn. Only loads in the datagen run.'''
+
+[[mixins]]
+config="techreborn.datagen.mixins.json"

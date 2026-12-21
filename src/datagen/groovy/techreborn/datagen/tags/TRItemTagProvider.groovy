@@ -24,12 +24,14 @@
 
 package techreborn.datagen.tags
 
-import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider
-import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags
 import net.minecraft.core.HolderLookup
+import net.minecraft.core.registries.Registries
+import net.minecraft.data.PackOutput
+import net.minecraft.resources.Identifier
 import net.minecraft.tags.ItemTags
+import net.minecraft.tags.TagKey
 import net.minecraft.world.item.Items
+import net.neoforged.neoforge.common.data.ItemTagsProvider
 import reborncore.common.misc.RebornCoreTags
 import techreborn.datagen.TRConventionalTags
 import techreborn.init.ModFluids
@@ -37,107 +39,107 @@ import techreborn.init.TRContent
 
 import java.util.concurrent.CompletableFuture
 
-class TRItemTagProvider extends FabricTagsProvider.ItemTagsProvider {
-	TRItemTagProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registriesFuture) {
-		super(dataOutput, registriesFuture)
+class TRItemTagProvider extends ItemTagsProvider {
+	TRItemTagProvider(PackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registriesFuture) {
+		super(dataOutput, registriesFuture, "techreborn")
 	}
 
 	@Override
 	protected void addTags(HolderLookup.Provider arg) {
 		TRContent.Ores.values().each { ore ->
-			valueLookupBuilder(ore.asTag()).add(ore.asItem())
-			valueLookupBuilder(TRContent.ItemTags.ORES).add(ore.asItem())
+			tag(ore.asTag()).add(ore.asItem())
+			tag(TRContent.ItemTags.ORES).add(ore.asItem())
 		}
 		TRContent.StorageBlocks.values().each { block ->
-			valueLookupBuilder(block.asTag()).add(block.asItem())
-			valueLookupBuilder(TRContent.ItemTags.STORAGE_BLOCK).add(block.asItem())
+			tag(block.asTag()).add(block.asItem())
+			tag(TRContent.ItemTags.STORAGE_BLOCK).add(block.asItem())
 		}
 		TRContent.Dusts.values().each { dust ->
-			valueLookupBuilder(dust.asTag()).add(dust.asItem())
-			valueLookupBuilder(TRContent.ItemTags.DUSTS).add(dust.asItem())
+			tag(dust.asTag()).add(dust.asItem())
+			tag(TRContent.ItemTags.DUSTS).add(dust.asItem())
 		}
 		TRContent.RawMetals.values().each { raw ->
-			valueLookupBuilder(raw.asTag()).add(raw.asItem())
-			valueLookupBuilder(TRContent.ItemTags.RAW_METALS).add(raw.asItem())
+			tag(raw.asTag()).add(raw.asItem())
+			tag(TRContent.ItemTags.RAW_METALS).add(raw.asItem())
 		}
 		TRContent.SmallDusts.values().each { smallDust ->
-			valueLookupBuilder(smallDust.asTag()).add(smallDust.asItem())
-			valueLookupBuilder(TRContent.ItemTags.SMALL_DUSTS).add(smallDust.asItem())
+			tag(smallDust.asTag()).add(smallDust.asItem())
+			tag(TRContent.ItemTags.SMALL_DUSTS).add(smallDust.asItem())
 		}
 		TRContent.Gems.values().each { gem ->
-			valueLookupBuilder(gem.asTag()).add(gem.asItem())
-			valueLookupBuilder(TRContent.ItemTags.GEMS).add(gem.asItem())
+			tag(gem.asTag()).add(gem.asItem())
+			tag(TRContent.ItemTags.GEMS).add(gem.asItem())
 		}
 		TRContent.Ingots.values().each { ingot ->
-			valueLookupBuilder(ingot.asTag()).add(ingot.asItem())
-			valueLookupBuilder(TRContent.ItemTags.INGOTS).add(ingot.asItem())
+			tag(ingot.asTag()).add(ingot.asItem())
+			tag(TRContent.ItemTags.INGOTS).add(ingot.asItem())
 		}
-		valueLookupBuilder(ConventionalItemTags.INGOTS)
+		tag(TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "ingots")))
 			.addTag(TRContent.ItemTags.INGOTS)
 		TRContent.Nuggets.values().each { nugget ->
-			valueLookupBuilder(nugget.asTag()).add(nugget.asItem())
-			valueLookupBuilder(TRContent.ItemTags.NUGGETS).add(nugget.asItem())
+			tag(nugget.asTag()).add(nugget.asItem())
+			tag(TRContent.ItemTags.NUGGETS).add(nugget.asItem())
 		}
 		TRContent.Plates.values().each { plate ->
-			valueLookupBuilder(plate.asTag()).add(plate.asItem())
-			valueLookupBuilder(TRContent.ItemTags.PLATES).add(plate.asItem())
+			tag(plate.asTag()).add(plate.asItem())
+			tag(TRContent.ItemTags.PLATES).add(plate.asItem())
 		}
 		TRContent.StorageUnit.values().each {unit ->
-			valueLookupBuilder(TRContent.ItemTags.STORAGE_UNITS).add(unit.asItem())
+			tag(TRContent.ItemTags.STORAGE_UNITS).add(unit.asItem())
 		}
 
-		valueLookupBuilder(TRContent.ItemTags.RUBBER_LOGS)
+		tag(TRContent.ItemTags.RUBBER_LOGS)
 			.add(TRContent.RUBBER_LOG.asItem())
 			.add(TRContent.RUBBER_LOG_STRIPPED.asItem())
 			.add(TRContent.RUBBER_WOOD.asItem())
 			.add(TRContent.STRIPPED_RUBBER_WOOD.asItem())
 
-		valueLookupBuilder(TRContent.ItemTags.BRONZE_TOOL_MATERIALS)
+		tag(TRContent.ItemTags.BRONZE_TOOL_MATERIALS)
 			.addTag(TRContent.Ingots.BRONZE.asTag())
-		valueLookupBuilder(TRContent.ItemTags.RUBY_TOOL_MATERIALS)
+		tag(TRContent.ItemTags.RUBY_TOOL_MATERIALS)
 			.addTag(TRContent.Gems.RUBY.asTag())
-		valueLookupBuilder(TRContent.ItemTags.SAPPHIRE_TOOL_MATERIALS)
+		tag(TRContent.ItemTags.SAPPHIRE_TOOL_MATERIALS)
 			.addTag(TRContent.Gems.SAPPHIRE.asTag())
-		valueLookupBuilder(TRContent.ItemTags.PERIDOT_TOOL_MATERIALS)
+		tag(TRContent.ItemTags.PERIDOT_TOOL_MATERIALS)
 			.addTag(TRContent.Gems.PERIDOT.asTag())
 
-		valueLookupBuilder(TRConventionalTags.TUFF)
+		tag(TRConventionalTags.TUFF)
 			.add(Items.TUFF)
 			.add(Items.CHISELED_TUFF)
 			.add(Items.TUFF_BRICKS)
 			.add(Items.POLISHED_TUFF)
 			.add(Items.CHISELED_TUFF_BRICKS)
 
-		valueLookupBuilder(ItemTags.BEACON_PAYMENT_ITEMS)
+		tag(ItemTags.BEACON_PAYMENT_ITEMS)
 			.addTag(TRContent.ItemTags.INGOTS)
 
-		valueLookupBuilder(ItemTags.CLUSTER_MAX_HARVESTABLES)
+		tag(ItemTags.CLUSTER_MAX_HARVESTABLES)
 			.add(TRContent.BASIC_DRILL)
 			.add(TRContent.ADVANCED_DRILL)
 			.add(TRContent.INDUSTRIAL_DRILL)
 			.add(TRContent.OMNI_TOOL)
 
-		valueLookupBuilder(ItemTags.FENCES)
+		tag(ItemTags.FENCES)
 			.add(TRContent.RUBBER_FENCE.asItem())
 			.add(TRContent.REFINED_IRON_FENCE.asItem())
 
-		valueLookupBuilder(ItemTags.FREEZE_IMMUNE_WEARABLES)
+		tag(ItemTags.FREEZE_IMMUNE_WEARABLES)
 			.add(TRContent.QUANTUM_BOOTS)
 			.add(TRContent.QUANTUM_CHESTPLATE)
 			.add(TRContent.QUANTUM_LEGGINGS)
 			.add(TRContent.QUANTUM_BOOTS)
 
-		valueLookupBuilder(ItemTags.IGNORED_BY_PIGLIN_BABIES)
+		tag(ItemTags.IGNORED_BY_PIGLIN_BABIES)
 			.add(TRContent.Nuggets.ELECTRUM.asItem())
 			.add(TRContent.Ingots.ELECTRUM.asItem())
 
-		valueLookupBuilder(ItemTags.LEAVES)
+		tag(ItemTags.LEAVES)
 			.add(TRContent.RUBBER_LEAVES.asItem())
 
-		valueLookupBuilder(ItemTags.LOGS_THAT_BURN)
-			.forceAddTag(TRContent.ItemTags.RUBBER_LOGS)
+		tag(ItemTags.LOGS_THAT_BURN)
+			.addTag(TRContent.ItemTags.RUBBER_LOGS)
 
-		valueLookupBuilder(ItemTags.PIGLIN_LOVED)
+		tag(ItemTags.PIGLIN_LOVED)
 			.add(TRContent.Plates.GOLD.asItem())
 			.add(TRContent.Cables.GOLD.asItem())
 			.add(TRContent.Cables.INSULATED_GOLD.asItem())
@@ -145,64 +147,64 @@ class TRItemTagProvider extends FabricTagsProvider.ItemTagsProvider {
 			.add(TRContent.Plates.ELECTRUM.asItem())
 			.add(TRContent.StorageBlocks.ELECTRUM.asItem())
 
-		valueLookupBuilder(ItemTags.PLANKS)
+		tag(ItemTags.PLANKS)
 			.add(TRContent.RUBBER_PLANKS.asItem())
 
-		valueLookupBuilder(ItemTags.SAPLINGS)
+		tag(ItemTags.SAPLINGS)
 			.add(TRContent.RUBBER_SAPLING.asItem())
 
-		valueLookupBuilder(ItemTags.SLABS)
+		tag(ItemTags.SLABS)
 			.add(TRContent.RUBBER_SLAB.asItem())
 
-		valueLookupBuilder(ItemTags.SLABS)
+		tag(ItemTags.SLABS)
 			.add(TRContent.RUBBER_SLAB.asItem())
 
 		TRContent.StorageBlocks.values().each {
-			valueLookupBuilder(ItemTags.SLABS)
+			tag(ItemTags.SLABS)
 				.add(it.slabBlock.asItem())
 		}
 
-		valueLookupBuilder(ItemTags.STAIRS)
+		tag(ItemTags.STAIRS)
 			.add(TRContent.RUBBER_STAIR.asItem())
 
 		TRContent.StorageBlocks.values().each {
-			valueLookupBuilder(ItemTags.STAIRS)
+			tag(ItemTags.STAIRS)
 				.add(it.stairsBlock.asItem())
 		}
 
 		TRContent.StorageBlocks.values().each {
-			valueLookupBuilder(ItemTags.WALLS)
+			tag(ItemTags.WALLS)
 				.add(it.wallBlock.asItem())
 		}
 
-		valueLookupBuilder(ItemTags.WALLS)
+		tag(ItemTags.WALLS)
 			.add(TRContent.COPPER_WALL.asItem())
 
-		valueLookupBuilder(ItemTags.WOODEN_BUTTONS)
+		tag(ItemTags.WOODEN_BUTTONS)
 			.add(TRContent.RUBBER_BUTTON.asItem())
 
-		valueLookupBuilder(ItemTags.WOODEN_DOORS)
+		tag(ItemTags.WOODEN_DOORS)
 			.add(TRContent.RUBBER_DOOR.asItem())
 
-		valueLookupBuilder(ItemTags.WOODEN_FENCES)
+		tag(ItemTags.WOODEN_FENCES)
 			.add(TRContent.RUBBER_FENCE.asItem())
 
-		valueLookupBuilder(ItemTags.WOODEN_PRESSURE_PLATES)
+		tag(ItemTags.WOODEN_PRESSURE_PLATES)
 			.add(TRContent.RUBBER_PRESSURE_PLATE.asItem())
 
-		valueLookupBuilder(ItemTags.WOODEN_SLABS)
+		tag(ItemTags.WOODEN_SLABS)
 			.add(TRContent.RUBBER_SLAB.asItem())
 
-		valueLookupBuilder(ItemTags.WOODEN_STAIRS)
+		tag(ItemTags.WOODEN_STAIRS)
 			.add(TRContent.RUBBER_STAIR.asItem())
 
-		valueLookupBuilder(ItemTags.WOODEN_TRAPDOORS)
+		tag(ItemTags.WOODEN_TRAPDOORS)
 			.add(TRContent.RUBBER_TRAPDOOR.asItem())
 
-		valueLookupBuilder(RebornCoreTags.WATER_EXPLOSION_ITEM)
+		tag(RebornCoreTags.WATER_EXPLOSION_ITEM)
 			.add(ModFluids.SODIUM.getBucket())
 
-		valueLookupBuilder(ItemTags.DURABILITY_ENCHANTABLE)
+		tag(ItemTags.DURABILITY_ENCHANTABLE)
 			.add(TRContent.RED_CELL_BATTERY)
 			.add(TRContent.LITHIUM_ION_BATTERY)
 			.add(TRContent.ENERGY_CRYSTAL)
@@ -233,21 +235,21 @@ class TRItemTagProvider extends FabricTagsProvider.ItemTagsProvider {
 			.add(TRContent.QUANTUM_LEGGINGS)
 			.add(TRContent.QUANTUM_BOOTS)
 
-		valueLookupBuilder(ItemTags.MINING_ENCHANTABLE)
+		tag(ItemTags.MINING_ENCHANTABLE)
 			.add(TRContent.OMNI_TOOL)
 
-		valueLookupBuilder(ItemTags.MINING_LOOT_ENCHANTABLE)
+		tag(ItemTags.MINING_LOOT_ENCHANTABLE)
 			.add(TRContent.OMNI_TOOL)
 
-		valueLookupBuilder(ItemTags.WEAPON_ENCHANTABLE)
+		tag(ItemTags.WEAPON_ENCHANTABLE)
 			.add(TRContent.OMNI_TOOL)
 
-		valueLookupBuilder(TRConventionalTags.FROGLIGHTS)
+		tag(TRConventionalTags.FROGLIGHTS)
 			.add(Items.OCHRE_FROGLIGHT)
 			.add(Items.VERDANT_FROGLIGHT)
 			.add(Items.PEARLESCENT_FROGLIGHT)
 
-		valueLookupBuilder(TRContent.ItemTags.TRIM_TEMPLATES)
+		tag(TRContent.ItemTags.TRIM_TEMPLATES)
 			.add(Items.WARD_ARMOR_TRIM_SMITHING_TEMPLATE)
 			.add(Items.SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE)
 			.add(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE)
@@ -267,7 +269,7 @@ class TRItemTagProvider extends FabricTagsProvider.ItemTagsProvider {
 			.add(Items.FLOW_ARMOR_TRIM_SMITHING_TEMPLATE)
 			.add(Items.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE)
 
-		valueLookupBuilder(ItemTags.HEAD_ARMOR_ENCHANTABLE)
+		tag(ItemTags.HEAD_ARMOR_ENCHANTABLE)
 			.add(TRContent.BRONZE_HELMET)
 			.add(TRContent.RUBY_HELMET)
 			.add(TRContent.SAPPHIRE_HELMET)
@@ -277,7 +279,7 @@ class TRItemTagProvider extends FabricTagsProvider.ItemTagsProvider {
 			.add(TRContent.NANO_HELMET)
 			.add(TRContent.QUANTUM_HELMET)
 
-		valueLookupBuilder(ItemTags.CHEST_ARMOR_ENCHANTABLE)
+		tag(ItemTags.CHEST_ARMOR_ENCHANTABLE)
 			.add(TRContent.BRONZE_CHESTPLATE)
 			.add(TRContent.RUBY_CHESTPLATE)
 			.add(TRContent.SAPPHIRE_CHESTPLATE)
@@ -287,7 +289,7 @@ class TRItemTagProvider extends FabricTagsProvider.ItemTagsProvider {
 			.add(TRContent.NANO_CHESTPLATE)
 			.add(TRContent.QUANTUM_CHESTPLATE)
 
-		valueLookupBuilder(ItemTags.LEG_ARMOR_ENCHANTABLE)
+		tag(ItemTags.LEG_ARMOR_ENCHANTABLE)
 			.add(TRContent.BRONZE_LEGGINGS)
 			.add(TRContent.RUBY_LEGGINGS)
 			.add(TRContent.SAPPHIRE_LEGGINGS)
@@ -297,7 +299,7 @@ class TRItemTagProvider extends FabricTagsProvider.ItemTagsProvider {
 			.add(TRContent.NANO_LEGGINGS)
 			.add(TRContent.QUANTUM_LEGGINGS)
 
-		valueLookupBuilder(ItemTags.FOOT_ARMOR_ENCHANTABLE)
+		tag(ItemTags.FOOT_ARMOR_ENCHANTABLE)
 			.add(TRContent.BRONZE_BOOTS)
 			.add(TRContent.RUBY_BOOTS)
 			.add(TRContent.SAPPHIRE_BOOTS)

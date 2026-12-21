@@ -24,11 +24,11 @@
 
 package reborncore.client.gui.config;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import reborncore.client.gui.GuiBase;
 import reborncore.common.blockentity.RedstoneConfiguration;
 import reborncore.common.network.serverbound.SetRedstoneStatePayload;
@@ -100,7 +100,7 @@ public class RedstoneConfigGui extends GuiTab {
 					ns = 0;
 				}
 				RedstoneConfiguration.State nextState = RedstoneConfiguration.State.values()[ns];
-				ClientPlayNetworking.send(new SetRedstoneStatePayload(guiBase.getMachine().getBlockPos(), element, nextState));
+				ClientPacketDistributor.sendToServer(new SetRedstoneStatePayload(guiBase.getMachine().getBlockPos(), element, nextState));
 				return true;
 			}
 			i++;

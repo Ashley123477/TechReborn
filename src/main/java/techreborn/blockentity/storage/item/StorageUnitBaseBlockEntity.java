@@ -24,12 +24,6 @@
 
 package techreborn.blockentity.storage.item;
 
-import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
-import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
-import net.fabricmc.fabric.api.transfer.v1.item.base.SingleStackStorage;
-import net.fabricmc.fabric.api.transfer.v1.storage.SlottedStorage;
-import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
-import net.fabricmc.fabric.api.transfer.v1.storage.base.CombinedSlottedStorage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -53,10 +47,17 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.transfer.CombinedResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemStackResourceHandler;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jspecify.annotations.Nullable;
 import reborncore.api.IListInfoProvider;
 import reborncore.api.IToolDrop;
 import reborncore.api.blockentity.InventoryProvider;
+import reborncore.api.transfer.ExposedItemsProvider;
+import reborncore.api.transfer.TransferCapabilities;
 import reborncore.common.blockentity.MachineBaseBlockEntity;
 import reborncore.common.screen.BuiltScreenHandler;
 import reborncore.common.screen.BuiltScreenHandlerProvider;
@@ -71,7 +72,7 @@ import java.util.List;
 
 import static techreborn.TechReborn.LOGGER;
 
-public class StorageUnitBaseBlockEntity extends MachineBaseBlockEntity implements InventoryProvider, IToolDrop, IListInfoProvider, BuiltScreenHandlerProvider {
+public class StorageUnitBaseBlockEntity extends MachineBaseBlockEntity implements ExposedItemsProvider, InventoryProvider, IToolDrop, IListInfoProvider, BuiltScreenHandlerProvider {
 
 	// Inventory constants
 	public static final int INPUT_SLOT = 0;
@@ -86,7 +87,7 @@ public class StorageUnitBaseBlockEntity extends MachineBaseBlockEntity implement
 
 	private ItemStack storeItemStack;
 	// Fabric transfer API support for the internal stack (one per direction);
-	private final SingleStackStorage[] internalStoreStorage = new SingleStackStorage[6];
+	private final ItemStackResourceHandler[] internalStoreStorage = new ItemStackResourceHandler[6];
 
 	private TRContent.StorageUnit type;
 
@@ -553,12 +554,12 @@ public class StorageUnitBaseBlockEntity extends MachineBaseBlockEntity implement
 		storeItemStack.setCount(tag.getInt("count").orElse(0));
 	}
 
-	private SlottedStorage<ItemVariant> getInternalStoreStorage(@Nullable Direction direction) {
+	private ItemStackResourceHandler getInternalStoreStorage(@Nullable Direction direction) {
 		// Quick fix to handle null sides. https://github.com/TechReborn/TechReborn/issues/3175
 		final Direction side = direction != null ? direction : Direction.DOWN;
 
 		if (internalStoreStorage[side.get3DDataValue()] == null) {
-			internalStoreStorage[side.get3DDataValue()] = new SingleStackStorage() {
+			internalStoreStorage[side.get3DDataValue()] = new ItemStackResourceHandler() {
 				@Override
 				protected ItemStack getStack() {
 					return storeItemStack;
@@ -575,25 +576,28 @@ public class StorageUnitBaseBlockEntity extends MachineBaseBlockEntity implement
 				}
 
 				@Override
-				protected int getCapacity(ItemVariant itemVariant) {
+				protected int getCapacity(ItemResource resource) {
 					// subtract capacity of output slot (super capacity is the default capacity)
-					return maxCapacity - super.getCapacity(itemVariant);
+					return maxCapacity - super.getCapacity(resource);
 				}
 
 				@Override
-				protected boolean canInsert(ItemVariant itemVariant) {
+				protected boolean isValid(ItemResource resource) {
 					// Check insertion with the same rules as the input slot
-					return StorageUnitBaseBlockEntity.this.canPlaceItemThroughFace(INPUT_SLOT, itemVariant.toStack(), side);
+					return StorageUnitBaseBlockEntity.this.canPlaceItemThroughFace(INPUT_SLOT, resource.toStack(), side);
 				}
 
 				@Override
-				protected boolean canExtract(ItemVariant itemVariant) {
+				public int extract(int index, ItemResource resource, int amount, TransactionContext transaction) {
 					// Check extraction with the same rules as the output slot
-					return StorageUnitBaseBlockEntity.this.canTakeItemThroughFace(OUTPUT_SLOT, itemVariant.toStack(), side);
+					if (!StorageUnitBaseBlockEntity.this.canTakeItemThroughFace(OUTPUT_SLOT, resource.toStack(), side)) {
+						return 0;
+					}
+					return super.extract(index, resource, amount, transaction);
 				}
 
 				@Override
-				protected void onFinalCommit() {
+				protected void onRootCommit(ItemStack originalState) {
 					inventory.setHasChanged();
 				}
 			};
@@ -601,10 +605,11 @@ public class StorageUnitBaseBlockEntity extends MachineBaseBlockEntity implement
 		return internalStoreStorage[side.get3DDataValue()];
 	}
 
-	public Storage<ItemVariant> getExposedStorage(Direction side) {
-		return new CombinedSlottedStorage<>(List.of(
-				getInternalStoreStorage(side),
-				ContainerStorage.of(this, side)
-		));
+	@Override
+	public ResourceHandler<ItemResource> getExposedItems(@Nullable Direction side) {
+		return new CombinedResourceHandler<>(
+			getInternalStoreStorage(side),
+			TransferCapabilities.getContainerItems(this, side)
+		);
 	}
 }

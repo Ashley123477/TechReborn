@@ -69,7 +69,7 @@ public class CableCoverRenderer implements BlockEntityRenderer<CableBlockEntity,
 		if (!blockEntity.getBlockState().getValue(CableBlock.COVERED) || blockEntity.getLevel() == null) {
 			return;
 		}
-		final BlockState renderData = blockEntity.getRenderData();
+		final BlockState renderData = blockEntity.getCover();
 		state.cover = renderData != null ? renderData : Blocks.OAK_PLANKS.defaultBlockState();
 		// TODO 26.1: render type for covers is now baked into model quads; using cutout as default
 		state.layer = Sheets.cutoutBlockSheet();

@@ -24,7 +24,6 @@
 
 package reborncore.client;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -33,6 +32,7 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import reborncore.RebornCore;
@@ -50,8 +50,8 @@ import reborncore.common.screen.BuiltScreenHandler;
 public class ClientBoundPacketHandlers {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ClientBoundPacketHandlers.class);
 
-	public static void init() {
-		ClientPlayNetworking.registerGlobalReceiver(CustomDescriptionPayload.ID, (payload, context) -> {
+	public static void register(RegisterClientPayloadHandlersEvent event) {
+		event.register(CustomDescriptionPayload.ID, (payload, context) -> {
 			ClientLevel world = Minecraft.getInstance().level;
 			if (world.isLoaded(payload.pos())) {
 				BlockEntity blockentity = world.getBlockEntity(payload.pos());
@@ -63,7 +63,7 @@ public class ClientBoundPacketHandlers {
 			}
 		});
 
-		ClientPlayNetworking.registerGlobalReceiver(FluidConfigSyncPayload.ID, (payload, context) -> {
+		event.register(FluidConfigSyncPayload.ID, (payload, context) -> {
 			FluidConfiguration fluidConfiguration = payload.fluidConfiguration();
 			if (!Minecraft.getInstance().level.isLoaded(payload.pos())) {
 				return;
@@ -78,7 +78,7 @@ public class ClientBoundPacketHandlers {
 			machineBase.fluidConfiguration.setOutput(fluidConfiguration.autoOutput());;
 		});
 
-		ClientPlayNetworking.registerGlobalReceiver(SlotSyncPayload.ID, (payload, context) -> {
+		event.register(SlotSyncPayload.ID, (payload, context) -> {
 			SlotConfiguration slotConfig = payload.slotConfig();
 			if (!Minecraft.getInstance().level.isLoaded(payload.pos())) {
 				return;
@@ -91,7 +91,7 @@ public class ClientBoundPacketHandlers {
 			Minecraft.getInstance().execute(() -> slotConfig.getSlotDetails().forEach(slotConfigHolder -> machineBase.getSlotConfiguration().updateSlotDetails(slotConfigHolder)));
 		});
 
-		ClientPlayNetworking.registerGlobalReceiver(ScreenHandlerUpdatePayload.ID, (payload, context) -> {
+		event.register(ScreenHandlerUpdatePayload.ID, (payload, context) -> {
 			Screen gui = Minecraft.getInstance().screen;
 			if (gui instanceof AbstractContainerScreen handledScreen) {
 				AbstractContainerMenu screenHandler = handledScreen.getMenu();
@@ -101,7 +101,7 @@ public class ClientBoundPacketHandlers {
 			}
 		});
 
-		ClientPlayNetworking.registerGlobalReceiver(ChunkSyncPayload.ID, (payload, context) -> ClientChunkManager.setLoadedChunks(payload.chunks()));
-		ClientPlayNetworking.registerGlobalReceiver(QueueItemStacksPayload.ID, (payload, context) -> ItemStackRenderManager.RENDER_QUEUE.addAll(payload.stacks()));
+		event.register(ChunkSyncPayload.ID, (payload, context) -> ClientChunkManager.setLoadedChunks(payload.chunks()));
+		event.register(QueueItemStacksPayload.ID, (payload, context) -> ItemStackRenderManager.RENDER_QUEUE.addAll(payload.stacks()));
 	}
 }

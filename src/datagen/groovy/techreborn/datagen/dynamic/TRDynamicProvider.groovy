@@ -24,23 +24,17 @@
 
 package techreborn.datagen.dynamic
 
-import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricDynamicRegistryProvider
-import net.minecraft.core.registries.Registries
+import net.minecraft.core.RegistrySetBuilder
 import net.minecraft.core.HolderLookup
+import net.minecraft.data.PackOutput
+import net.neoforged.neoforge.common.data.DatapackBuiltinEntriesProvider
+import techreborn.TechReborn
 
 import java.util.concurrent.CompletableFuture
 
-class TRDynamicProvider extends FabricDynamicRegistryProvider {
-	TRDynamicProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
-		super(output, registriesFuture)
-	}
-
-	@Override
-	protected void configure(HolderLookup.Provider registries, Entries entries) {
-		entries.addAll(registries.lookupOrThrow(Registries.CONFIGURED_FEATURE))
-		entries.addAll(registries.lookupOrThrow(Registries.PLACED_FEATURE))
-		entries.addAll(registries.lookupOrThrow(Registries.DAMAGE_TYPE))
+class TRDynamicProvider extends DatapackBuiltinEntriesProvider {
+	TRDynamicProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture, RegistrySetBuilder registryBuilder) {
+		super(output, registriesFuture, registryBuilder, Set.of(TechReborn.MOD_ID))
 	}
 
 	@Override

@@ -154,6 +154,12 @@ public abstract class MultiblockBlockEntityBase extends IMultiblockPart implemen
 		detachSelf(true);
 	}
 
+	@Override
+	public void onChunkUnloaded() {
+		super.onChunkUnloaded();
+		onUnload();
+	}
+
 	/**
 	 * <p>
 	 *  This is called when a block is being marked as valid by the chunk, but

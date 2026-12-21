@@ -24,7 +24,6 @@
 
 package techreborn.events;
 
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -39,16 +38,25 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import techreborn.init.TRContent;
 
-public class UseBlockHandler implements UseBlockCallback{
+public class UseBlockHandler {
 
 	public static void init() {
-		UseBlockCallback.EVENT.register(new UseBlockHandler());
+		NeoForge.EVENT_BUS.addListener(UseBlockHandler::onUseBlock);
 	}
 
-	@Override
-	public InteractionResult interact(Player playerEntity, Level world, InteractionHand hand, BlockHitResult blockHitResult) {
+	private static void onUseBlock(PlayerInteractEvent.RightClickBlock event) {
+		InteractionResult result = interact(event.getEntity(), event.getLevel(), event.getHand(), event.getHitVec());
+		if (result != InteractionResult.PASS) {
+			event.setCanceled(true);
+			event.setCancellationResult(result);
+		}
+	}
+
+	private static InteractionResult interact(Player playerEntity, Level world, InteractionHand hand, BlockHitResult blockHitResult) {
 		ItemStack stack = playerEntity.getItemInHand(hand);
 
 		if (stack.getItem() instanceof AxeItem) {

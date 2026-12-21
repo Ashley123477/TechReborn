@@ -24,11 +24,11 @@
 
 package techreborn.client.gui;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import reborncore.client.ClientChunkManager;
 import reborncore.client.gui.GuiBase;
 import reborncore.client.gui.widget.GuiButtonUpDown;
@@ -86,6 +86,6 @@ public class GuiChunkLoader extends GuiBase<BuiltScreenHandler> {
 	}
 
 	public void onClick(int amount) {
-		ClientPlayNetworking.send(new ChunkloaderPayload(blockEntity.getBlockPos(), amount, ClientChunkManager.hasChunksForLoader(blockEntity.getBlockPos())));
+		ClientPacketDistributor.sendToServer(new ChunkloaderPayload(blockEntity.getBlockPos(), amount, ClientChunkManager.hasChunksForLoader(blockEntity.getBlockPos())));
 	}
 }

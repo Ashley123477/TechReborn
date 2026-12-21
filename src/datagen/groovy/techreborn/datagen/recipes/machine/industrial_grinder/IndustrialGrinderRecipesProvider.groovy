@@ -24,8 +24,8 @@
 
 package techreborn.datagen.recipes.machine.industrial_grinder
 
-import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput
-import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditions
+import net.minecraft.data.PackOutput
+import net.neoforged.neoforge.common.conditions.NeoForgeConditions
 import net.minecraft.world.level.material.Fluids
 import net.minecraft.world.item.Items
 import net.minecraft.core.HolderLookup
@@ -48,7 +48,7 @@ class IndustrialGrinderRecipesProvider extends TechRebornRecipesProvider {
 	public final long TOOL_FLUID_AMOUNT = 500L // in millibuckets
 	var dustMap = TRContent.SmallDusts.SD2DMap
 
-	IndustrialGrinderRecipesProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
+	IndustrialGrinderRecipesProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
 		super(output, registriesFuture)
 	}
 
@@ -830,7 +830,7 @@ class IndustrialGrinderRecipesProvider extends TechRebornRecipesProvider {
 			fluid Fluids.WATER
 			source "certus_quartz_ore_with_water"
 			criterion getCriterionName(TRConventionalTags.CERTUS_QUARTZ_ORES), getCriterionConditions(TRConventionalTags.CERTUS_QUARTZ_ORES)
-			condition ResourceConditions.allModsLoaded("ae2")
+			condition NeoForgeConditions.modLoaded("ae2")
 		}
 		offerIndustrialGrinderRecipe {
 			ingredients Items.END_STONE_BRICKS

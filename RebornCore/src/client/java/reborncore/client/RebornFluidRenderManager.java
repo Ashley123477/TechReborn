@@ -24,26 +24,26 @@
 
 package reborncore.client;
 
-import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.resources.model.sprite.Material;
+import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
+import net.neoforged.neoforge.client.fluid.FluidTintSource;
 import reborncore.common.fluid.FluidSettings;
 import reborncore.common.fluid.RebornFluid;
 import reborncore.common.fluid.RebornFluidManager;
 
 public class RebornFluidRenderManager {
-	public static void setupClient() {
-		RebornFluidManager.getFluidStream().forEach(RebornFluidRenderManager::setupFluidRenderer);
+	public static void register(RegisterFluidModelsEvent event) {
+		RebornFluidManager.getFluidStream().forEach(fluid -> event.register(createModel(fluid), fluid));
 	}
 
-	private static void setupFluidRenderer(RebornFluid fluid) {
+	public static FluidModel.Unbaked createModel(RebornFluid fluid) {
 		FluidSettings fluidSettings = fluid.getFluidSettings();
-		FluidModel.Unbaked model = new FluidModel.Unbaked(
+		return new FluidModel.Unbaked(
 			new Material(fluidSettings.getStillTexture(), false),
 			new Material(fluidSettings.getFlowingTexture(), false),
 			null,
-			null
+			(FluidTintSource) null
 		);
-		FluidRenderingRegistry.register(fluid, model);
 	}
 }

@@ -25,7 +25,7 @@
 package techreborn.blockentity.cable;
 
 import net.minecraft.core.Direction;
-import team.reborn.energy.api.EnergyStorage;
+import reborncore.api.energy.EnergyStorage;
 
 /**
  * {@link EnergyStorage} adjacent to an energy cable, with some additional info.

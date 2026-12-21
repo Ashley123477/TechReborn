@@ -24,8 +24,7 @@
 
 package techreborn.datagen.advancement
 
-import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricAdvancementProvider
+import net.minecraft.data.advancements.AdvancementSubProvider
 import net.minecraft.advancements.Criterion
 import net.minecraft.advancements.AdvancementHolder
 import net.minecraft.advancements.AdvancementType
@@ -45,16 +44,12 @@ import techreborn.init.TRContent
 import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
 
-class TRAdvancementProvider extends FabricAdvancementProvider {
+class TRAdvancementProvider implements AdvancementSubProvider {
 	public HolderGetter<Item> itemLookup
 	private Consumer<AdvancementHolder> consumer
 
-	public TRAdvancementProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
-		super(output, registriesFuture)
-	}
-
 	@Override
-	void generateAdvancement(HolderLookup.Provider registryLookup, Consumer<AdvancementHolder> consumer) {
+	void generate(HolderLookup.Provider registryLookup, Consumer<AdvancementHolder> consumer) {
 		this.itemLookup = registryLookup.lookupOrThrow(Registries.ITEM)
 		this.consumer = consumer
 

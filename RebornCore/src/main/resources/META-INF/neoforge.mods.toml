@@ -1,0 +1,32 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="reborncore"
+version="${version}"
+displayName="Reborn Core (unofficial NeoForge port)"
+iconFile="assets/reborncore/icon.png"
+authors="Team Reborn, modmuss50, drcrazy"
+credits="Original mod by Team Reborn, ported to NeoForge by Ashley123477. Thanks to Gigabit101, Prospector, Rushmead, Dragon2488, Ourten, coderbot and estebes."
+description='''The library Tech Reborn is built on. This is an unofficial NeoForge port, please do not report problems with it to Team Reborn.'''
+
+[[mixins]]
+config="reborncore.common.mixins.json"
+
+[[mixins]]
+config="reborncore.client.mixins.json"
+
+[[dependencies.reborncore]]
+	modId="neoforge"
+	type="required"
+	versionRange="[26.1.2.130,)"
+	ordering="AFTER"
+	side="BOTH"
+
+[[dependencies.reborncore]]
+	modId="minecraft"
+	type="required"
+	versionRange="[26.1.2]"
+	ordering="NONE"
+	side="BOTH"

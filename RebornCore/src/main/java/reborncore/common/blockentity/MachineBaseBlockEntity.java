@@ -238,7 +238,7 @@ public class MachineBaseBlockEntity extends BlockEntity implements BlockEntityTi
 		this.markSync = true;
 	}
 
-	public void onLoad() {
+	public void onFirstTick() {
 		if (slotConfiguration == null) {
 			if (getOptionalInventory().isPresent()) {
 				slotConfiguration = new SlotConfiguration(getOptionalInventory().get());
@@ -275,7 +275,7 @@ public class MachineBaseBlockEntity extends BlockEntity implements BlockEntityTi
 	@Override
 	public void tick(Level level, BlockPos pos, BlockState state, MachineBaseBlockEntity blockEntity) {
 		if (tickTime == 0) {
-			onLoad();
+			onFirstTick();
 		}
 		tickTime++;
 		@Nullable

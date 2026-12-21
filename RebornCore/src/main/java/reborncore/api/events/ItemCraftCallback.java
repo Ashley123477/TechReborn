@@ -24,8 +24,6 @@
 
 package reborncore.api.events;
 
-import net.fabricmc.fabric.api.event.Event;
-import net.fabricmc.fabric.api.event.EventFactory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
@@ -33,7 +31,7 @@ import net.minecraft.world.item.ItemStack;
 
 public interface ItemCraftCallback {
 
-	Event<ItemCraftCallback> EVENT = EventFactory.createArrayBacked(ItemCraftCallback.class, (listeners) -> (stack, craftingInventory, playerEntity) -> {
+	Event<ItemCraftCallback> EVENT = new Event<>((listeners) -> (stack, craftingInventory, playerEntity) -> {
 		for (ItemCraftCallback callback : listeners) {
 			callback.onCraft(stack, craftingInventory, playerEntity);
 		}

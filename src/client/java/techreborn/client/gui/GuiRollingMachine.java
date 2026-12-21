@@ -24,10 +24,10 @@
 
 package techreborn.client.gui;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import reborncore.client.gui.GuiBase;
 import reborncore.client.gui.GuiBuilder;
 import reborncore.common.screen.BuiltScreenHandler;
@@ -77,7 +77,7 @@ public class GuiRollingMachine extends GuiBase<BuiltScreenHandler> {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent mouse, boolean doubled) {
 		if (isPointInRect(130, 4, 20, 12, mouse.x(), mouse.y())) {
-			ClientPlayNetworking.send(new RollingMachineLockPayload(rollingMachine.getBlockPos(), !rollingMachine.locked));
+			ClientPacketDistributor.sendToServer(new RollingMachineLockPayload(rollingMachine.getBlockPos(), !rollingMachine.locked));
 			return true;
 		}
 		return super.mouseClicked(mouse, doubled);

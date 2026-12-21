@@ -24,7 +24,6 @@
 
 package techreborn.events;
 
-import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
@@ -40,18 +39,20 @@ import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.WallBlock;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import reborncore.RebornRegistry;
+import reborncore.api.transfer.TransferCapabilities;
 import reborncore.common.powerSystem.RcEnergyTier;
-import team.reborn.energy.api.EnergyStorage;
 import techreborn.TechReborn;
 import techreborn.blockentity.cable.CableBlockEntity;
 import techreborn.blockentity.generator.nuclear.ReactorChamberBlockEntity;
-import techreborn.blockentity.storage.item.StorageUnitBaseBlockEntity;
 import techreborn.blocks.misc.*;
 import techreborn.config.TechRebornConfig;
 import techreborn.init.*;
 import techreborn.init.TRContent.*;
 import techreborn.items.*;
+import techreborn.items.CellItem;
 import techreborn.items.armor.*;
 import techreborn.items.tool.*;
 import techreborn.items.tool.advanced.AdvancedJackhammerItem;
@@ -74,7 +75,6 @@ public class ModRegistry {
 		registerItems();
 		registerFluids();
 		registerSounds();
-		registerApis();
 		/* TODO: Villager trading
 		TRVillager.registerVillagerTrades();
 		TRVillager.registerWanderingTraderTrades();
@@ -145,7 +145,6 @@ public class ModRegistry {
 		Arrays.stream(NuclearReactorComponents.values()).forEach(value -> RebornRegistry.registerItem(value.asItem()));
 		Arrays.stream(Cells.values()).forEach(value -> {
 			RebornRegistry.registerItem(value.asItem());
-			value.getCellItem().registerFluidApi();
 		});
 
 		RebornRegistry.registerItem(TRContent.QUANTUM_HELMET = InitUtils.setup(new QuantumSuitItem(TRArmorMaterials.QUANTUM, ArmorType.HELMET, "quantum_helmet"), "quantum_helmet"));
@@ -273,9 +272,13 @@ public class ModRegistry {
 		ModSounds.SAP_EXTRACT = InitUtils.setup("sap_extract");
 	}
 
-	private static void registerApis() {
-		EnergyStorage.SIDED.registerForBlockEntity(CableBlockEntity::getSideEnergyStorage, TRBlockEntities.CABLE);
-		EnergyStorage.SIDED.registerForBlockEntity(ReactorChamberBlockEntity::getSideEnergyStorage, TRBlockEntities.REACTOR_CHAMBER);
-		ItemStorage.SIDED.registerForBlockEntity(StorageUnitBaseBlockEntity::getExposedStorage, TRBlockEntities.STORAGE_UNIT);
+	public static void registerCapabilities(RegisterCapabilitiesEvent event) {
+		TransferCapabilities.registerEnergy(event,
+			(blockEntity, side) -> blockEntity instanceof CableBlockEntity cable ? cable.getSideEnergyStorage(side) : null,
+			Arrays.stream(TRContent.Cables.values()).map(TRContent.Cables::getBlock).toArray(Block[]::new));
+		TransferCapabilities.registerEnergy(event,
+			(blockEntity, side) -> blockEntity instanceof ReactorChamberBlockEntity chamber ? chamber.getSideEnergyStorage(side) : null,
+			TRContent.Machine.REACTOR_CHAMBER.block);
+		event.registerItem(Capabilities.Fluid.ITEM, (stack, access) -> new CellItem.CellStorage(access), TRContent.Cells.values());
 	}
 }

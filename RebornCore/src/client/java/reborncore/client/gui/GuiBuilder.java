@@ -25,7 +25,6 @@
 package reborncore.client.gui;
 
 import com.google.common.collect.Lists;
-import net.fabricmc.fabric.api.transfer.v1.client.fluid.FluidVariantRendering;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -39,6 +38,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.client.renderer.block.FluidModel;
+import net.minecraft.util.ARGB;
+import net.neoforged.neoforge.client.fluid.FluidTintSource;
 import reborncore.api.IListInfoProvider;
 import reborncore.client.gui.config.GuiTab;
 import reborncore.common.fluid.FluidUtils;
@@ -618,14 +620,13 @@ public class GuiBuilder {
 		if (fluid.fluid() == Fluids.EMPTY) {
 			return;
 		}
-		// Get sprite from vanilla FluidModel instead of Fabric's FluidVariantRendering
-		final TextureAtlasSprite sprite = Minecraft.getInstance()
+		final FluidModel model = Minecraft.getInstance()
 			.getModelManager()
 			.getFluidStateModelSet()
-			.get(fluid.fluid().defaultFluidState())
-			.stillMaterial()
-			.sprite();
-		int color = FluidVariantRendering.getColor(fluid.fluidVariant());
+			.get(fluid.fluid().defaultFluidState());
+		final TextureAtlasSprite sprite = model.stillMaterial().sprite();
+		final FluidTintSource tint = model.fluidTintSource();
+		int color = tint == null ? -1 : ARGB.opaque(tint.colorAsStack(fluid.fluidVariant().toResource().toStack(1)));
 
 		final int drawHeight = (int) (fluid.getAmount().getRawValue() / (maxCapacity * 1F) * height);
 		y += height - drawHeight;

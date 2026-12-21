@@ -34,8 +34,6 @@ import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -51,6 +49,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.client.gui.GuiLayer;
 import org.joml.Matrix4fStack;
 
 import java.nio.ByteBuffer;
@@ -62,13 +62,13 @@ import java.nio.file.Path;
  * and then ported to 1.15
  * Thanks 2xsaiko for fixing the lighting + odd issues above
  */
-public class ItemStackRenderer implements HudElement {
+public class ItemStackRenderer implements GuiLayer {
 	private static ProjectionMatrixBuffer guiProjectionMatrix;
 	private static Projection guiProjection;
 	private static final int SIZE = 512;
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor drawContext, DeltaTracker tickCounter) {
+	public void render(GuiGraphicsExtractor drawContext, DeltaTracker tickCounter) {
 		if (!ItemStackRenderManager.RENDER_QUEUE.isEmpty()) {
 			if (guiProjectionMatrix == null) {
 				guiProjectionMatrix = new ProjectionMatrixBuffer("gui");
@@ -181,7 +181,7 @@ public class ItemStackRenderer implements HudElement {
 								}
 							}
 						}
-						Path path = FabricLoader.getInstance().getGameDir().resolve("item_renderer")
+						Path path = FMLPaths.GAMEDIR.get().resolve("item_renderer")
 							.resolve(identifier.getNamespace()).resolve(identifier.getPath() + ".png");
 						Files.createDirectories(path.getParent());
 						nativeImage.writeToFile(path);

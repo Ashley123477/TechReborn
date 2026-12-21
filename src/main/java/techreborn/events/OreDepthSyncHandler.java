@@ -24,48 +24,56 @@
 
 package techreborn.events;
 
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerConfigurationConnectionEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerConfigurationNetworking;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.protocol.configuration.ServerConfigurationPacketListener;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import net.neoforged.neoforge.network.configuration.ICustomConfigurationTask;
+import net.neoforged.neoforge.network.event.RegisterConfigurationTasksEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import techreborn.TechReborn;
 import techreborn.world.OreDepth;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public final class OreDepthSyncHandler {
-	private static final Logger LOGGER = LoggerFactory.getLogger(OreDepthSyncHandler.class);
+	private static final String PROTOCOL_VERSION = "1";
 	private static Map<Block, OreDepth> oreDepthMap = new HashMap<>();
 
 	private OreDepthSyncHandler() {
 	}
 
-	public static void setup() {
-		PayloadTypeRegistry.clientboundConfiguration().register(OreDepthPayload.ID, OreDepthPayload.PACKET_CODEC);
+	public static void registerPayload(RegisterPayloadHandlersEvent event) {
+		event.registrar(PROTOCOL_VERSION).configurationToClient(OreDepthPayload.ID, OreDepthPayload.PACKET_CODEC);
+	}
 
-		ServerConfigurationConnectionEvents.CONFIGURE.register((handler, server) -> {
-			if (ServerConfigurationNetworking.canSend(handler, OreDepthPayload.ID)) {
-				List<OreDepth> oreDepths = OreDepth.create(server);
-				var packet = ServerConfigurationNetworking.createClientboundPacket(new OreDepthPayload(oreDepths));
-				handler.send(packet, null);
-			} else {
-				LOGGER.error("Client cannot receive ore depth packet. This may mean that TechReborn is not installed on the client.");
-				handler.disconnect(Component.literal("The TechReborn mod must be installed to play on this server."));
-			}
-		});
+	public static void registerTask(RegisterConfigurationTasksEvent event) {
+		event.register(new SyncTask(event.getListener()));
+	}
+
+	private record SyncTask(ServerConfigurationPacketListener listener) implements ICustomConfigurationTask {
+		private static final Type TYPE = new Type(OreDepthPayload.ID.id());
+
+		@Override
+		public void run(Consumer<CustomPacketPayload> sender) {
+			sender.accept(new OreDepthPayload(OreDepth.create(ServerLifecycleHooks.getCurrentServer())));
+			listener.finishCurrentTask(TYPE);
+		}
+
+		@Override
+		public Type type() {
+			return TYPE;
+		}
 	}
 
 	public static void updateDepths(List<OreDepth> list) {

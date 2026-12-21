@@ -24,23 +24,21 @@
 
 package reborncore.common.util;
 
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
-import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
-import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
-import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jspecify.annotations.NonNull;
+import reborncore.api.transfer.FluidVariant;
 import reborncore.common.fluid.FluidValue;
 import reborncore.common.fluid.container.FluidInstance;
 import reborncore.common.screen.Syncable;
 
 import java.util.function.UnaryOperator;
 
-public class Tank extends SnapshotParticipant<FluidInstance> implements Syncable, SingleSlotStorage<FluidVariant> {
+public class Tank extends SnapshotJournal<FluidInstance> implements Syncable {
 	private final String name;
 	private FluidInstance fluidInstance = new FluidInstance();
 	private final FluidValue capacity;
@@ -120,9 +118,14 @@ public class Tank extends SnapshotParticipant<FluidInstance> implements Syncable
 		this.fluidInstance = fluidInstance;
 	}
 
-	@Override
+	private static void checkNotBlankNotNegative(FluidVariant variant, long amount) {
+		if (variant.isBlank() || amount < 0) {
+			throw new IllegalArgumentException("Can not move " + amount + " of " + variant);
+		}
+	}
+
 	public long insert(FluidVariant insertedVariant, long maxAmount, TransactionContext transaction) {
-		StoragePreconditions.notBlankNotNegative(insertedVariant, maxAmount);
+		checkNotBlankNotNegative(insertedVariant, maxAmount);
 		FluidVariant currentVariant = getResource();
 
 		if (currentVariant.equals(insertedVariant) || currentVariant.isBlank()) {
@@ -145,9 +148,8 @@ public class Tank extends SnapshotParticipant<FluidInstance> implements Syncable
 		return 0;
 	}
 
-	@Override
 	public long extract(FluidVariant extractedVariant, long maxAmount, TransactionContext transaction) {
-		StoragePreconditions.notBlankNotNegative(extractedVariant, maxAmount);
+		checkNotBlankNotNegative(extractedVariant, maxAmount);
 		FluidVariant currentVariant = getResource();
 
 		if (extractedVariant.equals(currentVariant)) {
@@ -165,23 +167,19 @@ public class Tank extends SnapshotParticipant<FluidInstance> implements Syncable
 		return 0;
 	}
 
-	@Override
 	public boolean isResourceBlank() {
 		return getResource().isBlank();
 	}
 
-	@Override
 	public FluidVariant getResource() {
 		return fluidInstance.fluidVariant();
 	}
 
-	@Override
 	@SuppressWarnings({"deprecation"})
 	public long getAmount() {
 		return fluidInstance.getAmount().getRawValue();
 	}
 
-	@Override
 	@SuppressWarnings({"deprecation"})
 	public long getCapacity() {
 		return getFluidValueCapacity().getRawValue();
@@ -193,7 +191,7 @@ public class Tank extends SnapshotParticipant<FluidInstance> implements Syncable
 	}
 
 	@Override
-	protected void readSnapshot(FluidInstance snapshot) {
+	protected void revertToSnapshot(FluidInstance snapshot) {
 		setFluidInstance(snapshot);
 	}
 }

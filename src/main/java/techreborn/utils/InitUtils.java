@@ -24,7 +24,6 @@
 
 package techreborn.utils;
 
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.util.Util;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -32,6 +31,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.neoforged.fml.loading.FMLEnvironment;
 import reborncore.RebornRegistry;
 import techreborn.TechReborn;
 
@@ -39,7 +39,7 @@ public class InitUtils {
 	public static <I extends Item> I setup(I item, String name) {
 		RebornRegistry.registerIdent(item, Identifier.fromNamespaceAndPath(TechReborn.MOD_ID, name));
 
-		if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
+		if (!FMLEnvironment.isProduction()) {
 			String expect = Util.makeDescriptionId("item", Identifier.fromNamespaceAndPath(TechReborn.MOD_ID, name));
 			String actual = item.getDescriptionId();
 
@@ -55,7 +55,7 @@ public class InitUtils {
 	public static <B extends Block> B setup(B block, String name) {
 		RebornRegistry.registerIdent(block, Identifier.fromNamespaceAndPath(TechReborn.MOD_ID, name));
 
-		if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
+		if (!FMLEnvironment.isProduction()) {
 			String expect = Util.makeDescriptionId("block", Identifier.fromNamespaceAndPath(TechReborn.MOD_ID, name));
 			String actual = block.getDescriptionId();
 

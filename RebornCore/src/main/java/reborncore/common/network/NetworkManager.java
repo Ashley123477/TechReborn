@@ -24,19 +24,67 @@
 
 package reborncore.common.network;
 
-import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
+// collected here, registered in the payload event
 public class NetworkManager {
+	private static final String PROTOCOL_VERSION = "1";
+
+	private static final Map<CustomPacketPayload.Type<?>, StreamCodec<? super RegistryFriendlyByteBuf, ?>> CLIENTBOUND = new LinkedHashMap<>();
+	private static final Map<CustomPacketPayload.Type<?>, StreamCodec<? super RegistryFriendlyByteBuf, ?>> SERVERBOUND = new LinkedHashMap<>();
+	private static final Map<CustomPacketPayload.Type<?>, ServerReceiver<?>> SERVER_RECEIVERS = new HashMap<>();
+
+	public static <T extends CustomPacketPayload> void registerClientbound(CustomPacketPayload.Type<T> type, StreamCodec<? super RegistryFriendlyByteBuf, T> codec) {
+		CLIENTBOUND.put(type, codec);
+	}
+
+	public static <T extends CustomPacketPayload> void registerServerbound(CustomPacketPayload.Type<T> type, StreamCodec<? super RegistryFriendlyByteBuf, T> codec) {
+		SERVERBOUND.put(type, codec);
+	}
+
+	public static <T extends CustomPacketPayload> void registerServerReceiver(CustomPacketPayload.Type<T> type, ServerReceiver<T> receiver) {
+		SERVER_RECEIVERS.put(type, receiver);
+	}
+
+	public static void registerPayloads(RegisterPayloadHandlersEvent event) {
+		PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION);
+		CLIENTBOUND.forEach((type, codec) -> registerClientbound(registrar, type, codec));
+		SERVERBOUND.forEach((type, codec) -> registerServerbound(registrar, type, codec));
+	}
+
+	@SuppressWarnings("unchecked")
+	private static <T extends CustomPacketPayload> void registerClientbound(PayloadRegistrar registrar, CustomPacketPayload.Type<T> type, StreamCodec<? super RegistryFriendlyByteBuf, ?> codec) {
+		registrar.playToClient(type, (StreamCodec<? super RegistryFriendlyByteBuf, T>) codec);
+	}
+
+	@SuppressWarnings("unchecked")
+	private static <T extends CustomPacketPayload> void registerServerbound(PayloadRegistrar registrar, CustomPacketPayload.Type<T> type, StreamCodec<? super RegistryFriendlyByteBuf, ?> codec) {
+		ServerReceiver<T> receiver = (ServerReceiver<T>) SERVER_RECEIVERS.get(type);
+		if (receiver == null) {
+			throw new IllegalStateException("No receiver for " + type.id());
+		}
+		registrar.playToServer(type, (StreamCodec<? super RegistryFriendlyByteBuf, T>) codec, (payload, context) -> receiver.receive(payload, new ServerContext((ServerPlayer) context.player())));
+	}
+
 	public static void sendToAll(CustomPacketPayload payload, MinecraftServer server) {
-		send(payload, PlayerLookup.all(server));
+		send(payload, server.getPlayerList().getPlayers());
 	}
 
 	public static void sendToPlayer(CustomPacketPayload payload, ServerPlayer serverPlayerEntity) {
@@ -44,17 +92,29 @@ public class NetworkManager {
 	}
 
 	public static void sendToWorld(CustomPacketPayload payload, ServerLevel world) {
-		send(payload, PlayerLookup.level(world));
+		send(payload, world.players());
 	}
 
 
 	public static void sendToTracking(CustomPacketPayload payload, BlockEntity blockEntity) {
-		send(payload, PlayerLookup.tracking(blockEntity));
+		send(payload, getTracking((ServerLevel) blockEntity.getLevel(), blockEntity.getBlockPos()));
+	}
+
+	public static Collection<ServerPlayer> getTracking(ServerLevel world, BlockPos pos) {
+		return world.getChunkSource().chunkMap.getPlayers(ChunkPos.containing(pos), false);
 	}
 
 	public static void send(CustomPacketPayload payload, Collection<ServerPlayer> players) {
 		for (ServerPlayer player : players) {
-			ServerPlayNetworking.send(player, payload);
+			PacketDistributor.sendToPlayer(player, payload);
 		}
+	}
+
+	public record ServerContext(ServerPlayer player) {
+	}
+
+	@FunctionalInterface
+	public interface ServerReceiver<T extends CustomPacketPayload> {
+		void receive(T payload, ServerContext context);
 	}
 }

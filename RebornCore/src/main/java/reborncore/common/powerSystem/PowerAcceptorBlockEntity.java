@@ -24,8 +24,6 @@
 
 package reborncore.common.powerSystem;
 
-import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
-import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -39,15 +37,16 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.item.VanillaContainerWrapper;
 import org.jspecify.annotations.Nullable;
 import reborncore.api.IListInfoProvider;
 import reborncore.common.blockentity.MachineBaseBlockEntity;
 import reborncore.common.blockentity.RedstoneConfiguration;
 import reborncore.common.screen.BuiltScreenHandlerProvider;
 import reborncore.common.util.StringUtils;
-import team.reborn.energy.api.EnergyStorage;
-import team.reborn.energy.api.EnergyStorageUtil;
-import team.reborn.energy.api.base.SimpleSidedEnergyContainer;
+import reborncore.api.energy.EnergyStorage;
+import reborncore.api.energy.SimpleSidedEnergyContainer;
 
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -168,8 +167,8 @@ public abstract class PowerAcceptorBlockEntity extends MachineBaseBlockEntity im
 		}
 		Container inventory = getOptionalInventory().get();
 
-		EnergyStorageUtil.move(
-				ContainerItemContext.ofSingleSlot(ContainerStorage.of(inventory, null).getSlots().get(slot)).find(EnergyStorage.ITEM),
+		EnergyStorage.move(
+				EnergyStorage.find(ItemAccess.forHandlerIndexStrict(VanillaContainerWrapper.of(inventory), slot)),
 				getSideEnergyStorage(null),
 				Long.MAX_VALUE,
 				null
@@ -196,9 +195,9 @@ public abstract class PowerAcceptorBlockEntity extends MachineBaseBlockEntity im
 
 		Container inventory = getOptionalInventory().get();
 
-		EnergyStorageUtil.move(
+		EnergyStorage.move(
 				getSideEnergyStorage(null),
-				ContainerItemContext.ofSingleSlot(ContainerStorage.of(inventory, null).getSlots().get(slot)).find(EnergyStorage.ITEM),
+				EnergyStorage.find(ItemAccess.forHandlerIndexStrict(VanillaContainerWrapper.of(inventory), slot)),
 				Long.MAX_VALUE,
 				null
 		);
@@ -347,9 +346,9 @@ public abstract class PowerAcceptorBlockEntity extends MachineBaseBlockEntity im
 		}
 
 		for (Direction side : Direction.values()) {
-			EnergyStorageUtil.move(
+			EnergyStorage.move(
 					getSideEnergyStorage(side),
-					EnergyStorage.SIDED.find(level, pos.relative(side), side.getOpposite()),
+					EnergyStorage.find(level, pos.relative(side), side.getOpposite()),
 					Long.MAX_VALUE,
 					null
 			);

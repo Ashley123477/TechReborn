@@ -24,7 +24,7 @@
 
 package techreborn.datagen.compat
 
-import net.fabricmc.loader.api.FabricLoader
+import net.neoforged.fml.ModList
 import net.minecraft.world.item.Item
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.core.Registry
@@ -40,7 +40,7 @@ class Ae2 {
 
 
 	static void setup() {
-		if (FabricLoader.getInstance().isModLoaded(AE2_MOD_ID)) {
+		if (ModList.get().isLoaded(AE2_MOD_ID)) {
 			return
 		}
 

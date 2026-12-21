@@ -33,8 +33,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import org.jspecify.annotations.NonNull;
-import team.reborn.energy.api.EnergyStorage;
-import team.reborn.energy.api.base.SimpleEnergyStorage;
+import reborncore.api.energy.EnergyStorage;
+import reborncore.api.energy.SimpleEnergyStorage;
 import techreborn.config.TechRebornConfig;
 
 import java.util.HashMap;

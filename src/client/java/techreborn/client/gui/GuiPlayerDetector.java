@@ -24,10 +24,10 @@
 
 package techreborn.client.gui;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import reborncore.client.gui.GuiBase;
 import reborncore.client.gui.widget.GuiButtonUpDown;
 import reborncore.common.screen.BuiltScreenHandler;
@@ -44,7 +44,7 @@ public class GuiPlayerDetector extends GuiBase<BuiltScreenHandler> {
 	}
 
 	private void onClick(int amount) {
-		ClientPlayNetworking.send(new DetectorRadiusPayload(blockEntity.getBlockPos(), amount));
+		ClientPacketDistributor.sendToServer(new DetectorRadiusPayload(blockEntity.getBlockPos(), amount));
 	}
 
 	@Override

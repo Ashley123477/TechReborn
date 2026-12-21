@@ -27,17 +27,14 @@ package reborncore.common.crafting;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredient;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.display.SlotDisplay;
 import java.util.List;
 import java.util.function.Predicate;
-import java.util.stream.Stream;
 
 /**
  * An ingredient with a specific item stack count
@@ -70,14 +67,6 @@ public record SizedIngredient(int count, Ingredient ingredient) implements Predi
 	}
 
 	public List<ItemStackTemplate> getPreviewStacks() {
-		CustomIngredient customIngredient = ingredient.getCustomIngredient();
-		Stream<ItemStackTemplate> stacks;
-		if (customIngredient != null) {
-			stacks = ((SlotDisplay.Composite) customIngredient.display()).contents().stream()
-				.map(display -> ((SlotDisplay.ItemStackSlotDisplay) display).stack());
-		} else {
-			stacks = ingredient.values.stream().map(entry -> new ItemStackTemplate(entry.value()));
-		}
-		return stacks.map(item -> new ItemStackTemplate(item.item().value(), count)).toList();
+		return ingredient.items().map(item -> new ItemStackTemplate(item.value(), count)).toList();
 	}
 }

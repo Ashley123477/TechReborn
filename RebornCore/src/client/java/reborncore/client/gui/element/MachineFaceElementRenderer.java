@@ -31,7 +31,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.QuadInstance;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
@@ -59,8 +58,8 @@ public class MachineFaceElementRenderer extends PictureInPictureRenderer<Machine
 	private static final RenderElementHandler elementHandler = new RenderElementHandler();
 	public static final List<Identifier> BLACKLIST = new ArrayList<>();
 
-	public MachineFaceElementRenderer(PictureInPictureRendererRegistry.Context context) {
-		super(context.bufferSource());
+	public MachineFaceElementRenderer(MultiBufferSource.BufferSource bufferSource) {
+		super(bufferSource);
 	}
 
 	@Override

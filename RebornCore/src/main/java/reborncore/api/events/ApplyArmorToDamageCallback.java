@@ -24,14 +24,11 @@
 
 package reborncore.api.events;
 
-import net.fabricmc.fabric.api.event.Event;
-import net.fabricmc.fabric.api.event.EventFactory;
 import net.minecraft.world.entity.player.Player;
 
 public interface ApplyArmorToDamageCallback {
 
-	Event<ApplyArmorToDamageCallback> EVENT = EventFactory.createArrayBacked(ApplyArmorToDamageCallback.class,
-			(listeners) -> (player, originalAmount) -> {
+	Event<ApplyArmorToDamageCallback> EVENT = new Event<>((listeners) -> (player, originalAmount) -> {
 				float damageAmount = originalAmount;
 				for (ApplyArmorToDamageCallback listener : listeners){
 					damageAmount = listener.applyArmorToDamage(player, damageAmount);

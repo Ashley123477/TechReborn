@@ -24,11 +24,12 @@
 
 package reborncore.common.blocks;
 
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import reborncore.api.ToolManager;
 
 import java.util.ArrayList;
@@ -40,20 +41,22 @@ public class BlockWrenchEventHandler {
 
 
 	public static void setup() {
-		UseBlockCallback.EVENT.register((playerEntity, world, hand, blockHitResult) -> {
-			if (hand == InteractionHand.OFF_HAND) {
-				// Wrench should be in main hand
-				return InteractionResult.PASS;
+		NeoForge.EVENT_BUS.addListener(BlockWrenchEventHandler::onUseBlock);
+	}
+
+	private static void onUseBlock(PlayerInteractEvent.RightClickBlock event) {
+		if (event.getHand() == InteractionHand.OFF_HAND || event.getEntity().isSpectator()) {
+			// Wrench should be in main hand
+			return;
+		}
+		if (ToolManager.INSTANCE.canHandleTool(event.getItemStack())) {
+			BlockState state = event.getLevel().getBlockState(event.getPos());
+			if (wrenchableBlocks.contains(state.getBlock())) {
+				state.useWithoutItem(event.getLevel(), event.getEntity(), event.getHitVec());
+				event.setCanceled(true);
+				event.setCancellationResult(InteractionResult.SUCCESS);
 			}
-			if (ToolManager.INSTANCE.canHandleTool(playerEntity.getItemInHand(InteractionHand.MAIN_HAND))) {
-				BlockState state = world.getBlockState(blockHitResult.getBlockPos());
-				if (wrenchableBlocks.contains(state.getBlock())) {
-					state.useWithoutItem(world, playerEntity, blockHitResult);
-					return InteractionResult.SUCCESS;
-				}
-			}
-			return InteractionResult.PASS;
-		});
+		}
 	}
 
 }

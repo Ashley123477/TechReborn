@@ -24,16 +24,9 @@
 
 package reborncore.common.fluid.container;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredient;
-import net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredientSerializer;
-import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
-import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -41,7 +34,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -49,13 +41,31 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.crafting.ICustomIngredient;
+import net.neoforged.neoforge.common.crafting.IngredientType;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+import reborncore.api.transfer.ConstantItemAccess;
 
 import java.util.stream.Stream;
 
-public record FluidContainerIngredient(Holder<Fluid> fluid, long amountMb) implements CustomIngredient {
-	public static final CustomIngredientSerializer<FluidContainerIngredient> SERIALIZER = new Serializer();
+public record FluidContainerIngredient(Holder<Fluid> fluid, long amountMb) implements ICustomIngredient {
+	private static final MapCodec<FluidContainerIngredient> CODEC = RecordCodecBuilder.mapCodec(instance ->
+		instance.group(
+			BuiltInRegistries.FLUID.holderByNameCodec().fieldOf("fluid").forGetter(FluidContainerIngredient::getFluid),
+			Codec.LONG.optionalFieldOf("amount", 1000L).forGetter(FluidContainerIngredient::getAmountMb)
+		).apply(instance, FluidContainerIngredient::new)
+	);
 
-	private static final long DROPLETS_PER_MB = FluidConstants.BUCKET / 1000;
+	private static final StreamCodec<RegistryFriendlyByteBuf, FluidContainerIngredient> STREAM_CODEC = StreamCodec.composite(
+		ByteBufCodecs.holderRegistry(Registries.FLUID), FluidContainerIngredient::getFluid,
+		ByteBufCodecs.VAR_LONG, FluidContainerIngredient::getAmountMb,
+		FluidContainerIngredient::new
+	);
+
+	public static final IngredientType<FluidContainerIngredient> TYPE = new IngredientType<>(CODEC, STREAM_CODEC);
 
 	public Holder<Fluid> getFluid() {
 		return fluid;
@@ -63,10 +73,6 @@ public record FluidContainerIngredient(Holder<Fluid> fluid, long amountMb) imple
 
 	public long getAmountMb() {
 		return amountMb;
-	}
-
-	private long getAmountDroplets() {
-		return amountMb * DROPLETS_PER_MB;
 	}
 
 	/**
@@ -77,40 +83,39 @@ public record FluidContainerIngredient(Holder<Fluid> fluid, long amountMb) imple
 	 */
 	@Override
 	public boolean test(ItemStack stack) {
-		if (stack.isEmpty()) return false;
-		return canExtractFluid(ContainerItemContext.withConstant(stack));
+		return canExtractFluid(stack);
 	}
 
 	@Override
 	public Stream<Holder<Item>> items() {
 		return BuiltInRegistries.ITEM.stream()
-			.filter(item -> canExtractFluid(ContainerItemContext.withConstant(new ItemStack(item))))
+			.filter(item -> canExtractFluid(new ItemStack(item)))
 			.map(Item::builtInRegistryHolder);
 	}
 
-	private boolean canExtractFluid(ContainerItemContext context) {
-		Storage<FluidVariant> fluidStorage = context.find(FluidStorage.ITEM);
-		if (fluidStorage == null) return false;
+	private boolean canExtractFluid(ItemStack stack) {
+		if (stack.isEmpty()) return false;
 
-		FluidVariant target = FluidVariant.of(fluid.value());
-		long required = getAmountDroplets();
+		ResourceHandler<FluidResource> handler = ConstantItemAccess.of(stack).getCapability(Capabilities.Fluid.ITEM);
+		if (handler == null) return false;
 
-		// Simulate extraction to verify the container actually supports it
-		try (Transaction tx = Transaction.openOuter()) {
-			long extracted = fluidStorage.extract(target, required, tx);
+		int required = Math.toIntExact(amountMb);
+
+		// Simulate extraction to verify the container actually supports it, this may already be part of another transfer
+		try (Transaction tx = Transaction.open(Transaction.getCurrentOpenedTransaction())) {
 			// Transaction is never committed, so nothing is actually modified
-			return extracted >= required;
+			return handler.extract(FluidResource.of(fluid), required, tx) >= required;
 		}
 	}
 
 	@Override
-	public boolean requiresTesting() {
-		return true;
+	public boolean isSimple() {
+		return false;
 	}
 
 	@Override
-	public CustomIngredientSerializer<?> getSerializer() {
-		return SERIALIZER;
+	public IngredientType<?> getType() {
+		return TYPE;
 	}
 
 	/**
@@ -147,38 +152,6 @@ public record FluidContainerIngredient(Holder<Fluid> fluid, long amountMb) imple
 					break;
 				}
 			}
-		}
-	}
-
-	private static class Serializer implements CustomIngredientSerializer<FluidContainerIngredient> {
-		private static final Identifier ID = Identifier.fromNamespaceAndPath("reborncore", "fluid_container");
-
-		private static final MapCodec<FluidContainerIngredient> CODEC = RecordCodecBuilder.mapCodec(instance ->
-			instance.group(
-				BuiltInRegistries.FLUID.holderByNameCodec().fieldOf("fluid").forGetter(FluidContainerIngredient::getFluid),
-				com.mojang.serialization.Codec.LONG.optionalFieldOf("amount", 1000L).forGetter(FluidContainerIngredient::getAmountMb)
-			).apply(instance, FluidContainerIngredient::new)
-		);
-
-		private static final StreamCodec<RegistryFriendlyByteBuf, FluidContainerIngredient> STREAM_CODEC = StreamCodec.composite(
-			ByteBufCodecs.holderRegistry(Registries.FLUID), FluidContainerIngredient::getFluid,
-			ByteBufCodecs.VAR_LONG, FluidContainerIngredient::getAmountMb,
-			FluidContainerIngredient::new
-		);
-
-		@Override
-		public Identifier getIdentifier() {
-			return ID;
-		}
-
-		@Override
-		public MapCodec<FluidContainerIngredient> getCodec() {
-			return CODEC;
-		}
-
-		@Override
-		public StreamCodec<RegistryFriendlyByteBuf, FluidContainerIngredient> getStreamCodec() {
-			return STREAM_CODEC;
 		}
 	}
 }

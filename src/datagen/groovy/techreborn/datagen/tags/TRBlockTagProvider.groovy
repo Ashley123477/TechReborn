@@ -24,9 +24,8 @@
 
 package techreborn.datagen.tags
 
-import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider.BlockTagsProvider
-import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags
+import net.minecraft.data.PackOutput
+import net.neoforged.neoforge.common.data.BlockTagsProvider
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.core.registries.Registries
 import net.minecraft.core.HolderLookup
@@ -40,17 +39,17 @@ import java.util.concurrent.CompletableFuture
 
 class TRBlockTagProvider extends BlockTagsProvider {
 
-	TRBlockTagProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
-		super(output, registriesFuture)
+	TRBlockTagProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
+		super(output, registriesFuture, "techreborn")
 	}
 
 	@Override
 	protected void addTags(HolderLookup.Provider lookup) {
-		valueLookupBuilder(TRContent.BlockTags.DRILL_MINEABLE)
+		tag(TRContent.BlockTags.DRILL_MINEABLE)
 			.addOptionalTag(BlockTags.MINEABLE_WITH_PICKAXE)
 			.addOptionalTag(BlockTags.MINEABLE_WITH_SHOVEL)
 
-		valueLookupBuilder(TRContent.BlockTags.JACKHAMMER_MINEABLE)
+		tag(TRContent.BlockTags.JACKHAMMER_MINEABLE)
 			.addOptionalTag(BlockTags.BASE_STONE_NETHER)
 			.addOptionalTag(BlockTags.BASE_STONE_OVERWORLD)
 			.addOptionalTag(BlockTags.DIRT)
@@ -70,113 +69,113 @@ class TRBlockTagProvider extends BlockTagsProvider {
 			.addOptional(Blocks.SOUL_SAND)
 			.addOptional(Blocks.SOUL_SOIL)
 
-		valueLookupBuilder(TRContent.BlockTags.OMNI_TOOL_MINEABLE)
+		tag(TRContent.BlockTags.OMNI_TOOL_MINEABLE)
 			.addTag(TRContent.BlockTags.DRILL_MINEABLE)
 			.addOptionalTag(BlockTags.MINEABLE_WITH_AXE)
 		// TODO 1.20.5
 //			.addOptionalTag(FabricMineableTags.SHEARS_MINEABLE.id())
 //			.addOptionalTag(FabricMineableTags.SWORD_MINEABLE.id())
 
-		valueLookupBuilder(BlockTags.MINEABLE_WITH_HOE)
+		tag(BlockTags.MINEABLE_WITH_HOE)
 			.add(TRContent.RUBBER_LEAVES)
 
 		TRContent.Ores.values().each {
-			valueLookupBuilder(BlockTags.MINEABLE_WITH_PICKAXE)
+			tag(BlockTags.MINEABLE_WITH_PICKAXE)
 				.add(it.block)
 		}
 
 		TRContent.Ores.values().each {
-			valueLookupBuilder(ConventionalBlockTags.ORES)
+			tag(TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("c", "ores")))
 				.add(it.block)
 		}
 
 		TRContent.StorageBlocks.values().each {
-			valueLookupBuilder(BlockTags.MINEABLE_WITH_PICKAXE)
+			tag(BlockTags.MINEABLE_WITH_PICKAXE)
 				.add(it.block, it.stairsBlock, it.slabBlock, it.wallBlock)
 		}
 
 		TRContent.MachineBlocks.values().each {
-			valueLookupBuilder(BlockTags.MINEABLE_WITH_PICKAXE)
+			tag(BlockTags.MINEABLE_WITH_PICKAXE)
 				.add(it.casing)
 		}
 
-		valueLookupBuilder(BlockTags.FENCES)
+		tag(BlockTags.FENCES)
 			.add(TRContent.RUBBER_FENCE)
 			.add(TRContent.REFINED_IRON_FENCE)
 
-		valueLookupBuilder(BlockTags.GUARDED_BY_PIGLINS)
+		tag(BlockTags.GUARDED_BY_PIGLINS)
 			.add(TRContent.StorageBlocks.ELECTRUM.block)
 
-		valueLookupBuilder(BlockTags.LEAVES)
+		tag(BlockTags.LEAVES)
 			.add(TRContent.RUBBER_LEAVES)
 
-		valueLookupBuilder(TRContent.BlockTags.RUBBER_LOGS)
+		tag(TRContent.BlockTags.RUBBER_LOGS)
 			.add(TRContent.RUBBER_LOG)
 			.add(TRContent.RUBBER_LOG_STRIPPED)
 			.add(TRContent.RUBBER_WOOD)
 			.add(TRContent.STRIPPED_RUBBER_WOOD)
 
-		valueLookupBuilder(BlockTags.LOGS_THAT_BURN)
+		tag(BlockTags.LOGS_THAT_BURN)
 			.addTag(TRContent.BlockTags.RUBBER_LOGS)
 
-		valueLookupBuilder(BlockTags.PLANKS)
+		tag(BlockTags.PLANKS)
 			.add(TRContent.RUBBER_PLANKS)
 
-		valueLookupBuilder(BlockTags.SAPLINGS)
+		tag(BlockTags.SAPLINGS)
 			.add(TRContent.RUBBER_SAPLING)
 
-		valueLookupBuilder(BlockTags.SLABS)
+		tag(BlockTags.SLABS)
 			.add(TRContent.RUBBER_SLAB)
 
 		TRContent.StorageBlocks.values().each {
-			valueLookupBuilder(BlockTags.SLABS)
+			tag(BlockTags.SLABS)
 				.add(it.slabBlock)
 		}
 
-		valueLookupBuilder(BlockTags.STAIRS)
+		tag(BlockTags.STAIRS)
 			.add(TRContent.RUBBER_STAIR)
 
 		TRContent.StorageBlocks.values().each {
-			valueLookupBuilder(BlockTags.STAIRS)
+			tag(BlockTags.STAIRS)
 				.add(it.stairsBlock)
 		}
 
 		TRContent.StorageBlocks.values().each {
-			valueLookupBuilder(BlockTags.WALLS)
+			tag(BlockTags.WALLS)
 				.add(it.wallBlock)
 		}
 
-		valueLookupBuilder(BlockTags.WALLS)
+		tag(BlockTags.WALLS)
 			.add(TRContent.COPPER_WALL)
 
-		valueLookupBuilder(BlockTags.WOODEN_BUTTONS)
+		tag(BlockTags.WOODEN_BUTTONS)
 			.add(TRContent.RUBBER_BUTTON)
 
-		valueLookupBuilder(BlockTags.WOODEN_DOORS)
+		tag(BlockTags.WOODEN_DOORS)
 			.add(TRContent.RUBBER_DOOR)
 
-		valueLookupBuilder(BlockTags.WOODEN_FENCES)
+		tag(BlockTags.WOODEN_FENCES)
 			.add(TRContent.RUBBER_FENCE)
 
-		valueLookupBuilder(BlockTags.WOODEN_PRESSURE_PLATES)
+		tag(BlockTags.WOODEN_PRESSURE_PLATES)
 			.add(TRContent.RUBBER_PRESSURE_PLATE)
 
-		valueLookupBuilder(BlockTags.WOODEN_SLABS)
+		tag(BlockTags.WOODEN_SLABS)
 			.add(TRContent.RUBBER_SLAB)
 
-		valueLookupBuilder(BlockTags.WOODEN_STAIRS)
+		tag(BlockTags.WOODEN_STAIRS)
 			.add(TRContent.RUBBER_STAIR)
 
-		valueLookupBuilder(BlockTags.WOODEN_TRAPDOORS)
+		tag(BlockTags.WOODEN_TRAPDOORS)
 			.add(TRContent.RUBBER_TRAPDOOR)
 
 		ModFluids.values().each {
-			valueLookupBuilder(BlockTags.REPLACEABLE)
+			tag(BlockTags.REPLACEABLE)
 			.add(it.block)
 		}
 
-		valueLookupBuilder(TRContent.BlockTags.NONE_SOLID_COVERS)
+		tag(TRContent.BlockTags.NONE_SOLID_COVERS)
 			.addOptionalTag(TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("ae2", "whitelisted/facades")))
-			.forceAddTag(ConventionalBlockTags.GLASS_BLOCKS)
+			.addTag(TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("c", "glass_blocks")))
 	}
 }

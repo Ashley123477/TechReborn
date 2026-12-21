@@ -25,23 +25,22 @@
 package techreborn.world;
 
 import io.netty.buffer.ByteBuf;
-import net.fabricmc.fabric.api.biome.v1.BiomeSelectionContext;
-import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import java.util.function.Predicate;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.dimension.LevelStem;
 
 public enum TargetDimension {
-	OVERWORLD(BiomeSelectors.foundInOverworld()),
-	NETHER(BiomeSelectors.foundInTheNether()),
-	END(BiomeSelectors.foundInTheEnd());
+	OVERWORLD(LevelStem.OVERWORLD),
+	NETHER(LevelStem.NETHER),
+	END(LevelStem.END);
 
 	public static final StreamCodec<ByteBuf, TargetDimension> PACKET_CODEC = ByteBufCodecs.INT
 		.map(integer -> TargetDimension.values()[integer], Enum::ordinal);
 
-	public final Predicate<BiomeSelectionContext> biomeSelector;
+	public final ResourceKey<LevelStem> dimension;
 
-	TargetDimension(Predicate<BiomeSelectionContext> biomeSelector) {
-		this.biomeSelector = biomeSelector;
+	TargetDimension(ResourceKey<LevelStem> dimension) {
+		this.dimension = dimension;
 	}
 }

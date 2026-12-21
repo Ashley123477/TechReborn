@@ -24,9 +24,11 @@
 
 package techreborn;
 
-import net.fabricmc.api.ModInitializer;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.ItemStackTemplate;
-import net.minecraft.world.level.block.ComposterBlock;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.registries.RegisterEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import reborncore.common.blockentity.RedstoneConfiguration;
@@ -37,9 +39,9 @@ import techreborn.blockentity.GuiType;
 import techreborn.component.TRDataComponentTypes;
 import techreborn.config.TechRebornConfig;
 import techreborn.events.ApplyArmorToDamageHandler;
+import techreborn.events.ModRegistry;
 import techreborn.events.OreDepthSyncHandler;
 import techreborn.events.UseBlockHandler;
-import techreborn.init.FuelRecipes;
 import techreborn.init.ModLoot;
 import techreborn.init.ModRecipes;
 import techreborn.init.ModSounds;
@@ -47,19 +49,34 @@ import techreborn.init.TRBlockEntities;
 import techreborn.init.TRCauldronBehavior;
 import techreborn.init.TRContent;
 import techreborn.init.TRDispenserBehavior;
+import techreborn.init.TRItemGroup;
 import techreborn.init.template.TechRebornTemplates;
 import techreborn.packets.Packets;
 import techreborn.packets.ServerboundPackets;
 import techreborn.utils.PoweredCraftingHandler;
 import techreborn.world.WorldGenerator;
 
-public class TechReborn implements ModInitializer {
+@Mod(TechReborn.MOD_ID)
+public class TechReborn {
 	public static final String MOD_ID = "techreborn";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-	@Override
-	public void onInitialize() {
+	public TechReborn(IEventBus modBus) {
 		new Configuration(TechRebornConfig.class, "techreborn");
+
+		// all registries are open here
+		modBus.addListener(RegisterEvent.class, event -> {
+			if (event.getRegistryKey().equals(Registries.BLOCK)) {
+				onInitialize();
+			}
+		});
+		modBus.addListener(ModRegistry::registerCapabilities);
+		modBus.addListener(TRItemGroup::buildContents);
+		modBus.addListener(OreDepthSyncHandler::registerPayload);
+		modBus.addListener(OreDepthSyncHandler::registerTask);
+	}
+
+	private void onInitialize() {
 		TRContent.register();
 
 		// Done to force the class to load
@@ -70,7 +87,6 @@ public class TechReborn implements ModInitializer {
 
 		Packets.register();;
 		ServerboundPackets.init();
-		OreDepthSyncHandler.setup();
 
 		if (TechRebornConfig.machineSoundVolume > 0) {
 			if (TechRebornConfig.machineSoundVolume > 1) TechRebornConfig.machineSoundVolume = 1F;
@@ -88,20 +104,11 @@ public class TechReborn implements ModInitializer {
 		PoweredCraftingHandler.setup();
 		UseBlockHandler.init();
 		ApplyArmorToDamageHandler.init();
-		FuelRecipes.init();
-
 
 		Torus.genSizeMap(TechRebornConfig.fusionControlComputerMaxCoilSize);
 
 		RedstoneConfiguration.fluidStack = new ItemStackTemplate(TRContent.Cells.LAVA.asItem());
 		RedstoneConfiguration.powerStack = new ItemStackTemplate(TRContent.RED_CELL_BATTERY);
-
-		ComposterBlock.COMPOSTABLES.put(TRContent.RUBBER_SAPLING.asItem(), 0.3F);
-		ComposterBlock.COMPOSTABLES.put(TRContent.RUBBER_LEAVES.asItem(), 0.3F);
-		ComposterBlock.COMPOSTABLES.put(TRContent.Parts.PLANTBALL.asItem(), 1F);
-		ComposterBlock.COMPOSTABLES.put(TRContent.Parts.COMPRESSED_PLANTBALL.asItem(), 1F);
-		ComposterBlock.COMPOSTABLES.put(TRContent.Dusts.SAW.asItem(), 0.3F);
-		ComposterBlock.COMPOSTABLES.put(TRContent.SmallDusts.SAW.asItem(), 0.1F);
 
 		TechRebornTemplates.init();
 

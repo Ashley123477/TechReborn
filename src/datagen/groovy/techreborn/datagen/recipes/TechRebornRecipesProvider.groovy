@@ -24,8 +24,7 @@
 
 package techreborn.datagen.recipes
 
-import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider
+import net.minecraft.data.PackOutput
 import net.minecraft.advancements.Criterion
 import net.minecraft.advancements.criterion.InventoryChangeTrigger
 import net.minecraft.data.recipes.RecipeProvider
@@ -62,13 +61,13 @@ import techreborn.recipe.recipes.FluidGeneratorRecipe
 
 import java.util.concurrent.CompletableFuture
 
-abstract class TechRebornRecipesProvider extends FabricRecipeProvider {
+abstract class TechRebornRecipesProvider extends RecipeProvider.Runner {
 	protected RecipeOutput exporter
 	public Set<Identifier> exportedRecipes = []
 	public HolderGetter<Item> itemLookup
 	public RecipeProvider generator
 
-	TechRebornRecipesProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
+	TechRebornRecipesProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
 		super(output, registriesFuture)
 	}
 
@@ -276,11 +275,6 @@ abstract class TechRebornRecipesProvider extends FabricRecipeProvider {
 
 	def offerFluidGeneratorRecipe(RecipeType<FluidGeneratorRecipe> type, @DelegatesTo(value = FluidGeneratorRecipeJsonFactory.class, strategy = Closure.DELEGATE_FIRST) Closure closure) {
 		FluidGeneratorRecipeJsonFactory.createFluidGenerator(type, this, closure).offerTo(exporter)
-	}
-
-	@Override
-	protected Identifier getRecipeIdentifier(Identifier identifier) {
-		return Identifier.fromNamespaceAndPath("techreborn", super.getRecipeIdentifier(identifier).path)
 	}
 
 	@Override

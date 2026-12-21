@@ -24,7 +24,6 @@
 
 package techreborn.blockentity.generator.nuclear;
 
-import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -33,10 +32,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jspecify.annotations.Nullable;
 
-import team.reborn.energy.api.EnergyStorage;
-import team.reborn.energy.api.EnergyStorageUtil;
+import reborncore.api.energy.EnergyStorage;
 import techreborn.init.TRBlockEntities;
 
 public class ReactorChamberBlockEntity extends BlockEntity {
@@ -120,9 +119,9 @@ public class ReactorChamberBlockEntity extends BlockEntity {
 				continue;
 			}
 
-			EnergyStorageUtil.move(
+			EnergyStorage.move(
 					source,
-					EnergyStorage.SIDED.find(level, pos.relative(side), side.getOpposite()),
+					EnergyStorage.find(level, pos.relative(side), side.getOpposite()),
 					Long.MAX_VALUE,
 					null
 			);
@@ -188,7 +187,7 @@ public class ReactorChamberBlockEntity extends BlockEntity {
 	@Override
 	protected void loadAdditional(ValueInput view) {
 		super.loadAdditional(view);
-		if (view.contains("LinkedReactorX")) {
+		if (view.getInt("LinkedReactorX").isPresent()) {
 			int x = view.getIntOr("LinkedReactorX", 0);
 			int y = view.getIntOr("LinkedReactorY", 0);
 			int z = view.getIntOr("LinkedReactorZ", 0);

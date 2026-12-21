@@ -24,11 +24,11 @@
 
 package techreborn.client.gui;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.joml.Matrix3x2fStack;
 import reborncore.client.gui.GuiBase;
 import reborncore.client.gui.widget.GuiButtonUpDown;
@@ -91,6 +91,6 @@ public class GuiAESU extends GuiBase<BuiltScreenHandler> {
 
 	public void onClick(int amount) {
 		Minecraft mc = Minecraft.getInstance();
-		ClientPlayNetworking.send(new AESUConfigPayload(blockEntity.getBlockPos(), amount, mc.hasShiftDown(), mc.hasControlDown()));
+		ClientPacketDistributor.sendToServer(new AESUConfigPayload(blockEntity.getBlockPos(), amount, mc.hasShiftDown(), mc.hasControlDown()));
 	}
 }

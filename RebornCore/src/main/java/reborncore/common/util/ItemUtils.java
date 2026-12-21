@@ -24,10 +24,6 @@
 
 package reborncore.common.util;
 
-import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
-import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
-import net.fabricmc.fabric.api.transfer.v1.item.PlayerInventoryStorage;
-import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
@@ -35,10 +31,10 @@ import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
 import reborncore.common.powerSystem.RcEnergyItem;
 import reborncore.common.recipes.IRecipeInput;
-import team.reborn.energy.api.EnergyStorage;
-import team.reborn.energy.api.EnergyStorageUtil;
+import reborncore.api.energy.EnergyStorage;
 
 import java.util.List;
 import java.util.function.Predicate;
@@ -216,21 +212,20 @@ public class ItemUtils {
 	 */
 	public static void distributePowerToInventory(Player player, ItemStack itemStack, long maxOutput, Predicate<ItemStack> filter) {
 		// Locate the current stack in the player inventory.
-		PlayerInventoryStorage playerInv = PlayerInventoryStorage.of(player);
-		SingleSlotStorage<ItemVariant> sourceSlot = null;
+		int sourceSlot = -1;
 
 		for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
 			if (player.getInventory().getItem(i) == itemStack) {
-				sourceSlot = playerInv.getSlots().get(i);
+				sourceSlot = i;
 				break;
 			}
 		}
 
-		if (sourceSlot == null) {
+		if (sourceSlot == -1) {
 			throw new IllegalArgumentException("Failed to locate current stack in the player inventory.");
 		}
 
-		EnergyStorage sourceStorage = ContainerItemContext.ofPlayerSlot(player, sourceSlot).find(EnergyStorage.ITEM);
+		EnergyStorage sourceStorage = EnergyStorage.find(ItemAccess.forPlayerSlot(player, sourceSlot));
 
 		if (sourceStorage == null) {
 			return;
@@ -243,9 +238,9 @@ public class ItemUtils {
 				continue;
 			}
 
-			EnergyStorageUtil.move(
+			EnergyStorage.move(
 					sourceStorage,
-					ContainerItemContext.ofPlayerSlot(player, playerInv.getSlots().get(i)).find(EnergyStorage.ITEM),
+					EnergyStorage.find(ItemAccess.forPlayerSlot(player, i)),
 					maxOutput,
 					null
 			);

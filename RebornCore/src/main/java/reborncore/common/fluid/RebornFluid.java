@@ -43,6 +43,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
+import net.neoforged.neoforge.fluids.FluidType;
 
 public abstract class RebornFluid extends FlowingFluid {
 
@@ -53,6 +54,7 @@ public abstract class RebornFluid extends FlowingFluid {
 	private final Supplier<RebornBucketItem> bucketItemSuppler;
 	private final Supplier<RebornFluid> flowingSuppler;
 	private final Supplier<RebornFluid> stillSuppler;
+	private final FluidType fluidType;
 
 	public RebornFluid(boolean still, FluidSettings fluidSettings, Supplier<RebornFluidBlock> fluidBlockSupplier, Supplier<RebornBucketItem> bucketItemSuppler, Supplier<RebornFluid> flowingSuppler, Supplier<RebornFluid> stillSuppler) {
 		this.still = still;
@@ -61,6 +63,12 @@ public abstract class RebornFluid extends FlowingFluid {
 		this.bucketItemSuppler = bucketItemSuppler;
 		this.flowingSuppler = flowingSuppler;
 		this.stillSuppler = stillSuppler;
+		this.fluidType = new RebornFluidType(fluidBlockSupplier);
+	}
+
+	@Override
+	public FluidType getFluidType() {
+		return still ? fluidType : getSource().getFluidType();
 	}
 
 	public FluidSettings getFluidSettings() {

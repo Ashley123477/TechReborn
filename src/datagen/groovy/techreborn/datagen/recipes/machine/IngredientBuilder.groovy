@@ -24,7 +24,6 @@
 
 package techreborn.datagen.recipes.machine
 
-import net.fabricmc.fabric.api.recipe.v1.ingredient.DefaultCustomIngredients
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStackTemplate
 import net.minecraft.world.level.ItemLike
@@ -64,13 +63,8 @@ class IngredientBuilder {
 			}
 
 			def stack = stacks[0]
-			def components = stack.components()
 
 			Ingredient ingredient = Ingredient.of(HolderSet.direct(stack.item()))
-
-			if (!components.isEmpty()) {
-				ingredient = DefaultCustomIngredients.components(ingredient, components)
-			}
 
 			return new SizedIngredient(stack.count(), ingredient)
 		}

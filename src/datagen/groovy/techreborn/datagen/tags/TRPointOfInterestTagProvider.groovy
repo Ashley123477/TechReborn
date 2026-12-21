@@ -24,19 +24,19 @@
 
 package techreborn.datagen.tags
 
-import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider
 import net.minecraft.core.registries.Registries
 import net.minecraft.core.HolderLookup
+import net.minecraft.data.PackOutput
+import net.minecraft.data.tags.TagsProvider
 import net.minecraft.tags.PoiTypeTags
 import net.minecraft.world.entity.ai.village.poi.PoiType
 //import techreborn.init.TRVillager
 
 import java.util.concurrent.CompletableFuture
 
-class TRPointOfInterestTagProvider extends FabricTagsProvider<PoiType> {
-	TRPointOfInterestTagProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registriesFuture) {
-		super(dataOutput, Registries.POINT_OF_INTEREST_TYPE, registriesFuture)
+class TRPointOfInterestTagProvider extends TagsProvider<PoiType> {
+	TRPointOfInterestTagProvider(PackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registriesFuture) {
+		super(dataOutput, Registries.POINT_OF_INTEREST_TYPE, registriesFuture, "techreborn")
 	}
 
 	@Override

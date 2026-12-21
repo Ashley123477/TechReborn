@@ -24,11 +24,10 @@
 
 package reborncore.client;
 
-import net.fabricmc.fabric.api.event.Event;
-import net.fabricmc.fabric.api.event.EventFactory;
+import reborncore.api.events.Event;
 
 public interface ClientJumpEvent {
-	Event<ClientJumpEvent> EVENT = EventFactory.createArrayBacked(ClientJumpEvent.class, (listeners) -> () -> {
+	Event<ClientJumpEvent> EVENT = new Event<>((listeners) -> () -> {
 		for (ClientJumpEvent callback : listeners) {
 			callback.jump();
 		}

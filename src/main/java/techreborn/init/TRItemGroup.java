@@ -24,9 +24,6 @@
 
 package techreborn.init;
 
-import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
-import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTabOutput;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -42,6 +39,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ItemLike;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import reborncore.common.powerSystem.RcEnergyItem;
 import techreborn.TechReborn;
 import techreborn.component.TRDataComponentTypes;
@@ -61,21 +59,11 @@ public class TRItemGroup {
 	private static final ResourceKey<CreativeModeTab> ITEM_GROUP = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.fromNamespaceAndPath(TechReborn.MOD_ID, "item_group"));
 
 	public static void register() {
-		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, ITEM_GROUP, FabricCreativeModeTab.builder()
+		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, ITEM_GROUP, CreativeModeTab.builder()
 			.title(Component.translatable("itemGroup.techreborn.item_group"))
 			.icon(() -> new ItemStack(TRContent.NUKE))
 			.build());
 
-		CreativeModeTabEvents.modifyOutputEvent(ITEM_GROUP).register(TRItemGroup::entries);
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.BUILDING_BLOCKS).register(TRItemGroup::addBuildingBlocks);
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COLORED_BLOCKS).register(TRItemGroup::addColoredBlocks);
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(TRItemGroup::addNaturalBlocks);
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(TRItemGroup::addFunctionalBlocks);
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.REDSTONE_BLOCKS).register(TRItemGroup::addRedstoneBlocks);
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(TRItemGroup::addTools);
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(TRItemGroup::addCombat);
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(TRItemGroup::addIngredients);
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.OP_BLOCKS).register(TRItemGroup::addOperator);
 	}
 
 	private static final ItemLike[] rubberOrderSmall = new ItemLike[]{
@@ -94,7 +82,20 @@ public class TRItemGroup {
 		TRContent.RUBBER_BUTTON
 	};
 
-	private static void entries(FabricCreativeModeTabOutput entries) {
+	public static void buildContents(BuildCreativeModeTabContentsEvent event) {
+		TabContents.modify(event, ITEM_GROUP, TRItemGroup::entries);
+		TabContents.modify(event, CreativeModeTabs.BUILDING_BLOCKS, TRItemGroup::addBuildingBlocks);
+		TabContents.modify(event, CreativeModeTabs.COLORED_BLOCKS, TRItemGroup::addColoredBlocks);
+		TabContents.modify(event, CreativeModeTabs.NATURAL_BLOCKS, TRItemGroup::addNaturalBlocks);
+		TabContents.modify(event, CreativeModeTabs.FUNCTIONAL_BLOCKS, TRItemGroup::addFunctionalBlocks);
+		TabContents.modify(event, CreativeModeTabs.REDSTONE_BLOCKS, TRItemGroup::addRedstoneBlocks);
+		TabContents.modify(event, CreativeModeTabs.TOOLS_AND_UTILITIES, TRItemGroup::addTools);
+		TabContents.modify(event, CreativeModeTabs.COMBAT, TRItemGroup::addCombat);
+		TabContents.modify(event, CreativeModeTabs.INGREDIENTS, TRItemGroup::addIngredients);
+		TabContents.modify(event, CreativeModeTabs.OP_BLOCKS, TRItemGroup::addOperator);
+	}
+
+	private static void entries(TabContents entries) {
 		// rubber tree and related stuff
 		entries.accept(TRContent.RUBBER_SAPLING);
 		entries.accept(TRContent.RUBBER_LEAVES);
@@ -272,7 +273,7 @@ public class TRItemGroup {
 		entries.accept(TRContent.DEBUG_TOOL);
 	}
 
-	private static void addBuildingBlocks(FabricCreativeModeTabOutput entries) {
+	private static void addBuildingBlocks(TabContents entries) {
 		entries.insertAfter(Items.MANGROVE_BUTTON, rubberOrderSmall);
 		entries.insertAfter(Items.AMETHYST_BLOCK,
 			TRContent.MachineBlocks.BASIC.getFrame(),
@@ -408,11 +409,11 @@ public class TRItemGroup {
 			TRContent.StorageBlocks.IRIDIUM_REINFORCED_TUNGSTENSTEEL.getWallBlock());
 	}
 
-	private static void addColoredBlocks(FabricCreativeModeTabOutput entries) {
+	private static void addColoredBlocks(TabContents entries) {
 		entries.insertBefore(Items.TINTED_GLASS, TRContent.REINFORCED_GLASS);
 	}
 
-	private static void addNaturalBlocks(FabricCreativeModeTabOutput entries) {
+	private static void addNaturalBlocks(TabContents entries) {
 		entries.insertBefore(Items.IRON_ORE, TRContent.Ores.TIN, TRContent.Ores.DEEPSLATE_TIN);
 		entries.insertAfter(Items.DEEPSLATE_COPPER_ORE,
 			TRContent.Ores.LEAD, TRContent.Ores.DEEPSLATE_LEAD,
@@ -446,7 +447,7 @@ public class TRItemGroup {
 		entries.insertAfter(Items.MANGROVE_PROPAGULE, TRContent.RUBBER_SAPLING);
 	}
 
-	private static void addFunctionalBlocks(FabricCreativeModeTabOutput entries) {
+	private static void addFunctionalBlocks(TabContents entries) {
 		entries.insertAfter(Items.END_ROD,
 			TRContent.Machine.LAMP_INCANDESCENT,
 			TRContent.Machine.LAMP_LED);
@@ -556,12 +557,12 @@ public class TRItemGroup {
 			TRContent.Machine.WIRE_MILL);
 	}
 
-	private static void addRedstoneBlocks(FabricCreativeModeTabOutput entries) {
+	private static void addRedstoneBlocks(TabContents entries) {
 		entries.insertBefore(Items.SCULK_SENSOR, TRContent.Machine.ALARM);
 		entries.insertAfter(Items.WHITE_WOOL, TRContent.Machine.PLAYER_DETECTOR);
 	}
 
-	private static void addTools(FabricCreativeModeTabOutput entries) {
+	private static void addTools(TabContents entries) {
 		entries.insertBefore(Items.GOLDEN_SHOVEL,
 			TRContent.BRONZE_SPADE,
 			TRContent.BRONZE_PICKAXE,
@@ -611,7 +612,7 @@ public class TRItemGroup {
 		entries.insertAfter(Items.SPYGLASS, TRContent.WRENCH);
 	}
 
-	private static void addCombat(FabricCreativeModeTabOutput entries) {
+	private static void addCombat(TabContents entries) {
 		addNanosaber(entries, Items.WOODEN_AXE, true);
 		entries.insertAfter(Items.IRON_BOOTS,
 			TRContent.STEEL_HELMET,
@@ -652,7 +653,7 @@ public class TRItemGroup {
 		entries.insertAfter(Items.END_CRYSTAL, TRContent.NUKE);
 	}
 
-	private static void addIngredients(FabricCreativeModeTabOutput entries) {
+	private static void addIngredients(TabContents entries) {
 		// raw / gem
 		entries.insertBefore(Items.RAW_IRON, TRContent.RawMetals.TIN);
 		entries.insertAfter(Items.RAW_COPPER,
@@ -787,25 +788,25 @@ public class TRItemGroup {
 			TRContent.NuclearReactorComponents.CONTAINMENT_REACTOR_PLATING);
 	}
 
-	private static void addOperator(FabricCreativeModeTabOutput entries) {
+	private static void addOperator(TabContents entries) {
 		if (entries.shouldShowOpRestrictedItems()) {
 			entries.insertAfter(Items.DEBUG_STICK, TRContent.DEBUG_TOOL);
 		}
 	}
 
-	private static void addContent(ItemLike[] items, FabricCreativeModeTabOutput entries) {
+	private static void addContent(ItemLike[] items, TabContents entries) {
 		for (ItemLike item : items) {
 			entries.accept(item);
 		}
 	}
 
-	private static void addCells(FabricCreativeModeTabOutput entries) {
+	private static void addCells(TabContents entries) {
 		for (Cells cell : Cells.values()) {
 			entries.accept(cell.asItem());
 		}
 	}
 
-	private static void addPoweredItem(Item item, FabricCreativeModeTabOutput entries, ItemLike before, boolean includeUncharged) {
+	private static void addPoweredItem(Item item, TabContents entries, ItemLike before, boolean includeUncharged) {
 		ItemStack uncharged = new ItemStack(item);
 		ItemStack charged = new ItemStack(item);
 		RcEnergyItem energyItem = (RcEnergyItem) item;
@@ -835,7 +836,7 @@ public class TRItemGroup {
 		}
 	}
 
-	private static void addRockCutter(FabricCreativeModeTabOutput entries, ItemLike before, boolean includeUncharged) {
+	private static void addRockCutter(TabContents entries, ItemLike before, boolean includeUncharged) {
 		HolderLookup.RegistryLookup<Enchantment> enchantmentRegistry = entries.getContext().holders().lookupOrThrow(Registries.ENCHANTMENT);
 		RockCutterItem rockCutter = (RockCutterItem) TRContent.ROCK_CUTTER;
 
@@ -861,7 +862,7 @@ public class TRItemGroup {
 		}
 	}
 
-	private static void addNanosaber(FabricCreativeModeTabOutput entries, ItemLike before, boolean onlyPoweredAndActive) {
+	private static void addNanosaber(TabContents entries, ItemLike before, boolean onlyPoweredAndActive) {
 		NanosaberItem nanosaber = (NanosaberItem) TRContent.NANOSABER;
 
 		ItemStack inactiveUncharged = new ItemStack(nanosaber);

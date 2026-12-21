@@ -1,0 +1,33 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="techreborn"
+version="${version}"
+displayName="Tech Reborn (unofficial NeoForge port)"
+iconFile="assets/techreborn/icon.png"
+authors="Team Reborn, modmuss50, drcrazy"
+credits="Original mod by Team Reborn, ported to NeoForge by Ashley123477. Thanks to Gigabit101, TheMattaBase, Mj11jM, Mazdallier, tntrololol, joflashstudios, lclc98, Lordmau5, mezz, Prospector, Rushmead, Yulife, Dragon2488, MrBretze, Ourten, Dimmerworld, coderbot and estebes."
+description='''A completely standalone tech mod including tools and machines to gather resources, process materials, and progress through the mod. This is an unofficial NeoForge port, please do not report problems with it to Team Reborn.'''
+
+[[dependencies.techreborn]]
+	modId="reborncore"
+	type="required"
+	versionRange="[${version}]"
+	ordering="AFTER"
+	side="BOTH"
+
+[[dependencies.techreborn]]
+	modId="neoforge"
+	type="required"
+	versionRange="[26.1.2.130,)"
+	ordering="AFTER"
+	side="BOTH"
+
+[[dependencies.techreborn]]
+	modId="minecraft"
+	type="required"
+	versionRange="[26.1.2]"
+	ordering="NONE"
+	side="BOTH"

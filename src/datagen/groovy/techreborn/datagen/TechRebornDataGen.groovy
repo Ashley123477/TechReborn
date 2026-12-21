@@ -24,11 +24,16 @@
 
 package techreborn.datagen
 
-import net.fabricmc.api.ModInitializer
-import net.fabricmc.fabric.api.datagen.v1.DataGeneratorEntrypoint
-import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator
 import net.minecraft.core.RegistrySetBuilder
 import net.minecraft.core.registries.Registries
+import net.minecraft.data.advancements.AdvancementProvider
+import net.minecraft.data.loot.LootTableProvider
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets
+import net.neoforged.bus.api.IEventBus
+import net.neoforged.bus.api.SubscribeEvent
+import net.neoforged.fml.common.Mod
+import net.neoforged.neoforge.data.event.GatherDataEvent
+import net.neoforged.neoforge.registries.RegisterEvent
 import techreborn.TechReborn
 import techreborn.datagen.advancement.TRAdvancementProvider
 import techreborn.datagen.compat.Ae2
@@ -64,18 +69,23 @@ import techreborn.datagen.tags.TRPointOfInterestTagProvider
 import techreborn.datagen.dynamic.TRDynamicContent
 import techreborn.datagen.dynamic.TRDynamicProvider
 
-class TechRebornDataGen implements ModInitializer, DataGeneratorEntrypoint {
-	@Override
-	void onInitialize() {
-		Ae2.setup()
+@Mod("techreborn_datagen")
+class TechRebornDataGen {
+	TechRebornDataGen(IEventBus modBus) {
+		modBus.register(this)
 	}
 
-	@Override
-	void onInitializeDataGenerator(FabricDataGenerator fabricDataGenerator) {
-		def pack = fabricDataGenerator.createPack()
+	@SubscribeEvent
+	void onRegister(RegisterEvent event) {
+		if (event.getRegistryKey() == Registries.ITEM) {
+			Ae2.setup()
+		}
+	}
 
-		def add = { FabricDataGenerator.Pack.RegistryDependentFactory factory ->
-			pack.addProvider factory
+	@SubscribeEvent
+	void onInitializeDataGenerator(GatherDataEvent.Client event) {
+		def add = { GatherDataEvent.DataProviderFromOutputLookup factory ->
+			event.createProvider factory
 		}
 
 		add TRItemTagProvider::new
@@ -109,19 +119,21 @@ class TechRebornDataGen implements ModInitializer, DataGeneratorEntrypoint {
 		add FusionReactorRecipesProvider::new
 		add FluidGeneratorRecipeProvider::new
 
-		add ModelProvider::new
-		add BlockLootTableProvider::new
+		event.createProvider { output -> new ModelProvider(output) }
 
-		add TRDynamicProvider::new
-		add TRAdvancementProvider::new
+		event.createProvider { output -> new LootTableProvider(output, Set.of(), [new LootTableProvider.SubProviderEntry({ lookup -> new BlockLootTableProvider(lookup) }, LootContextParamSets.BLOCK)], event.getLookupProvider()) }
+
+		def registryBuilder = new RegistrySetBuilder()
+		buildRegistry(registryBuilder)
+		event.createProvider { output -> new TRDynamicProvider(output, event.getLookupProvider(), registryBuilder) }
+
+		event.createProvider { output -> new AdvancementProvider(output, event.getLookupProvider(), [new TRAdvancementProvider()]) }
 	}
 
-	@Override
 	String getEffectiveModId() {
 		return TechReborn.MOD_ID
 	}
 
-	@Override
 	void buildRegistry(RegistrySetBuilder registryBuilder) {
 		registryBuilder.add(Registries.DAMAGE_TYPE, TRDynamicContent::damageTypes)
 		registryBuilder.add(Registries.CONFIGURED_FEATURE, TRDynamicContent::configuredFeatures)

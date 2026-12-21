@@ -25,8 +25,9 @@
 package techreborn.datagen.models
 
 
-import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput
-import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider
+import net.minecraft.client.data.models.blockstates.BlockModelDefinitionGenerator
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelDispatcher
+import net.minecraft.data.PackOutput
 import net.minecraft.world.level.block.Block
 import net.minecraft.client.data.models.BlockModelGenerators
 import net.minecraft.client.data.models.ItemModelGenerators
@@ -40,12 +41,12 @@ import net.minecraft.data.BlockFamilies
 import net.minecraft.data.BlockFamily
 import net.minecraft.world.item.Item
 import net.minecraft.world.level.ItemLike
-import net.minecraft.core.HolderLookup
 import net.minecraft.resources.Identifier
 import org.apache.commons.lang3.tuple.Pair
 import techreborn.client.render.ActiveProperty
 import techreborn.client.render.ItemBucketModel
 import techreborn.client.render.ItemCellModel
+import techreborn.client.render.MachineCasingModel
 import techreborn.client.render.PowerType
 import techreborn.init.ModFluids
 import techreborn.init.TRContent
@@ -71,17 +72,22 @@ import techreborn.init.TRContent.Upgrades
 import techreborn.init.TRContent.Cables
 import techreborn.init.TRContent.NuclearReactorComponents
 
-import java.util.concurrent.CompletableFuture
 import java.util.function.BiConsumer
 import java.util.function.Consumer
 
-class ModelProvider extends FabricModelProvider {
+class ModelProvider extends net.minecraft.client.data.models.ModelProvider {
 	static BlockModelGenerators stateGenerator
 	static ItemModelGenerators itemGenerator
 	static BiConsumer<Identifier, ModelInstance> modelCollector
 
-	ModelProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
-		super(output)
+	ModelProvider(PackOutput output) {
+		super(output, "techreborn")
+	}
+
+	@Override
+	protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
+		generateBlockStateModels(blockModels)
+		generateItemModels(itemModels)
 	}
 
 	static <T extends Enum<T>> void add(Class<T> type, Closure closure) {
@@ -100,7 +106,6 @@ class ModelProvider extends FabricModelProvider {
 		}
 	}
 
-	@Override
 	void generateBlockStateModels(BlockModelGenerators generator) {
 		stateGenerator = generator
 		modelCollector = generator.modelOutput
@@ -208,7 +213,8 @@ class ModelProvider extends FabricModelProvider {
 		}
 		def toMachineBlock = { MachineBlockInfo info ->
 			generator.createTrivialCube(info.frame)
-			generator.createTrivialCube(info.casing)
+			TexturedModel.CUBE.create(info.casing, modelCollector)
+			generator.blockStateOutput.accept([block: { info.casing }, create: { new BlockStateModelDispatcher(new MachineCasingModel.Definition()) }] as BlockModelDefinitionGenerator)
 		}
 		def toBasicTankUnit = { BlockInfo info ->
 			TemplateModel.BASIC_TANK_UNIT.upload(info.block)
@@ -532,7 +538,6 @@ class ModelProvider extends FabricModelProvider {
 		// Just make sure Registries.ITEM contains the id of the block
 	}
 
-	@Override
 	void generateItemModels(ItemModelGenerators generator) {
 		itemGenerator = generator
 		modelCollector = generator.modelOutput

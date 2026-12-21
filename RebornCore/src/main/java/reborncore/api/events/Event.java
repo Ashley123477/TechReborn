@@ -1,7 +1,7 @@
 /*
- * This file is part of TechReborn, licensed under the MIT License (MIT).
+ * This file is part of RebornCore, licensed under the MIT License (MIT).
  *
- * Copyright (c) 2026 TechReborn
+ * Copyright (c) 2026 TeamReborn
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -22,18 +22,25 @@
  * SOFTWARE.
  */
 
-package techreborn.test.client;
+package reborncore.api.events;
 
-import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
-import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 
-// Run tests using ./gradlew runClientGameTest
-public class TechRebornClientTests implements FabricClientGameTest {
-	@Override
-	public void runTest(ClientGameTestContext context) {
-		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
-			// For now just checks we can load a world.
-		}
+public final class Event<T> {
+	private final List<T> listeners = new CopyOnWriteArrayList<>();
+	private final T invoker;
+
+	public Event(Function<List<T>, T> invokerFactory) {
+		this.invoker = invokerFactory.apply(listeners);
+	}
+
+	public void register(T listener) {
+		listeners.add(listener);
+	}
+
+	public T invoker() {
+		return invoker;
 	}
 }

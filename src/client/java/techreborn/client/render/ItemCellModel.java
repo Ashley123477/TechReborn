@@ -51,12 +51,15 @@ import net.minecraft.client.color.block.BlockTintSources;
 import net.minecraft.data.worldgen.biome.OverworldBiomes;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.fabricmc.fabric.impl.client.rendering.fluid.FluidRenderingRegistryImpl;
+import net.neoforged.neoforge.client.fluid.FluidTintSource;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.commons.lang3.tuple.Triple;
 import org.jspecify.annotations.Nullable;
 import org.joml.Matrix4fc;
 import org.joml.Vector3fc;
+import reborncore.client.RebornFluidRenderManager;
+import reborncore.common.fluid.RebornFluid;
+import reborncore.common.fluid.RebornFluidManager;
 import reborncore.common.fluid.container.ItemFluidInfo;
 import techreborn.TechReborn;
 
@@ -69,6 +72,21 @@ public class ItemCellModel implements ItemModel {
 	public static final Identifier CELL_BASE = CELL.withSuffix("_base");
 	public static final Identifier CELL_BACKGROUND = CELL.withSuffix("_background");
 	public static final Identifier CELL_GLASS = CELL.withSuffix("_glass");
+	// BlockTintSources.water() returns -1 (white) without biome context,
+	// which leaves the grayscale water texture untinted. Use the standard
+	// overworld water color from OverworldBiomes instead.
+	private static final FluidModel.Unbaked WATER_MODEL = new FluidModel.Unbaked(
+		new Material(Identifier.withDefaultNamespace("block/water_still")),
+		new Material(Identifier.withDefaultNamespace("block/water_flow")),
+		new Material(Identifier.withDefaultNamespace("block/water_overlay")),
+		BlockTintSources.constant(OverworldBiomes.NORMAL_WATER_COLOR)
+	);
+	private static final FluidModel.Unbaked LAVA_MODEL = new FluidModel.Unbaked(
+		new Material(Identifier.withDefaultNamespace("block/lava_still")),
+		new Material(Identifier.withDefaultNamespace("block/lava_flow")),
+		null,
+		(FluidTintSource) null
+	);
 	private final ModelRenderProperties settings;
 	private final Map<Fluid, Triple<List<BakedQuad>, Supplier<Vector3fc[]>, Integer>> bakedFluids;
 	private final Triple<List<BakedQuad>, Supplier<Vector3fc[]>, Integer> emptyBaked;
@@ -135,25 +153,10 @@ public class ItemCellModel implements ItemModel {
 			Map<Fluid, Triple<List<BakedQuad>, Supplier<Vector3fc[]>, Integer>> bakedFluids = new IdentityHashMap<>();
 			Map<FluidModel.Unbaked, TextureAtlasSprite> spriteCache = new IdentityHashMap<>();
 
-			// Include vanilla fluids that are not in Fabric's registry
-			Map<Fluid, FluidModel.Unbaked> allFluidModels = new IdentityHashMap<>(FluidRenderingRegistryImpl.getUnbakedModels());
-			// BlockTintSources.water() returns -1 (white) without biome context,
-			// which leaves the grayscale water texture untinted. Use the standard
-			// overworld water color from OverworldBiomes instead.
-			FluidModel.Unbaked waterModel = new FluidModel.Unbaked(
-				new Material(Identifier.withDefaultNamespace("block/water_still")),
-				new Material(Identifier.withDefaultNamespace("block/water_flow")),
-				new Material(Identifier.withDefaultNamespace("block/water_overlay")),
-				BlockTintSources.constant(OverworldBiomes.NORMAL_WATER_COLOR)
-			);
-			FluidModel.Unbaked lavaModel = new FluidModel.Unbaked(
-				new Material(Identifier.withDefaultNamespace("block/lava_still")),
-				new Material(Identifier.withDefaultNamespace("block/lava_flow")),
-				null,
-				null
-			);
-			allFluidModels.putIfAbsent(Fluids.WATER, waterModel);
-			allFluidModels.putIfAbsent(Fluids.LAVA, lavaModel);
+			Map<Fluid, FluidModel.Unbaked> allFluidModels = new IdentityHashMap<>();
+			RebornFluidManager.getFluidStream().forEach(fluid -> allFluidModels.put(fluid, RebornFluidRenderManager.createModel(fluid)));
+			allFluidModels.put(Fluids.WATER, WATER_MODEL);
+			allFluidModels.put(Fluids.LAVA, LAVA_MODEL);
 
 			for (Map.Entry<Fluid, FluidModel.Unbaked> entry : allFluidModels.entrySet()) {
 				Fluid fluid = entry.getKey();
@@ -179,26 +182,15 @@ public class ItemCellModel implements ItemModel {
 			if (fluid == Fluids.EMPTY) {
 				return null;
 			}
-			FluidModel.Unbaked unbaked = FluidRenderingRegistryImpl.getUnbakedModels().get(fluid);
-			if (unbaked == null) {
-				// Vanilla fluids are not in Fabric's registry
-				if (fluid == Fluids.WATER) {
-					unbaked = new FluidModel.Unbaked(
-						new Material(Identifier.withDefaultNamespace("block/water_still")),
-						new Material(Identifier.withDefaultNamespace("block/water_flow")),
-						new Material(Identifier.withDefaultNamespace("block/water_overlay")),
-						BlockTintSources.constant(OverworldBiomes.NORMAL_WATER_COLOR)
-					);
-				} else if (fluid == Fluids.LAVA) {
-					unbaked = new FluidModel.Unbaked(
-						new Material(Identifier.withDefaultNamespace("block/lava_still")),
-						new Material(Identifier.withDefaultNamespace("block/lava_flow")),
-						null,
-						null
-					);
-				} else {
-					return null;
-				}
+			FluidModel.Unbaked unbaked;
+			if (fluid instanceof RebornFluid rebornFluid) {
+				unbaked = RebornFluidRenderManager.createModel(rebornFluid);
+			} else if (fluid == Fluids.WATER) {
+				unbaked = WATER_MODEL;
+			} else if (fluid == Fluids.LAVA) {
+				unbaked = LAVA_MODEL;
+			} else {
+				return null;
 			}
 			TextureAtlasSprite sprite = baker.materials().get(unbaked.stillMaterial(), () -> "fluid").sprite();
 			int tint = unbaked.tintSource() != null

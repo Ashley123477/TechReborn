@@ -5,7 +5,7 @@
         "#c:dusts/saw",
         "#c:dusts/saw",
         {
-            "fabric:type": "reborncore:fluid_container",
+            "neoforge:ingredient_type": "reborncore:fluid_container",
             "fluid": "minecraft:water"
         }
     ],

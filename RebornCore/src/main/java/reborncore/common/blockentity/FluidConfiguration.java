@@ -25,17 +25,19 @@
 package reborncore.common.blockentity;
 
 import io.netty.buffer.ByteBuf;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
-import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import org.jspecify.annotations.Nullable;
+import reborncore.api.transfer.TankHandler;
+import reborncore.common.fluid.FluidValue;
 import reborncore.common.util.NBTSerializable;
 
 import java.util.*;
@@ -106,20 +108,22 @@ public class FluidConfiguration implements NBTSerializable {
 			}
 
 			@Nullable
-			Storage<FluidVariant> tank = getTank(machineBase, facing);
+			ResourceHandler<FluidResource> tank = getTank(machineBase, facing);
+			TankHandler machineTank = new TankHandler(machineBase.getTank());
+			int maxAmount = (int) (machineBase.fluidTransferAmount().rawValue() / FluidValue.UNITS_PER_MILLIBUCKET);
 			if (autoInput() && fluidConfig.getIoConfig().isInsert()) {
-				StorageUtil.move(tank, machineBase.getTank(), fv -> true, machineBase.fluidTransferAmount().getRawValue(), null);
+				ResourceHandlerUtil.move(tank, machineTank, fluid -> true, maxAmount, null);
 			}
 			if (autoOutput() && fluidConfig.getIoConfig().isExtract()) {
-				StorageUtil.move(machineBase.getTank(), tank, fv -> true, machineBase.fluidTransferAmount().getRawValue(), null);
+				ResourceHandlerUtil.move(machineTank, tank, fluid -> true, maxAmount, null);
 			}
 		}
 	}
 
 	@Nullable
-	private Storage<FluidVariant> getTank(MachineBaseBlockEntity machine, Direction facing) {
+	private ResourceHandler<FluidResource> getTank(MachineBaseBlockEntity machine, Direction facing) {
 		BlockPos pos = machine.getBlockPos().relative(facing);
-		return FluidStorage.SIDED.find(machine.getLevel(), pos, facing.getOpposite());
+		return machine.getLevel().getCapability(Capabilities.Fluid.BLOCK, pos, facing.getOpposite());
 	}
 
 	public boolean autoInput() {

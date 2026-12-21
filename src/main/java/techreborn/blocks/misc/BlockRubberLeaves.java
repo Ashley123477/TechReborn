@@ -27,13 +27,14 @@ package techreborn.blocks.misc;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.fabricmc.fabric.api.registry.FlammableBlockRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.ParticleUtils;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import techreborn.init.TRBlockSettings;
@@ -45,7 +46,7 @@ public class BlockRubberLeaves extends LeavesBlock {
 
 	public BlockRubberLeaves(String name) {
 		super(0.01F, TRBlockSettings.rubberLeaves(name));
-		FlammableBlockRegistry.getDefaultInstance().add(this, 30, 60);
+		((FireBlock) Blocks.FIRE).setFlammable(this, 30, 60);
 	}
 
 	public BlockRubberLeaves(BlockBehaviour.Properties settings) {

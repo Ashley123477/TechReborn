@@ -8,7 +8,7 @@
     "key": {
         "T": "#c:ingots/tin",
         "W": {
-            "fabric:type": "reborncore:fluid_container",
+            "neoforge:ingredient_type": "reborncore:fluid_container",
             "fluid": "minecraft:water"
         }
     },

@@ -405,8 +405,8 @@ public class LSUStorageBlockEntity extends MachineBaseBlockEntity
 
 	// MachineBaseBlockEntity
 	@Override
-	public void onLoad() {
-		super.onLoad();
+	public void onFirstTick() {
+		super.onFirstTick();
 		// Compatible with older versions: initialize neighbors
 		if (level != null && !level.isClientSide() && ((neighbors & 0b10000000) != 0)) {
 			neighbors = 0b000000;

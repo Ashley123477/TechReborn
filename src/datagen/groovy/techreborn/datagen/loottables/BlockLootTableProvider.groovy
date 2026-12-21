@@ -24,8 +24,8 @@
 
 package techreborn.datagen.loottables
 
-import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider
+import net.minecraft.data.loot.BlockLootSubProvider
+import net.minecraft.world.flag.FeatureFlags
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.item.enchantment.Enchantment
 import net.minecraft.world.item.enchantment.Enchantments
@@ -43,10 +43,23 @@ import techreborn.init.TRContent
 import java.util.concurrent.CompletableFuture
 import java.util.function.Function
 
-class BlockLootTableProvider extends FabricBlockLootSubProvider {
+class BlockLootTableProvider extends BlockLootSubProvider {
 
-	BlockLootTableProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
-		super(output, registriesFuture)
+	private final Set<Block> knownBlocks = new HashSet<>()
+
+	BlockLootTableProvider(HolderLookup.Provider registries) {
+		super(Set.of(), FeatureFlags.REGISTRY.allFlags(), registries)
+	}
+
+	@Override
+	protected void add(Block block, LootTable.Builder builder) {
+		knownBlocks.add(block)
+		super.add(block, builder)
+	}
+
+	@Override
+	protected Iterable<Block> getKnownBlocks() {
+		return knownBlocks
 	}
 
 	@Override

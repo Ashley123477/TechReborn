@@ -24,8 +24,7 @@
 
 package techreborn.packets;
 
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import reborncore.common.network.NetworkManager;
 import techreborn.packets.clientbound.OpenManualPayload;
 import techreborn.packets.serverbound.AESUConfigPayload;
 import techreborn.packets.serverbound.AutoCraftingLockPayload;
@@ -45,29 +44,29 @@ import techreborn.packets.serverbound.SuitNightVisionPayload;
 
 public class Packets {
 	public static void register() {
-		clientbound(PayloadTypeRegistry.clientboundPlay());
-		serverbound(PayloadTypeRegistry.serverboundPlay());
+		clientbound();
+		serverbound();
 	}
 
-	private static void clientbound(PayloadTypeRegistry<RegistryFriendlyByteBuf> registry) {
-		registry.register(OpenManualPayload.ID, OpenManualPayload.CODEC);
+	private static void clientbound() {
+		NetworkManager.registerClientbound(OpenManualPayload.ID, OpenManualPayload.CODEC);
 	}
 
-	private static void serverbound(PayloadTypeRegistry<RegistryFriendlyByteBuf> registry) {
-		registry.register(AESUConfigPayload.ID, AESUConfigPayload.CODEC);
-		registry.register(AutoCraftingLockPayload.ID, AutoCraftingLockPayload.CODEC);
-		registry.register(ChunkloaderPayload.ID, ChunkloaderPayload.CODEC);
-		registry.register(DetectorRadiusPayload.ID, DetectorRadiusPayload.CODEC);
-		registry.register(ExperiencePayload.ID, ExperiencePayload.CODEC);
-		registry.register(FusionControlSizePayload.ID, FusionControlSizePayload.CODEC);
-		registry.register(JumpPayload.ID, JumpPayload.CODEC);
-		registry.register(LaunchSpeedPayload.ID, LaunchSpeedPayload.CODEC);
-		registry.register(PumpDepthPayload.ID, PumpDepthPayload.CODEC);
-		registry.register(PumpRangePayload.ID, PumpRangePayload.CODEC);
-		registry.register(QuantumSuitSprintPayload.ID, QuantumSuitSprintPayload.CODEC);
-		registry.register(RefundPayload.ID, RefundPayload.CODEC);
-		registry.register(RollingMachineLockPayload.ID, RollingMachineLockPayload.CODEC);
-		registry.register(StorageUnitLockPayload.ID, StorageUnitLockPayload.CODEC);
-		registry.register(SuitNightVisionPayload.ID, SuitNightVisionPayload.CODEC);
+	private static void serverbound() {
+		NetworkManager.registerServerbound(AESUConfigPayload.ID, AESUConfigPayload.CODEC);
+		NetworkManager.registerServerbound(AutoCraftingLockPayload.ID, AutoCraftingLockPayload.CODEC);
+		NetworkManager.registerServerbound(ChunkloaderPayload.ID, ChunkloaderPayload.CODEC);
+		NetworkManager.registerServerbound(DetectorRadiusPayload.ID, DetectorRadiusPayload.CODEC);
+		NetworkManager.registerServerbound(ExperiencePayload.ID, ExperiencePayload.CODEC);
+		NetworkManager.registerServerbound(FusionControlSizePayload.ID, FusionControlSizePayload.CODEC);
+		NetworkManager.registerServerbound(JumpPayload.ID, JumpPayload.CODEC);
+		NetworkManager.registerServerbound(LaunchSpeedPayload.ID, LaunchSpeedPayload.CODEC);
+		NetworkManager.registerServerbound(PumpDepthPayload.ID, PumpDepthPayload.CODEC);
+		NetworkManager.registerServerbound(PumpRangePayload.ID, PumpRangePayload.CODEC);
+		NetworkManager.registerServerbound(QuantumSuitSprintPayload.ID, QuantumSuitSprintPayload.CODEC);
+		NetworkManager.registerServerbound(RefundPayload.ID, RefundPayload.CODEC);
+		NetworkManager.registerServerbound(RollingMachineLockPayload.ID, RollingMachineLockPayload.CODEC);
+		NetworkManager.registerServerbound(StorageUnitLockPayload.ID, StorageUnitLockPayload.CODEC);
+		NetworkManager.registerServerbound(SuitNightVisionPayload.ID, SuitNightVisionPayload.CODEC);
 	}
 }
