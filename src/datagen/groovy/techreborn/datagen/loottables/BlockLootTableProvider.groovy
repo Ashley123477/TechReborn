@@ -102,7 +102,8 @@ class BlockLootTableProvider extends BlockLootSubProvider {
 		dropSelf(TRContent.RUBBER_STAIR)
 		dropSelf(TRContent.RUBBER_TRAPDOOR)
 		dropSelf(TRContent.RUBBER_WOOD)
-		dropSelf(TRContent.RUBBER_LOG_STRIPPED)
+		dropSelf(TRContent.STRIPPED_RUBBER_WOOD)
+		dropSelf(TRContent.COPPER_WALL)
 		add(TRContent.RUBBER_LEAVES, createLeavesDrops(
 			TRContent.RUBBER_LEAVES,
 			TRContent.RUBBER_SAPLING,

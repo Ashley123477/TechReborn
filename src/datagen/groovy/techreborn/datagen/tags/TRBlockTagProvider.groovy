@@ -99,6 +99,9 @@ class TRBlockTagProvider extends BlockTagsProvider {
 				.add(it.casing)
 		}
 
+		tag(BlockTags.MINEABLE_WITH_PICKAXE)
+			.add(TRContent.COPPER_WALL)
+
 		tag(BlockTags.FENCES)
 			.add(TRContent.RUBBER_FENCE)
 			.add(TRContent.REFINED_IRON_FENCE)
