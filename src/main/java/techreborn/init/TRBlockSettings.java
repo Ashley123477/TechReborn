@@ -265,9 +265,9 @@ public class TRBlockSettings {
 	}
 
 	public static BlockBehaviour.Properties lightBlock(String name) {
-		return BlockBehaviour.Properties.ofFullCopy(Blocks.REDSTONE_BLOCK)
-			.strength(2f, 2f)
-			.setId(key(name));
+		return metal(name)
+			.mapColor(MapColor.FIRE)
+			.isRedstoneConductor((state, world, pos) -> false);
 	}
 
 	public static BlockBehaviour.Properties nuclearReactor(String name) {
