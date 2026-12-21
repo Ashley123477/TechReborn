@@ -1,9 +1,7 @@
 {
-    "type": "reborncore:padded",
+    "type": "minecraft:crafting_shaped",
     "pattern": [
-        "GU ",
-        " U ",
-        "   "
+        "GUU"
     ],
     "key": {
         "G": "techreborn:plantball",

@@ -1,9 +1,9 @@
 {
-    "type": "reborncore:padded",
+    "type": "minecraft:crafting_shaped",
     "pattern": [
-        "U  ",
-        " S ",
-        "   "
+        "U ",
+        "  ",
+        " S"
     ],
     "key": {
         "S": "#c:dusts/saw",
