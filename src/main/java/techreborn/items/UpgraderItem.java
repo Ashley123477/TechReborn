@@ -87,6 +87,10 @@ public class UpgraderItem extends Item {
 		try (ProblemReporter.ScopedCollector logging = new ProblemReporter.ScopedCollector(() -> "UpgraderItem", LOGGER)) {
 			// empty storage to prevent item spill
 			oldBlockEntity.loadWithComponents(TagValueInput.create(logging, world.registryAccess(), new CompoundTag()));
+			// loading an empty tag doesn't clear the slots
+			MachineBaseBlockEntity oldUnit = (MachineBaseBlockEntity) oldBlockEntity;
+			oldUnit.clearContent();
+			oldUnit.getUpgradeInventory().clearContent();
 
 			world.setBlockAndUpdate(blockPos, newBlockState);
 
