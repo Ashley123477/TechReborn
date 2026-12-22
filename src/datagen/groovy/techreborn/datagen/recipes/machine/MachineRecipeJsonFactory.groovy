@@ -247,7 +247,7 @@ class MachineRecipeJsonFactory<R extends RebornRecipe> {
 			throw new IllegalStateException("Recipe has no outputs")
 		}
 
-		def outputId = BuiltInRegistries.ITEM.getKey(outputs[0].item)
+		def outputId = BuiltInRegistries.ITEM.getKey(outputs[0].item().value())
 		def recipeId = BuiltInRegistries.RECIPE_TYPE.getKey(type)
 		return Identifier.fromNamespaceAndPath("techreborn", "${recipeId.path}/${outputId.path}${getSourceAppendix()}")
 	}
