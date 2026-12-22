@@ -4,7 +4,7 @@
         "III"
     ],
     "key": {
-        "I": "minecraft:gold_ingot"
+        "I": { "item": "minecraft:gold_ingot" }
     },
     "result": {
         "id": "techreborn:gold_cable",

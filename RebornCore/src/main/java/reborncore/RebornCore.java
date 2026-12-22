@@ -27,7 +27,7 @@ package reborncore;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -52,7 +52,6 @@ import reborncore.common.RebornCoreConfig;
 import reborncore.common.blocks.BlockWrenchEventHandler;
 import reborncore.common.chunkloading.ChunkLoaderManager;
 import reborncore.common.config.Configuration;
-import reborncore.common.crafting.RecipeManager;
 import reborncore.common.fluid.container.FluidContainerIngredient;
 import reborncore.common.misc.ModSounds;
 import reborncore.common.misc.RebornCoreTags;
@@ -92,21 +91,22 @@ public class RebornCore {
 	private void onInitialize() {
 		CalenderUtils.loadCalender(); // Done early as some features need this
 
-		Registry.register(NeoForgeRegistries.INGREDIENT_TYPES, Identifier.fromNamespaceAndPath(MOD_ID, "fluid_container"), FluidContainerIngredient.TYPE);
-		Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "energy"), EnergyStorage.ENERGY_COMPONENT);
+		Registry.register(NeoForgeRegistries.INGREDIENT_TYPES, ResourceLocation.fromNamespaceAndPath(MOD_ID, "fluid_container"), FluidContainerIngredient.TYPE);
+		Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, ResourceLocation.fromNamespaceAndPath(MOD_ID, "energy"), EnergyStorage.ENERGY_COMPONENT);
+		Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, ResourceLocation.fromNamespaceAndPath(MOD_ID, "energy_remainder"), EnergyStorage.REMAINDER_COMPONENT);
 
-		ToolManager.INSTANCE.customToolHandlerList.add(new GenericWrenchHelper(Identifier.parse("intergrateddynamics:wrench"), false));
-		ToolManager.INSTANCE.customToolHandlerList.add(new GenericWrenchHelper(Identifier.parse("thermal:wrench"), false));
-		ToolManager.INSTANCE.customToolHandlerList.add(new GenericWrenchHelper(Identifier.parse("rftoolsbase:smartwrench"), false));
-		ToolManager.INSTANCE.customToolHandlerList.add(new GenericWrenchHelper(Identifier.parse("redstone_arsenal:flux_wrench"), false));
+		ToolManager.INSTANCE.customToolHandlerList.add(new GenericWrenchHelper(ResourceLocation.parse("intergrateddynamics:wrench"), false));
+		ToolManager.INSTANCE.customToolHandlerList.add(new GenericWrenchHelper(ResourceLocation.parse("thermal:wrench"), false));
+		ToolManager.INSTANCE.customToolHandlerList.add(new GenericWrenchHelper(ResourceLocation.parse("rftoolsbase:smartwrench"), false));
+		ToolManager.INSTANCE.customToolHandlerList.add(new GenericWrenchHelper(ResourceLocation.parse("redstone_arsenal:flux_wrench"), false));
 
-		ToolManager.INSTANCE.customToolHandlerList.add(new GenericWrenchHelper(Identifier.parse("ad_astra:wrench"), false));
-		ToolManager.INSTANCE.customToolHandlerList.add(new GenericWrenchHelper(Identifier.parse("ae2:certus_quartz_wrench"), false));
-		ToolManager.INSTANCE.customToolHandlerList.add(new GenericWrenchHelper(Identifier.parse("ae2:nether_quartz_wrench"), false));
-		ToolManager.INSTANCE.customToolHandlerList.add(new GenericWrenchHelper(Identifier.parse("bitsandchisels:wrench"), false));
-		ToolManager.INSTANCE.customToolHandlerList.add(new GenericWrenchHelper(Identifier.parse("create:wrench"), false));
-		ToolManager.INSTANCE.customToolHandlerList.add(new GenericWrenchHelper(Identifier.parse("indrev:wrench"), false));
-		ToolManager.INSTANCE.customToolHandlerList.add(new GenericWrenchHelper(Identifier.parse("modern_industialization:wrench"), false));
+		ToolManager.INSTANCE.customToolHandlerList.add(new GenericWrenchHelper(ResourceLocation.parse("ad_astra:wrench"), false));
+		ToolManager.INSTANCE.customToolHandlerList.add(new GenericWrenchHelper(ResourceLocation.parse("ae2:certus_quartz_wrench"), false));
+		ToolManager.INSTANCE.customToolHandlerList.add(new GenericWrenchHelper(ResourceLocation.parse("ae2:nether_quartz_wrench"), false));
+		ToolManager.INSTANCE.customToolHandlerList.add(new GenericWrenchHelper(ResourceLocation.parse("bitsandchisels:wrench"), false));
+		ToolManager.INSTANCE.customToolHandlerList.add(new GenericWrenchHelper(ResourceLocation.parse("create:wrench"), false));
+		ToolManager.INSTANCE.customToolHandlerList.add(new GenericWrenchHelper(ResourceLocation.parse("indrev:wrench"), false));
+		ToolManager.INSTANCE.customToolHandlerList.add(new GenericWrenchHelper(ResourceLocation.parse("modern_industialization:wrench"), false));
 
 		ModSounds.setup();
 		BlockWrenchEventHandler.setup();
@@ -126,8 +126,6 @@ public class RebornCore {
 				ChunkLoaderManager.get(world).onServerWorldTick(world);
 			}
 		});
-
-		NeoForge.EVENT_BUS.addListener(RecipeManager::syncRecipes);
 
 		// packets
 		ServerBoundPackets.init();
@@ -160,6 +158,6 @@ public class RebornCore {
 	}
 
 	public static Dist getSide() {
-		return FMLEnvironment.getDist();
+		return FMLEnvironment.dist;
 	}
 }

@@ -28,7 +28,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecoratorType;
@@ -44,29 +44,29 @@ import java.util.Optional;
 public class WorldGenerator {
 	public static final List<TROreFeatureConfig> ORE_FEATURES = getOreFeatures();
 
-	public static final Identifier OIL_LAKE_ID = Identifier.fromNamespaceAndPath("techreborn", "oil_lake");
+	public static final ResourceLocation OIL_LAKE_ID = ResourceLocation.fromNamespaceAndPath("techreborn", "oil_lake");
 	public static final ResourceKey<ConfiguredFeature<?, ?>> OIL_LAKE_FEATURE = ResourceKey.create(Registries.CONFIGURED_FEATURE, OIL_LAKE_ID);
 	public static final ResourceKey<PlacedFeature> OIL_LAKE_PLACED_FEATURE = ResourceKey.create(Registries.PLACED_FEATURE, OIL_LAKE_ID);
 
-	public static final Identifier RUBBER_TREE_ID = Identifier.fromNamespaceAndPath("techreborn", "rubber_tree");
+	public static final ResourceLocation RUBBER_TREE_ID = ResourceLocation.fromNamespaceAndPath("techreborn", "rubber_tree");
 	public static final ResourceKey<ConfiguredFeature<?, ?>> RUBBER_TREE_FEATURE = ResourceKey.create(Registries.CONFIGURED_FEATURE, RUBBER_TREE_ID);
 	public static final ResourceKey<PlacedFeature> RUBBER_TREE_PLACED_FEATURE = ResourceKey.create(Registries.PLACED_FEATURE, RUBBER_TREE_ID);
 
-	public static final Identifier RUBBER_TREE_PATCH_ID = Identifier.fromNamespaceAndPath("techreborn", "rubber_tree_patch");
+	public static final ResourceLocation RUBBER_TREE_PATCH_ID = ResourceLocation.fromNamespaceAndPath("techreborn", "rubber_tree_patch");
 	public static final ResourceKey<ConfiguredFeature<?, ?>> RUBBER_TREE_PATCH_FEATURE = ResourceKey.create(Registries.CONFIGURED_FEATURE, RUBBER_TREE_PATCH_ID);
 	public static final ResourceKey<PlacedFeature> RUBBER_TREE_PATCH_PLACED_FEATURE = ResourceKey.create(Registries.PLACED_FEATURE, RUBBER_TREE_PATCH_ID);
 
-	public static final TreeDecoratorType<RubberTreeSpikeDecorator> RUBBER_TREE_SPIKE = Registry.register(BuiltInRegistries.TREE_DECORATOR_TYPE, Identifier.fromNamespaceAndPath("techreborn", "rubber_tree_spike"), new TreeDecoratorType<>(RubberTreeSpikeDecorator.CODEC));
+	public static final TreeDecoratorType<RubberTreeSpikeDecorator> RUBBER_TREE_SPIKE = Registry.register(BuiltInRegistries.TREE_DECORATOR_TYPE, ResourceLocation.fromNamespaceAndPath("techreborn", "rubber_tree_spike"), new TreeDecoratorType<>(RubberTreeSpikeDecorator.CODEC));
 
 	public static final TreeGrower RUBBER_TREE_SAPLING_GENERATOR = new TreeGrower(
-		Identifier.fromNamespaceAndPath("techreborn", "rubber_tree").toString(),
+		ResourceLocation.fromNamespaceAndPath("techreborn", "rubber_tree").toString(),
 		Optional.empty(),
 		Optional.of(RUBBER_TREE_FEATURE),
 		Optional.empty()
 	);
 
 	public static void initWorldGen() {
-		Registry.register(NeoForgeRegistries.BIOME_MODIFIER_SERIALIZERS, Identifier.fromNamespaceAndPath("techreborn", "features"), TRBiomeModifier.CODEC);
+		Registry.register(NeoForgeRegistries.BIOME_MODIFIER_SERIALIZERS, ResourceLocation.fromNamespaceAndPath("techreborn", "features"), TRBiomeModifier.CODEC);
 	}
 
 	private static List<TROreFeatureConfig> getOreFeatures() {

@@ -30,7 +30,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.configuration.ServerConfigurationPacketListener;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.network.configuration.ICustomConfigurationTask;
 import net.neoforged.neoforge.network.event.RegisterConfigurationTasksEvent;
@@ -54,7 +54,8 @@ public final class OreDepthSyncHandler {
 	}
 
 	public static void registerPayload(RegisterPayloadHandlersEvent event) {
-		event.registrar(PROTOCOL_VERSION).configurationToClient(OreDepthPayload.ID, OreDepthPayload.PACKET_CODEC);
+		event.registrar(PROTOCOL_VERSION).configurationToClient(OreDepthPayload.ID, OreDepthPayload.PACKET_CODEC,
+			(payload, context) -> updateDepths(payload.oreDepths()));
 	}
 
 	public static void registerTask(RegisterConfigurationTasksEvent event) {
@@ -79,7 +80,7 @@ public final class OreDepthSyncHandler {
 	public static void updateDepths(List<OreDepth> list) {
 		synchronized (OreDepthSyncHandler.class) {
 			oreDepthMap = list.stream()
-				.collect(Collectors.toMap(oreDepth -> BuiltInRegistries.BLOCK.getValue(oreDepth.identifier()), Function.identity()));
+				.collect(Collectors.toMap(oreDepth -> BuiltInRegistries.BLOCK.get(oreDepth.identifier()), Function.identity()));
 		}
 	}
 
@@ -90,7 +91,7 @@ public final class OreDepthSyncHandler {
 	}
 
 	public record OreDepthPayload(List<OreDepth> oreDepths) implements CustomPacketPayload {
-		public static final CustomPacketPayload.Type<OreDepthPayload> ID = new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(TechReborn.MOD_ID, "ore_depth"));
+		public static final CustomPacketPayload.Type<OreDepthPayload> ID = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(TechReborn.MOD_ID, "ore_depth"));
 		public static final StreamCodec<FriendlyByteBuf, OreDepthPayload> PACKET_CODEC = StreamCodec.composite(
 			OreDepth.PACKET_CODEC.apply(ByteBufCodecs.list()), OreDepthPayload::oreDepths,
 			OreDepthPayload::new

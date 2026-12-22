@@ -10,3 +10,6 @@ description='''The data generator of Tech Reborn. Only loads in the datagen run.
 
 [[mixins]]
 config="techreborn.datagen.mixins.json"
+
+[[accessTransformers]]
+file="META-INF/accesstransformer.cfg"

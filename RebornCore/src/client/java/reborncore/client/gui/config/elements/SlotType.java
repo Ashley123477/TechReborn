@@ -24,7 +24,7 @@
 
 package reborncore.client.gui.config.elements;
 
-import net.minecraft.client.resources.model.sprite.SpriteId;
+import net.minecraft.client.resources.model.Material;
 import reborncore.client.gui.GuiSprites;
 
 public enum SlotType {
@@ -34,11 +34,11 @@ public enum SlotType {
 	final int slotOffsetY;
 	final int textureWidth;
 	final int textureHeight;
-	final SpriteId sprite;
-	final SpriteId buttonSprite;
-	final SpriteId buttonHoverOverlay;
+	final Material sprite;
+	final Material buttonSprite;
+	final Material buttonHoverOverlay;
 
-	SlotType(int slotOffsetX, int slotOffsetY, int textureWidth, int textureHeight, SpriteId sprite, SpriteId buttonSprite, SpriteId buttonHoverOverlay) {
+	SlotType(int slotOffsetX, int slotOffsetY, int textureWidth, int textureHeight, Material sprite, Material buttonSprite, Material buttonHoverOverlay) {
 		this.slotOffsetX = slotOffsetX;
 		this.slotOffsetY = slotOffsetY;
 		this.textureWidth  = textureWidth;
@@ -56,15 +56,15 @@ public enum SlotType {
 		return textureHeight;
 	}
 
-	public SpriteId getSprite() {
+	public Material getSprite() {
 		return sprite;
 	}
 
-	public SpriteId getButtonSprite() {
+	public Material getButtonSprite() {
 		return buttonSprite;
 	}
 
-	public SpriteId getButtonHoverOverlay() {
+	public Material getButtonHoverOverlay() {
 		return buttonHoverOverlay;
 	}
 }

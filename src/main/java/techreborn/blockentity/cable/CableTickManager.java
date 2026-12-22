@@ -24,11 +24,11 @@
 
 package techreborn.blockentity.cable;
 
+import reborncore.api.energy.ForgeEnergy;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
 import reborncore.api.energy.EnergyStorage;
 import techreborn.init.TRContent;
 
@@ -73,9 +73,9 @@ class CableTickManager {
 			}
 
 			// Pull energy from storages.
-			networkAmount += dispatchTransfer(startingCable.getCableType(), EnergyStorage::extract, networkCapacity - networkAmount);
+			networkAmount += dispatchTransfer(startingCable.getCableType(), TransferOperation.EXTRACT, networkCapacity - networkAmount);
 			// Push energy into storages.
-			networkAmount -= dispatchTransfer(startingCable.getCableType(), EnergyStorage::insert, networkAmount);
+			networkAmount -= dispatchTransfer(startingCable.getCableType(), TransferOperation.INSERT, networkAmount);
 
 			// Split energy evenly across cables.
 			int cableCount = cableList.size();
@@ -139,29 +139,65 @@ class CableTickManager {
 		// Sort by lowest simulation target.
 		sortedTargets.sort(Comparator.comparingLong(sortableStorage -> sortableStorage.simulationResult));
 		// Actually perform the transfer.
-		try (Transaction transaction = Transaction.openRoot()) {
-			long transferredAmount = 0;
-			for (int i = 0; i < sortedTargets.size(); ++i) {
-				SortableStorage target = sortedTargets.get(i);
-				int remainingTargets = sortedTargets.size() - i;
-				long remainingAmount = maxAmount - transferredAmount;
-				// Limit max amount to the cable transfer rate.
-				long targetMaxAmount = Math.min(remainingAmount / remainingTargets, cableType.transferRate);
+		long transferredAmount = 0;
+		for (int i = 0; i < sortedTargets.size(); ++i) {
+			SortableStorage target = sortedTargets.get(i);
+			int remainingTargets = sortedTargets.size() - i;
+			long remainingAmount = maxAmount - transferredAmount;
+			// Limit max amount to the cable transfer rate.
+			long targetMaxAmount = Math.min(remainingAmount / remainingTargets, cableType.transferRate);
 
-				long localTransferred = operation.transfer(target.storage.storage(), targetMaxAmount, transaction);
-				if (localTransferred > 0) {
-					transferredAmount += localTransferred;
-					// Block duplicate operations.
-					target.storage.afterTransfer();
-				}
+			long localTransferred = operation.transfer(target.storage, targetMaxAmount);
+			if (localTransferred > 0) {
+				transferredAmount += localTransferred;
+				// Block duplicate operations.
+				target.storage.afterTransfer();
 			}
-			transaction.commit();
-			return transferredAmount;
 		}
+		return transferredAmount;
 	}
 
-	private interface TransferOperation {
-		long transfer(EnergyStorage storage, long maxAmount, Transaction transaction);
+	private enum TransferOperation {
+		EXTRACT {
+			@Override
+			long simulate(EnergyStorage storage, long maxAmount) {
+				return storage.extract(maxAmount, true);
+			}
+
+			@Override
+			long transfer(OfferedEnergyStorage target, long maxAmount) {
+				if (!(target.storage() instanceof ForgeEnergy.HandlerStorage handler)) {
+					return target.storage().extract(maxAmount, false);
+				}
+				// only count what we actually got
+				long amount = handler.extract(maxAmount, true);
+				return amount <= 0 ? 0 : target.convertForgeEnergy(handler.pull(ForgeEnergy.toForgeEnergy(amount)));
+			}
+		},
+		INSERT {
+			@Override
+			long simulate(EnergyStorage storage, long maxAmount) {
+				return storage.insert(maxAmount, true);
+			}
+
+			@Override
+			long transfer(OfferedEnergyStorage target, long maxAmount) {
+				if (!(target.storage() instanceof ForgeEnergy.HandlerStorage handler)) {
+					return target.storage().insert(maxAmount, false);
+				}
+				long amount = handler.insert(maxAmount, true);
+				if (amount <= 0) {
+					return 0;
+				}
+				// put back what they didn't take
+				long offered = ForgeEnergy.toForgeEnergy(amount);
+				return amount - target.convertForgeEnergy(offered - handler.push(offered));
+			}
+		};
+
+		abstract long simulate(EnergyStorage storage, long maxAmount);
+
+		abstract long transfer(OfferedEnergyStorage target, long maxAmount);
 	}
 
 	private static class SortableStorage {
@@ -170,9 +206,7 @@ class CableTickManager {
 
 		SortableStorage(TransferOperation operation, OfferedEnergyStorage storage) {
 			this.storage = storage;
-			try (Transaction tx = Transaction.openRoot()) {
-				this.simulationResult = operation.transfer(storage.storage(), Long.MAX_VALUE, tx);
-			}
+			this.simulationResult = operation.simulate(storage.storage(), Long.MAX_VALUE);
 		}
 	}
 }

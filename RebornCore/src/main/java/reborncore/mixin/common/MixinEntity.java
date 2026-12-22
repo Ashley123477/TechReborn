@@ -1,7 +1,7 @@
 /*
  * This file is part of RebornCore, licensed under the MIT License (MIT).
  *
- * Copyright (c) 2025 TeamReborn
+ * Copyright (c) 2026 TeamReborn
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -22,32 +22,20 @@
  * SOFTWARE.
  */
 
-package reborncore.client.gui.element;
+package reborncore.mixin.common;
 
-import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import org.jspecify.annotations.Nullable;
-import org.joml.Matrix3x2f;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import net.minecraft.world.entity.Entity;
+import net.neoforged.neoforge.common.NeoForgeMod;
+import net.neoforged.neoforge.fluids.FluidType;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import reborncore.common.fluid.RebornFluidType;
 
-public record MachineFaceState(
-	Matrix3x2f pose, BlockStateModel model, int x0, int y0, int x1, int y1, float scale, @Nullable ScreenRectangle scissorArea, ScreenRectangle bounds
-) implements PictureInPictureRenderState {
-	public static final int TEXTURE_HEIGHT = 16;
-	public static final int TEXTURE_WIDTH = 6 * TEXTURE_HEIGHT;
-	public static final int TEXTURE_SIZE = 62;
-
-	public MachineFaceState(Matrix3x2f pose, BlockStateModel model, int x, int y) {
-		this(
-			pose,
-			model,
-			x,
-			y,
-			x + TEXTURE_WIDTH,
-			y + TEXTURE_HEIGHT,
-			1,
-			null,
-			new ScreenRectangle(x, y, TEXTURE_SIZE, TEXTURE_SIZE).transformMaxBounds(pose)
-		);
+@Mixin(Entity.class)
+public class MixinEntity {
+	@ModifyExpressionValue(method = {"updateFluidHeightAndDoFluidPushing()V", "updateFluidOnEyes"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/material/FluidState;getFluidType()Lnet/neoforged/neoforge/fluids/FluidType;"), require = 2)
+	private FluidType ignoreRebornFluids(FluidType fluid) {
+		return fluid instanceof RebornFluidType ? NeoForgeMod.EMPTY_TYPE.value() : fluid;
 	}
 }

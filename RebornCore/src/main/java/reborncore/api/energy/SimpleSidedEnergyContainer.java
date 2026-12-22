@@ -25,12 +25,11 @@
 package reborncore.api.energy;
 
 import net.minecraft.core.Direction;
-import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jspecify.annotations.Nullable;
 
-public abstract class SimpleSidedEnergyContainer extends SnapshotJournal<Long> {
+public abstract class SimpleSidedEnergyContainer {
 	public long amount = 0;
+	public int remainder = 0;
 	private final SideStorage[] sides = new SideStorage[7];
 
 	protected SimpleSidedEnergyContainer() {
@@ -50,22 +49,14 @@ public abstract class SimpleSidedEnergyContainer extends SnapshotJournal<Long> {
 		return sides[side == null ? 6 : side.get3DDataValue()];
 	}
 
-	@Override
-	protected Long createSnapshot() {
-		return amount;
+	public long convertForgeEnergy(long forgeEnergy) {
+		int rate = ForgeEnergy.rate();
+		long total = remainder + forgeEnergy;
+		remainder = (int) (total % rate);
+		return total / rate;
 	}
 
-	@Override
-	protected void revertToSnapshot(Long snapshot) {
-		amount = snapshot;
-	}
-
-	@Override
-	protected final void onRootCommit(Long originalAmount) {
-		onFinalCommit();
-	}
-
-	protected void onFinalCommit() {
+	protected void onChanged() {
 	}
 
 	private class SideStorage implements EnergyStorage {
@@ -81,13 +72,15 @@ public abstract class SimpleSidedEnergyContainer extends SnapshotJournal<Long> {
 		}
 
 		@Override
-		public long insert(long maxAmount, TransactionContext transaction) {
+		public long insert(long maxAmount, boolean simulate) {
 			long inserted = Math.min(getMaxInsert(side), Math.min(maxAmount, SimpleSidedEnergyContainer.this.getCapacity() - amount));
 			if (inserted <= 0) {
 				return 0;
 			}
-			updateSnapshots(transaction);
-			amount += inserted;
+			if (!simulate) {
+				amount += inserted;
+				onChanged();
+			}
 			return inserted;
 		}
 
@@ -97,14 +90,22 @@ public abstract class SimpleSidedEnergyContainer extends SnapshotJournal<Long> {
 		}
 
 		@Override
-		public long extract(long maxAmount, TransactionContext transaction) {
+		public long extract(long maxAmount, boolean simulate) {
 			long extracted = Math.min(getMaxExtract(side), Math.min(maxAmount, amount));
 			if (extracted <= 0) {
 				return 0;
 			}
-			updateSnapshots(transaction);
-			amount -= extracted;
+			if (!simulate) {
+				amount -= extracted;
+				onChanged();
+			}
 			return extracted;
+		}
+
+		@Override
+		public void addForgeEnergy(long forgeEnergy) {
+			amount += convertForgeEnergy(forgeEnergy);
+			onChanged();
 		}
 
 		@Override

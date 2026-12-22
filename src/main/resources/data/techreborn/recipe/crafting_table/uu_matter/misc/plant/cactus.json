@@ -6,8 +6,8 @@
         "   "
     ],
     "key": {
-        "G": "techreborn:plantball",
-        "U": "techreborn:uu_matter"
+        "G": { "item": "techreborn:plantball" },
+        "U": { "item": "techreborn:uu_matter" }
     },
     "result": {
         "id": "minecraft:cactus"

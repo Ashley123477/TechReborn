@@ -26,7 +26,7 @@ package reborncore.client.gui;
 
 import com.google.gson.*;
 import com.mojang.serialization.JsonOps;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
@@ -40,7 +40,7 @@ public class ThemeManager extends SimplePreparableReloadListener<Theme> {
 
 	@Override
 	protected Theme prepare(ResourceManager manager, ProfilerFiller profiler) {
-		Optional<Resource> theme = manager.getResource(Identifier.fromNamespaceAndPath("reborncore", "theme.json"));
+		Optional<Resource> theme = manager.getResource(ResourceLocation.fromNamespaceAndPath("reborncore", "theme.json"));
 
 		if (theme.isEmpty()) {
 			throw new IllegalStateException("Failed to find reborn core theme.json");

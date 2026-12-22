@@ -2,8 +2,8 @@
     "type": "minecraft:crafting_shapeless",
     "group": "red_sand",
     "ingredients": [
-        "#c:dusts/netherrack",
-        "minecraft:sand"
+        { "tag": "c:dusts/netherrack" },
+        { "item": "minecraft:sand" }
     ],
     "result": {
         "id": "minecraft:red_sand"

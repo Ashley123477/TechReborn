@@ -31,17 +31,21 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
 import reborncore.common.network.NetworkManager;
 import reborncore.common.network.clientbound.ChunkSyncPayload;
+import reborncore.common.util.NbtHelper;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,28 +53,37 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
 
 // This does not do the actual chunk loading, just keeps track of what chunks the chunk loader has loaded
 public class ChunkLoaderManager extends SavedData {
 
 	public static Codec<ChunkLoaderManager> CODEC = Codec.list(LoadedChunk.CODEC).xmap(ChunkLoaderManager::fromChunks, ChunkLoaderManager::getLoadedChunks);
-	public static final SavedDataType<ChunkLoaderManager> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath("reborncore", "chunk_loader"), ChunkLoaderManager::new, CODEC, null);
+	public static final SavedData.Factory<ChunkLoaderManager> TYPE = new SavedData.Factory<>(ChunkLoaderManager::new, ChunkLoaderManager::load, null);
 
-	private static TicketType CHUNK_LOADER;
+	private static TicketType<ChunkPos> CHUNK_LOADER;
 	private static final String KEY = "reborncore_chunk_loader";
 	private static final int RADIUS = 1;
 
 	public static void register() {
-		CHUNK_LOADER = TicketType.register("reborncore:chunk_loader", 0L, 15);
+		CHUNK_LOADER = TicketType.create("reborncore:chunk_loader", Comparator.comparingLong(ChunkPos::toLong));
 	}
 
 	public ChunkLoaderManager() {
 	}
 
+	private static ChunkLoaderManager load(CompoundTag tag, HolderLookup.Provider registries) {
+		return NbtHelper.read(tag, "chunks", CODEC, registries).orElseGet(ChunkLoaderManager::new);
+	}
+
+	@Override
+	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+		NbtHelper.store(tag, "chunks", CODEC, this, registries);
+		return tag;
+	}
+
 	public static ChunkLoaderManager get(Level world) {
 		ServerLevel serverWorld = (ServerLevel) world;
-		return serverWorld.getDataStorage().computeIfAbsent(TYPE);
+		return serverWorld.getDataStorage().computeIfAbsent(TYPE, KEY);
 	}
 
 	private final List<LoadedChunk> loadedChunks = new ArrayList<>();
@@ -144,7 +157,7 @@ public class ChunkLoaderManager extends SavedData {
 
 		if(!isChunkLoaded(world, loadedChunk.chunk())){
 			final ServerChunkCache serverChunkManager = ((ServerLevel) world).getChunkSource();
-			serverChunkManager.removeTicketWithRadius(ChunkLoaderManager.CHUNK_LOADER, loadedChunk.chunk(), RADIUS);
+			serverChunkManager.removeRegionTicket(ChunkLoaderManager.CHUNK_LOADER, loadedChunk.chunk(), RADIUS, loadedChunk.chunk(), true);
 		}
 		setDirty();
 	}
@@ -159,8 +172,8 @@ public class ChunkLoaderManager extends SavedData {
 		}
 	}
 
-	public static Identifier getWorldName(Level world){
-		return world.dimension().identifier();
+	public static ResourceLocation getWorldName(Level world){
+		return world.dimension().location();
 	}
 
 	public static ResourceKey<Level> getDimensionRegistryKey(Level world){
@@ -185,35 +198,35 @@ public class ChunkLoaderManager extends SavedData {
 
 	private void loadChunk(ServerLevel world, LoadedChunk loadedChunk) {
 		ChunkPos chunkPos = loadedChunk.chunk();
-		world.getChunkSource().addTicketWithRadius(ChunkLoaderManager.CHUNK_LOADER, chunkPos, RADIUS);
+		world.getChunkSource().addRegionTicket(ChunkLoaderManager.CHUNK_LOADER, chunkPos, RADIUS, chunkPos, true);
 	}
 
-	public record LoadedChunk(ChunkPos chunk, Identifier world, String player, BlockPos chunkLoader) {
+	public record LoadedChunk(ChunkPos chunk, ResourceLocation world, String player, BlockPos chunkLoader) {
 		public static Codec<ChunkPos> CHUNK_POS_CODEC = RecordCodecBuilder.create(instance ->
 			instance.group(
-					Codec.INT.fieldOf("x").forGetter(p -> p.x()),
-					Codec.INT.fieldOf("z").forGetter(p -> p.z())
+					Codec.INT.fieldOf("x").forGetter(p -> p.x),
+					Codec.INT.fieldOf("z").forGetter(p -> p.z)
 				)
 				.apply(instance, ChunkPos::new));
 
 		public static Codec<LoadedChunk> CODEC = RecordCodecBuilder.create(instance ->
 			instance.group(
 					CHUNK_POS_CODEC.fieldOf("chunk").forGetter(LoadedChunk::chunk),
-					Identifier.CODEC.fieldOf("world").forGetter(LoadedChunk::world),
+					ResourceLocation.CODEC.fieldOf("world").forGetter(LoadedChunk::world),
 					Codec.STRING.fieldOf("player").forGetter(LoadedChunk::player),
 					BlockPos.CODEC.fieldOf("chunkLoader").forGetter(LoadedChunk::chunkLoader)
 				)
 				.apply(instance, LoadedChunk::new));
 
 		public static StreamCodec<ByteBuf, ChunkPos> CHUNK_POS_PACKET_CODEC = StreamCodec.composite(
-			ByteBufCodecs.INT, chunkPos -> chunkPos.x(),
-			ByteBufCodecs.INT, chunkPos -> chunkPos.z(),
+			ByteBufCodecs.INT, chunkPos -> chunkPos.x,
+			ByteBufCodecs.INT, chunkPos -> chunkPos.z,
 			ChunkPos::new
 		);
 
 		public static StreamCodec<ByteBuf, LoadedChunk> PACKET_CODEC = StreamCodec.composite(
 			CHUNK_POS_PACKET_CODEC, LoadedChunk::chunk,
-			Identifier.STREAM_CODEC, LoadedChunk::world,
+			ResourceLocation.STREAM_CODEC, LoadedChunk::world,
 			ByteBufCodecs.STRING_UTF8, LoadedChunk::player,
 			BlockPos.STREAM_CODEC, LoadedChunk::chunkLoader,
 			LoadedChunk::new

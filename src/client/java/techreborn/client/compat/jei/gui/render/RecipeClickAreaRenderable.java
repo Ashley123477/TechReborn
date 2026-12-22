@@ -25,7 +25,7 @@
 package techreborn.client.compat.jei.gui.render;
 
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
 import net.neoforged.neoforge.client.event.ScreenEvent;
@@ -39,7 +39,7 @@ import java.util.function.Predicate;
 
 public record RecipeClickAreaRenderable(GuiBase<?> guiBase, int x, int y) implements Renderable {
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
 		if(!guiBase.hideGuiElements()) {
 			GuiSprites.drawSpriteStretched(guiGraphics, GuiSprites.JEI_ICON, guiBase.getGuiLeft() + x, guiBase.getGuiTop() + y, 12, 12, 16, 16);
 		}

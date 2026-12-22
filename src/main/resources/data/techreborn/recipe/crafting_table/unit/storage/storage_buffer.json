@@ -6,8 +6,8 @@
         "WWW"
     ],
     "key": {
-        "P": "minecraft:paper",
-        "W": "#c:plates/wood"
+        "P": { "item": "minecraft:paper" },
+        "W": { "tag": "c:plates/wood" }
     },
     "result": {
         "id": "techreborn:storage_buffer"

@@ -4,7 +4,7 @@
         "III"
     ],
     "key": {
-        "I": "techreborn:refined_iron_ingot"
+        "I": { "item": "techreborn:refined_iron_ingot" }
     },
     "result": {
         "id": "techreborn:hv_cable",

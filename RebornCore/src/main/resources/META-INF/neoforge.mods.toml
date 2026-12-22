@@ -20,13 +20,13 @@ config="reborncore.client.mixins.json"
 [[dependencies.reborncore]]
 	modId="neoforge"
 	type="required"
-	versionRange="[26.1.2.130,)"
+	versionRange="[21.1.257,22)"
 	ordering="AFTER"
 	side="BOTH"
 
 [[dependencies.reborncore]]
 	modId="minecraft"
 	type="required"
-	versionRange="[26.1.2]"
+	versionRange="[1.21.1]"
 	ordering="NONE"
 	side="BOTH"

@@ -6,8 +6,8 @@
         "III"
     ],
     "key": {
-        "F": "techreborn:iron_furnace",
-        "I": "techreborn:refined_iron_ingot"
+        "F": { "item": "techreborn:iron_furnace" },
+        "I": { "item": "techreborn:refined_iron_ingot" }
     },
     "result": {
         "id": "techreborn:iron_alloy_furnace"

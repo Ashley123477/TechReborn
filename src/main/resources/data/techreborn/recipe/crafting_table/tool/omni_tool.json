@@ -6,10 +6,10 @@
         "S  "
     ],
     "key": {
-        "D": "techreborn:advanced_drill",
-        "C": "techreborn:advanced_chainsaw",
-        "S": "minecraft:diamond_sword",
-        "W": "techreborn:wrench"
+        "D": { "item": "techreborn:advanced_drill" },
+        "C": { "item": "techreborn:advanced_chainsaw" },
+        "S": { "item": "minecraft:diamond_sword" },
+        "W": { "item": "techreborn:wrench" }
     },
     "result": {
         "id": "techreborn:omni_tool"

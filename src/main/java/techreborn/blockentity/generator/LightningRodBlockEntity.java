@@ -27,7 +27,6 @@ package techreborn.blockentity.generator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.player.Player;
@@ -87,8 +86,8 @@ public class LightningRodBlockEntity extends PowerAcceptorBlockEntity implements
 					return;
 				}
 
-				LightningBolt lightningBolt = EntityType.LIGHTNING_BOLT.create(serverLevel, EntitySpawnReason.TRIGGERED);
-				lightningBolt.snapTo(Vec3.atBottomCenterOf(serverLevel.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, getBlockPos())));
+				LightningBolt lightningBolt = EntityType.LIGHTNING_BOLT.create(serverLevel);
+				lightningBolt.moveTo(Vec3.atBottomCenterOf(serverLevel.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, getBlockPos())));
 				serverLevel.addFreshEntity(lightningBolt);
 				addEnergy((long) (TechRebornConfig.lightningRodBaseEnergyStrike * (0.3F + weatherStrength)));
 				machineBaseBlock.setActive(true, serverLevel, pos);
@@ -99,7 +98,7 @@ public class LightningRodBlockEntity extends PowerAcceptorBlockEntity implements
 	}
 
 	public float getLightningStrikeMultiplier() {
-		final float actualHeight = level.getMaxY();
+		final float actualHeight = level.getMaxBuildHeight() - 1;
 		final float groundLevel = level.getSeaLevel() + 1;
 		for (int i = worldPosition.getY() + 1; i < actualHeight; i++) {
 			if (!isValidIronFence(i)) {

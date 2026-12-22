@@ -30,7 +30,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -56,7 +56,7 @@ import java.util.LinkedList;
 import java.util.List;
 
 public class TRItemGroup {
-	private static final ResourceKey<CreativeModeTab> ITEM_GROUP = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.fromNamespaceAndPath(TechReborn.MOD_ID, "item_group"));
+	private static final ResourceKey<CreativeModeTab> ITEM_GROUP = ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.fromNamespaceAndPath(TechReborn.MOD_ID, "item_group"));
 
 	public static void register() {
 		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, ITEM_GROUP, CreativeModeTab.builder()
@@ -279,7 +279,7 @@ public class TRItemGroup {
 			TRContent.MachineBlocks.BASIC.getFrame(),
 			TRContent.MachineBlocks.ADVANCED.getFrame(),
 			TRContent.MachineBlocks.INDUSTRIAL.getFrame());
-		entries.insertAfter(Items.IRON_CHAIN, TRContent.REFINED_IRON_FENCE);
+		entries.insertAfter(Items.CHAIN, TRContent.REFINED_IRON_FENCE);
 		entries.insertBefore(Items.COPPER_BLOCK,
 			TRContent.StorageBlocks.RAW_TIN,
 			TRContent.StorageBlocks.RAW_TIN.getStairsBlock(),

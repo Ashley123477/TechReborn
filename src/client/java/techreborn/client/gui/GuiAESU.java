@@ -24,12 +24,11 @@
 
 package techreborn.client.gui;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import org.joml.Matrix3x2fStack;
+import net.neoforged.neoforge.network.PacketDistributor;
 import reborncore.client.gui.GuiBase;
 import reborncore.client.gui.widget.GuiButtonUpDown;
 import reborncore.client.gui.widget.GuiButtonUpDown.UpDownButtonType;
@@ -57,8 +56,8 @@ public class GuiAESU extends GuiBase<BuiltScreenHandler> {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor drawContext, final int mouseX, final int mouseY, final float f) {
-		super.extractBackground(drawContext, mouseX, mouseY, f);
+	protected void renderBg(GuiGraphics drawContext, final float f, final int mouseX, final int mouseY) {
+		super.renderBg(drawContext, f, mouseX, mouseY);
 		final Layer layer = Layer.BACKGROUND;
 
 		this.drawSlot(drawContext, 62, 45, layer);
@@ -68,14 +67,14 @@ public class GuiAESU extends GuiBase<BuiltScreenHandler> {
 	}
 
 	@Override
-	protected void extractLabels(GuiGraphicsExtractor drawContext, final int mouseX, final int mouseY) {
-		super.extractLabels(drawContext, mouseX, mouseY);
+	protected void renderLabels(GuiGraphics drawContext, final int mouseX, final int mouseY) {
+		super.renderLabels(drawContext, mouseX, mouseY);
 		final Layer layer = Layer.FOREGROUND;
 
 		if (!hideGuiElements()) {
-			final Matrix3x2fStack matrices = drawContext.pose();
-			matrices.pushMatrix();
-			matrices.scale(0.6f, 0.6f);
+			final PoseStack matrices = drawContext.pose();
+			matrices.pushPose();
+			matrices.scale(0.6f, 0.6f, 1f);
 			Component text = Component.literal(PowerSystem.getLocalizedPowerNoSuffix(blockEntity.getEnergy()))
 					.append("/")
 					.append(PowerSystem.getLocalizedPowerNoSuffix(blockEntity.getMaxStoredPower()))
@@ -83,14 +82,13 @@ public class GuiAESU extends GuiBase<BuiltScreenHandler> {
 					.append(PowerSystem.ABBREVIATION);
 
 			drawCentredText(drawContext, text, 35, 0xff000000, 58, layer);
-			matrices.popMatrix();
+			matrices.popPose();
 		}
 
 		builder.drawMultiEnergyBar(drawContext, this, 81, 28, (int) blockEntity.getEnergy(), (int) blockEntity.getMaxStoredPower(), mouseX, mouseY, 0, layer);
 	}
 
 	public void onClick(int amount) {
-		Minecraft mc = Minecraft.getInstance();
-		ClientPacketDistributor.sendToServer(new AESUConfigPayload(blockEntity.getBlockPos(), amount, mc.hasShiftDown(), mc.hasControlDown()));
+		PacketDistributor.sendToServer(new AESUConfigPayload(blockEntity.getBlockPos(), amount, hasShiftDown(), hasControlDown()));
 	}
 }

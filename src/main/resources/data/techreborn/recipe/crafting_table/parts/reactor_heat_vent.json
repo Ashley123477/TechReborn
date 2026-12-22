@@ -6,8 +6,8 @@
         "PPP"
     ],
     "key": {
-        "P": "#c:plates/copper",
-        "V": "techreborn:heat_vent"
+        "P": { "tag": "c:plates/copper" },
+        "V": { "item": "techreborn:heat_vent" }
     },
     "result": {
         "id": "techreborn:reactor_heat_vent"

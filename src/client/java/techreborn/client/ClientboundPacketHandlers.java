@@ -25,18 +25,13 @@
 package techreborn.client;
 
 import net.minecraft.client.Minecraft;
-import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
+import reborncore.common.network.NetworkManager;
 import techreborn.client.gui.GuiManual;
-import techreborn.events.OreDepthSyncHandler;
 import techreborn.packets.clientbound.OpenManualPayload;
 
 public class ClientboundPacketHandlers {
-	public static void register(RegisterClientPayloadHandlersEvent event) {
-		event.register(OreDepthSyncHandler.OreDepthPayload.ID, (payload, context) -> {
-			OreDepthSyncHandler.updateDepths(payload.oreDepths());
-		});
-
-		event.register(OpenManualPayload.ID, (payload, context) ->
+	public static void register() {
+		NetworkManager.registerClientReceiver(OpenManualPayload.ID, (payload, context) ->
 			Minecraft.getInstance().setScreen(new GuiManual())
 		);
 	}

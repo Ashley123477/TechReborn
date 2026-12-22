@@ -6,9 +6,9 @@
         "PPP"
     ],
     "key": {
-        "P": "#minecraft:planks",
-        "C": "minecraft:copper_ingot",
-        "W": "techreborn:insulated_copper_cable"
+        "P": { "tag": "minecraft:planks" },
+        "C": { "item": "minecraft:copper_ingot" },
+        "W": { "item": "techreborn:insulated_copper_cable" }
     },
     "result": {
         "id": "techreborn:lv_transformer"

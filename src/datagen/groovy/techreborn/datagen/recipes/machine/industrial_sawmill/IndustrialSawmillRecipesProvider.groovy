@@ -52,7 +52,6 @@ class IndustrialSawmillRecipesProvider extends TechRebornRecipesProvider {
 			(ItemTags.WARPED_STEMS): Items.WARPED_PLANKS,
 			(ItemTags.MANGROVE_LOGS): Items.MANGROVE_PLANKS,
 			(ItemTags.CHERRY_LOGS): Items.CHERRY_PLANKS,
-			(ItemTags.PALE_OAK_LOGS): Items.PALE_OAK_PLANKS,
 			(TRContent.ItemTags.RUBBER_LOGS): TRContent.RUBBER_PLANKS
 		].each {logs, planks ->
 			offerIndustrialSawmillRecipe {
@@ -83,7 +82,6 @@ class IndustrialSawmillRecipesProvider extends TechRebornRecipesProvider {
 			(Items.CHERRY_STAIRS): Items.CHERRY_SLAB,
 			(Items.BAMBOO_STAIRS): Items.BAMBOO_SLAB,
 			(Items.BAMBOO_MOSAIC_STAIRS): Items.BAMBOO_MOSAIC_SLAB,
-			(Items.PALE_OAK_STAIRS): Items.PALE_OAK_SLAB,
 			(TRContent.RUBBER_STAIR): TRContent.RUBBER_SLAB
 		].each { stairs, slab ->
 			offerIndustrialSawmillRecipe {
@@ -109,7 +107,6 @@ class IndustrialSawmillRecipesProvider extends TechRebornRecipesProvider {
 			(Items.CHERRY_SLAB): Items.CHERRY_PRESSURE_PLATE,
 			(Items.BAMBOO_SLAB): Items.BAMBOO_PRESSURE_PLATE,
 			(Items.BAMBOO_MOSAIC_SLAB): Items.BAMBOO_PRESSURE_PLATE,
-			(Items.PALE_OAK_SLAB): Items.PALE_OAK_PRESSURE_PLATE,
 			(TRContent.RUBBER_SLAB): TRContent.RUBBER_PRESSURE_PLATE
 		].each { slab, plate ->
 			offerIndustrialSawmillRecipe {

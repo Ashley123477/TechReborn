@@ -24,15 +24,14 @@
 
 package techreborn.init;
 
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.cauldron.CauldronInteraction;
-import net.minecraft.core.cauldron.CauldronInteractions;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
@@ -50,7 +49,7 @@ public class TRCauldronBehavior {
 	public static void init() {
 		CauldronInteraction FILL_CELL_WITH_LAVA = (state, world, pos, player, hand, stack) -> {
 			if (!FluidUtils.isContainerEmpty(stack)) {
-				return InteractionResult.TRY_WITH_EMPTY_HAND;
+				return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 			}
 
 			if (!world.isClientSide()) {
@@ -61,12 +60,12 @@ public class TRCauldronBehavior {
 				world.playSound(null, pos, SoundEvents.BUCKET_FILL_LAVA, SoundSource.BLOCKS, 1.0F, 1.0F);
 				world.gameEvent(null, GameEvent.FLUID_PICKUP, pos);
 			}
-			return InteractionResult.SUCCESS;
+			return ItemInteractionResult.sidedSuccess(world.isClientSide());
 		};
 
 		CauldronInteraction FILL_CELL_WITH_WATER = (state, world, pos, player, hand, stack) -> {
 			if (!FluidUtils.isContainerEmpty(stack)) {
-				return InteractionResult.TRY_WITH_EMPTY_HAND;
+				return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 			}
 
 			if (!world.isClientSide()) {
@@ -77,7 +76,7 @@ public class TRCauldronBehavior {
 				world.playSound(null, pos, SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
 				world.gameEvent(null, GameEvent.FLUID_PICKUP, pos);
 			}
-			return InteractionResult.SUCCESS;
+			return ItemInteractionResult.sidedSuccess(world.isClientSide());
 		};
 
 		CauldronInteraction FILL_FROM_CELL = (state, world, pos, player, hand, stack) -> {
@@ -92,20 +91,20 @@ public class TRCauldronBehavior {
 						SoundEvents.BUCKET_EMPTY_LAVA);
 			}
 
-			return InteractionResult.TRY_WITH_EMPTY_HAND;
+			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 		};
 
 		for (TRContent.Cells cell : TRContent.Cells.values()) {
 			if (cell.getCellItem().isEmpty()) {
-				CauldronInteractions.LAVA.put(cell.asItem(), FILL_CELL_WITH_LAVA);
-				CauldronInteractions.WATER.put(cell.asItem(), FILL_CELL_WITH_WATER);
+				CauldronInteraction.LAVA.map().put(cell.asItem(), FILL_CELL_WITH_LAVA);
+				CauldronInteraction.WATER.map().put(cell.asItem(), FILL_CELL_WITH_WATER);
 			} else {
-				CauldronInteractions.EMPTY.put(cell.asItem(), FILL_FROM_CELL);
+				CauldronInteraction.EMPTY.map().put(cell.asItem(), FILL_FROM_CELL);
 			}
 		}
 	}
 
-	static InteractionResult fillCauldronFromCell(Level world, BlockPos pos, Player player, InteractionHand hand, ItemStack stack, BlockState state, SoundEvent soundEvent) {
+	static ItemInteractionResult fillCauldronFromCell(Level world, BlockPos pos, Player player, InteractionHand hand, ItemStack stack, BlockState state, SoundEvent soundEvent) {
 		if (!world.isClientSide()) {
 			player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, TRContent.Cells.EMPTY.getStack()));
 			player.awardStat(Stats.FILL_CAULDRON);
@@ -114,6 +113,6 @@ public class TRCauldronBehavior {
 			world.gameEvent(null, GameEvent.FLUID_PLACE, pos);
 		}
 
-		return InteractionResult.SUCCESS;
+		return ItemInteractionResult.sidedSuccess(world.isClientSide());
 	}
 }

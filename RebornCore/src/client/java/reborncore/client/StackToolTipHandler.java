@@ -24,6 +24,8 @@
 
 package reborncore.client;
 
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
@@ -34,11 +36,9 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import reborncore.RebornCore;
 import reborncore.api.IListInfoProvider;
 import reborncore.common.BaseBlock;
@@ -72,7 +72,7 @@ public class StackToolTipHandler {
 
 			tooltipLines.add(1, line1);
 
-			if (Minecraft.getInstance().hasShiftDown()) {
+			if (Screen.hasShiftDown()) {
 				int percentage = percentage(energyItem.getStoredEnergy(itemStack), energyItem.getEnergyCapacity(itemStack));
 				MutableComponent line2  = StringUtils.getPercentageText(percentage);
 				line2.append(" ");
@@ -113,7 +113,7 @@ public class StackToolTipHandler {
 				if ((block instanceof BaseBlockEntityProvider)) {
 					BlockEntity blockEntity = ((EntityBlock) block).newBlockEntity(BlockPos.ZERO, block.defaultBlockState());
 					boolean hasData = false;
-					TypedEntityData<BlockEntityType<?>> nbtComponent = itemStack.get(DataComponents.BLOCK_ENTITY_DATA);
+					CustomData nbtComponent = itemStack.get(DataComponents.BLOCK_ENTITY_DATA);
 					if (nbtComponent != null) {
 						nbtComponent.loadInto(blockEntity, Minecraft.getInstance().level.registryAccess());
 						hasData = true;

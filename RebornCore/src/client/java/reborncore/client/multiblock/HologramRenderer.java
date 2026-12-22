@@ -24,14 +24,11 @@
 
 package reborncore.client.multiblock;
 
-import net.minecraft.client.renderer.block.BlockModelResolver;
-import net.minecraft.client.renderer.block.model.BlockDisplayContext;
-import net.minecraft.client.renderer.item.ItemModelResolver;
-import net.minecraft.client.renderer.item.ItemStackRenderState;
-import reborncore.common.blockentity.MultiblockWriter;
-
-import java.util.function.BiPredicate;
-
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -39,26 +36,32 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.FluidState;
+import reborncore.common.blockentity.MultiblockWriter;
+
+import java.util.function.BiPredicate;
 
 /**
  * Renders a hologram of a multiblock structure.
  */
-public record HologramRenderer(BlockModelResolver blockModelResolver, ItemModelResolver itemModelResolver, Level view, MultiblockRenderer.MultiblockRenderState renderState) implements MultiblockWriter {
-	private static final BlockDisplayContext BLOCK_DISPLAY_CONTEXT = BlockDisplayContext.create();
-
+public record HologramRenderer(PoseStack poseStack, MultiBufferSource bufferSource, Level view, float scale) implements MultiblockWriter {
 	@Override
 	public MultiblockWriter add(int x, int y, int z, BiPredicate<BlockGetter, BlockPos> predicate, BlockState state) {
+		final Minecraft client = Minecraft.getInstance();
+
+		poseStack.pushPose();
+		poseStack.translate(x, y, z);
+		poseStack.translate(0.5, 0.5, 0.5);
+		poseStack.scale(scale, scale, scale);
+
 		if (state.getBlock() instanceof LiquidBlock) {
-			FluidState fluidState = state.getFluidState();
-			ItemStackRenderState item = renderState.nextItemStackRenderState();
-			itemModelResolver.updateForTopItem(item, new ItemStack(fluidState.getType().getBucket()), ItemDisplayContext.FIXED, view, null, 0);
-			renderState.states.add(new HologramRenderState.FluidItem(x, y, z, item));
+			final ItemStack bucket = new ItemStack(state.getFluidState().getType().getBucket());
+			client.getItemRenderer().renderStatic(bucket, ItemDisplayContext.FIXED, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, poseStack, bufferSource, view, 0);
 		} else {
-			var blockModelRenderState = renderState.nextBlockModelRenderState();
-			blockModelResolver.update(blockModelRenderState, state, BLOCK_DISPLAY_CONTEXT);
-			renderState.states.add(new HologramRenderState.Block(x, y, z, blockModelRenderState));
+			poseStack.translate(-0.5, -0.5, -0.5);
+			client.getBlockRenderer().renderSingleBlock(state, poseStack, bufferSource, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
 		}
+
+		poseStack.popPose();
 		return this;
 	}
 }

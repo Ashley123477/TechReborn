@@ -1,7 +1,7 @@
 /*
- * This file is part of RebornCore, licensed under the MIT License (MIT).
+ * This file is part of TechReborn, licensed under the MIT License (MIT).
  *
- * Copyright (c) 2026 TeamReborn
+ * Copyright (c) 2020 TechReborn
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -22,35 +22,25 @@
  * SOFTWARE.
  */
 
-package reborncore.api.transfer;
+package techreborn.client.render;
 
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.CherryParticle;
+import net.minecraft.client.particle.Particle;
+import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.core.particles.SimpleParticleType;
 
-public record ConstantItemAccess(ItemResource resource, int amount) implements ItemAccess {
-	public static ItemAccess of(ItemStack stack) {
-		return new ConstantItemAccess(ItemResource.of(stack), stack.getCount());
+public class RubberLeavesParticle extends CherryParticle {
+	protected RubberLeavesParticle(ClientLevel level, double x, double y, double z, SpriteSet sprites) {
+		super(level, x, y, z, sprites);
+		setColor(79 / 255F, 130 / 255F, 83 / 255F);
 	}
 
-	@Override
-	public ItemResource getResource() {
-		return resource;
-	}
-
-	@Override
-	public int getAmount() {
-		return amount;
-	}
-
-	@Override
-	public int insert(ItemResource resource, int amount, TransactionContext transaction) {
-		return amount;
-	}
-
-	@Override
-	public int extract(ItemResource resource, int amount, TransactionContext transaction) {
-		return this.resource.equals(resource) ? Math.min(amount, this.amount) : 0;
+	public record Provider(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {
+		@Override
+		public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+			return new RubberLeavesParticle(level, x, y, z, sprites);
+		}
 	}
 }

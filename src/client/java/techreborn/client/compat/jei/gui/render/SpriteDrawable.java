@@ -25,13 +25,13 @@
 package techreborn.client.compat.jei.gui.render;
 
 import mezz.jei.api.gui.drawable.IDrawable;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.resources.model.sprite.SpriteId;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.resources.model.Material;
 import reborncore.client.gui.GuiSprites;
 
-public record SpriteDrawable(SpriteId spriteId, int width, int height) implements IDrawable {
+public record SpriteDrawable(Material spriteId, int width, int height) implements IDrawable {
 	@Override
-	public void draw(GuiGraphicsExtractor guiGraphics, int xOffset, int yOffset) {
+	public void draw(GuiGraphics guiGraphics, int xOffset, int yOffset) {
 		GuiSprites.drawSpriteStretched(guiGraphics, spriteId, xOffset, yOffset, width, height);
 	}
 

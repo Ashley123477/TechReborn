@@ -6,10 +6,10 @@
         "PGP"
     ],
     "key": {
-        "C": "techreborn:advanced_circuit",
-        "G": "techreborn:solid_fuel_generator",
-        "P": "techreborn:industrial_alloy_plate",
-        "R": "techreborn:reactor_chamber"
+        "C": { "item": "techreborn:advanced_circuit" },
+        "G": { "item": "techreborn:solid_fuel_generator" },
+        "P": { "item": "techreborn:industrial_alloy_plate" },
+        "R": { "item": "techreborn:reactor_chamber" }
     },
     "result": {
         "id": "techreborn:nuclear_reactor"

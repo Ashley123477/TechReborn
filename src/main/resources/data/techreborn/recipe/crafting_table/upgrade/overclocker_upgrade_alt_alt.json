@@ -6,9 +6,9 @@
         "WCW"
     ],
     "key": {
-        "C": "techreborn:electronic_circuit",
-        "T": "techreborn:nak_coolant_cell_60k",
-        "W": "techreborn:insulated_copper_cable"
+        "C": { "item": "techreborn:electronic_circuit" },
+        "T": { "item": "techreborn:nak_coolant_cell_60k" },
+        "W": { "item": "techreborn:insulated_copper_cable" }
     },
     "result": {
         "id": "techreborn:overclocker_upgrade",

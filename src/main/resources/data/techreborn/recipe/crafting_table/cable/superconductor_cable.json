@@ -6,9 +6,9 @@
         "MFM"
     ],
     "key": {
-        "M": "techreborn:advanced_machine_frame",
-        "F": "techreborn:energy_flow_chip",
-        "S": "techreborn:superconductor"
+        "M": { "item": "techreborn:advanced_machine_frame" },
+        "F": { "item": "techreborn:energy_flow_chip" },
+        "S": { "item": "techreborn:superconductor" }
     },
     "result": {
         "id": "techreborn:superconductor_cable"

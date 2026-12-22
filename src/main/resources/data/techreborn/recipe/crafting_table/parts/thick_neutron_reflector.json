@@ -6,9 +6,11 @@
         " P "
     ],
     "key": {
-        "P": "techreborn:neutron_reflector",
+        "P": {
+            "item": "techreborn:neutron_reflector"
+        },
         "C": {
-            "neoforge:ingredient_type": "reborncore:fluid_container",
+            "type": "reborncore:fluid_container",
             "fluid": "techreborn:beryllium"
         }
     },

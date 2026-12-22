@@ -6,9 +6,9 @@
         "GGG"
     ],
     "key": {
-        "C": "techreborn:carbon_fiber",
-        "T": "techreborn:copper_cable",
-        "G": "minecraft:glass_pane"
+        "C": { "item": "techreborn:carbon_fiber" },
+        "T": { "item": "techreborn:copper_cable" },
+        "G": { "item": "minecraft:glass_pane" }
     },
     "result": {
         "id": "techreborn:lamp_incandescent"

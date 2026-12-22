@@ -2,10 +2,10 @@
     "type": "minecraft:crafting_shapeless",
     "group": "gravel",
     "ingredients": [
-        "#c:dusts/andesite",
-        "#c:dusts/diorite",
-        "#c:dusts/granite",
-        "minecraft:flint"
+        { "tag": "c:dusts/andesite" },
+        { "tag": "c:dusts/diorite" },
+        { "tag": "c:dusts/granite" },
+        { "item": "minecraft:flint" }
     ],
     "result": {
         "id": "minecraft:gravel",

@@ -6,9 +6,9 @@
         "BVB"
     ],
     "key": {
-        "B": "minecraft:iron_bars",
-        "D": "#c:plates/diamond",
-        "V": "techreborn:heat_vent"
+        "B": { "item": "minecraft:iron_bars" },
+        "D": { "tag": "c:plates/diamond" },
+        "V": { "item": "techreborn:heat_vent" }
     },
     "result": {
         "id": "techreborn:advanced_heat_vent"

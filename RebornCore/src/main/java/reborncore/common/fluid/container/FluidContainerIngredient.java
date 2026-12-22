@@ -34,20 +34,17 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.crafting.ICustomIngredient;
 import net.neoforged.neoforge.common.crafting.IngredientType;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
-import reborncore.api.transfer.ConstantItemAccess;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 
 import java.util.stream.Stream;
 
@@ -87,25 +84,21 @@ public record FluidContainerIngredient(Holder<Fluid> fluid, long amountMb) imple
 	}
 
 	@Override
-	public Stream<Holder<Item>> items() {
+	public Stream<ItemStack> getItems() {
 		return BuiltInRegistries.ITEM.stream()
-			.filter(item -> canExtractFluid(new ItemStack(item)))
-			.map(Item::builtInRegistryHolder);
+			.map(ItemStack::new)
+			.filter(this::canExtractFluid);
 	}
 
 	private boolean canExtractFluid(ItemStack stack) {
 		if (stack.isEmpty()) return false;
 
-		ResourceHandler<FluidResource> handler = ConstantItemAccess.of(stack).getCapability(Capabilities.Fluid.ITEM);
+		// some handlers refuse stacks
+		IFluidHandler handler = stack.copyWithCount(1).getCapability(Capabilities.FluidHandler.ITEM);
 		if (handler == null) return false;
 
 		int required = Math.toIntExact(amountMb);
-
-		// Simulate extraction to verify the container actually supports it, this may already be part of another transfer
-		try (Transaction tx = Transaction.open(Transaction.getCurrentOpenedTransaction())) {
-			// Transaction is never committed, so nothing is actually modified
-			return handler.extract(FluidResource.of(fluid), required, tx) >= required;
-		}
+		return handler.drain(new FluidStack(fluid, required), FluidAction.SIMULATE).getAmount() >= required;
 	}
 
 	@Override
@@ -137,15 +130,12 @@ public record FluidContainerIngredient(Holder<Fluid> fluid, long amountMb) imple
 	 * rather than being consumed.
 	 */
 	public static void modifyRemainders(CraftingRecipe recipe, CraftingInput input, NonNullList<ItemStack> remainders) {
-		PlacementInfo info = recipe.placementInfo();
-		if (info == null || info.ingredients() == null) return;
-
 		for (int slot = 0; slot < input.size(); slot++) {
 			ItemStack inputStack = input.getItem(slot);
 			if (inputStack.isEmpty()) continue;
 
 			// Check if any FluidContainerIngredient in the recipe matches this input
-			for (Ingredient ingredient : info.ingredients()) {
+			for (Ingredient ingredient : recipe.getIngredients()) {
 				var custom = ingredient.getCustomIngredient();
 				if (custom instanceof FluidContainerIngredient fluidIngredient && fluidIngredient.test(inputStack)) {
 					remainders.set(slot, fluidIngredient.computeRemainder(inputStack));

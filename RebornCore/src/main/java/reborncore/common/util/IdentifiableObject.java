@@ -24,6 +24,6 @@
 
 package reborncore.common.util;
 
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
-public record IdentifiableObject<T>(T object, Identifier identifier) { }
+public record IdentifiableObject<T>(T object, ResourceLocation identifier) { }

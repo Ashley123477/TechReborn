@@ -24,6 +24,8 @@
 
 package techreborn.items.tool.industrial;
 
+import net.minecraft.world.InteractionResultHolder;
+import java.util.List;
 import reborncore.common.powerSystem.RcEnergyTier;
 import techreborn.config.TechRebornConfig;
 import techreborn.init.TRToolMaterials;
@@ -31,16 +33,13 @@ import techreborn.items.tool.DrillItem;
 import techreborn.utils.TRItemUtils;
 import techreborn.utils.ToolsUtil;
 
-import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -89,13 +88,13 @@ public class IndustrialDrillItem extends DrillItem {
 
 	// Item
 	@Override
-	public InteractionResult use(final Level world, final Player player, final InteractionHand hand) {
+	public InteractionResultHolder<ItemStack> use(final Level world, final Player player, final InteractionHand hand) {
 		final ItemStack stack = player.getItemInHand(hand);
 		if (player.isShiftKeyDown()) {
 			TRItemUtils.switchActive(stack, cost, player);
-			return InteractionResult.SUCCESS;
+			return InteractionResultHolder.sidedSuccess(stack, world.isClientSide());
 		}
-		return InteractionResult.PASS;
+		return InteractionResultHolder.pass(stack);
 	}
 
 	@Override
@@ -104,7 +103,7 @@ public class IndustrialDrillItem extends DrillItem {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay displayComponent, Consumer<Component> tooltip, TooltipFlag type) {
+	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag type) {
 		TRItemUtils.buildActiveTooltip(stack, tooltip);
 	}
 }

@@ -25,7 +25,9 @@
 package techreborn.datagen.recipes.machine.grinder
 
 import net.minecraft.data.PackOutput
-import net.neoforged.neoforge.common.conditions.NeoForgeConditions
+import net.neoforged.neoforge.common.conditions.ModLoadedCondition
+import net.neoforged.neoforge.common.conditions.NotCondition
+import net.neoforged.neoforge.common.conditions.TagEmptyCondition
 import net.minecraft.world.item.Items
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.core.HolderLookup
@@ -534,14 +536,14 @@ class GrinderRecipesProvider extends TechRebornRecipesProvider {
 			time 220
 			ingredients TRConventionalTags.SULFUR_ORES
 			outputs stack("techreborn:sulfur_dust", 2)
-			condition NeoForgeConditions.not(NeoForgeConditions.tagEmpty(TRConventionalTags.SULFUR_ORES))
+			condition new NotCondition(new TagEmptyCondition(TRConventionalTags.SULFUR_ORES))
 		}
 		offerGrinderRecipe {
 			power 2
 			time 200
 			ingredients TRConventionalTags.SULFURS
 			outputs stack("techreborn:sulfur_dust")
-			condition NeoForgeConditions.not(NeoForgeConditions.tagEmpty(TRConventionalTags.SULFURS))
+			condition new NotCondition(new TagEmptyCondition(TRConventionalTags.SULFURS))
 		}
 		offerGrinderRecipe {
 			power 2
@@ -554,7 +556,7 @@ class GrinderRecipesProvider extends TechRebornRecipesProvider {
 			time 180
 			ingredients TRConventionalTags.LIMESTORE
 			outputs stack("techreborn:marble_dust")
-			condition NeoForgeConditions.not(NeoForgeConditions.tagEmpty(TRConventionalTags.LIMESTORE))
+			condition new NotCondition(new TagEmptyCondition(TRConventionalTags.LIMESTORE))
 		}
 		offerGrinderRecipe {
 			power 4
@@ -567,7 +569,7 @@ class GrinderRecipesProvider extends TechRebornRecipesProvider {
 			time 180
 			ingredients TRConventionalTags.MARBLE
 			outputs stack("techreborn:marble_dust")
-			condition NeoForgeConditions.not(NeoForgeConditions.tagEmpty(TRConventionalTags.MARBLE))
+			condition new NotCondition(new TagEmptyCondition(TRConventionalTags.MARBLE))
 		}
 		offerGrinderRecipe {
 			power 6
@@ -612,21 +614,21 @@ class GrinderRecipesProvider extends TechRebornRecipesProvider {
 				tag(TRConventionalTags.CERTUS_QUARTZ, 2)
 			}
 			outputs Ae2.certusQuartzDust
-			condition NeoForgeConditions.modLoaded("ae2")
+			condition new ModLoadedCondition("ae2")
 		}
 		offerGrinderRecipe {
 			power 2
 			time 300
 			ingredients TRConventionalTags.CERTUS_QUARTZ_ORES
 			outputs stack(Ae2.certusQuartzDust, 5)
-			condition NeoForgeConditions.modLoaded("ae2")
+			condition new ModLoadedCondition("ae2")
 		}
 		offerGrinderRecipe {
 			power 2
 			time 300
 			ingredients stack(Ae2.fluixCrystal, 2)
 			outputs Ae2.fluixDust
-			condition NeoForgeConditions.modLoaded("ae2")
+			condition new ModLoadedCondition("ae2")
 		}
 	}
 }

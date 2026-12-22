@@ -6,10 +6,10 @@
         "ICI"
     ],
     "key": {
-        "S": "techreborn:scrap_box",
-        "C": "techreborn:electronic_circuit",
-        "D": "minecraft:dirt",
-        "I": "#c:plates/iron"
+        "S": { "item": "techreborn:scrap_box" },
+        "C": { "item": "techreborn:electronic_circuit" },
+        "D": { "item": "minecraft:dirt" },
+        "I": { "tag": "c:plates/iron" }
     },
     "result": {
         "id": "techreborn:scrapboxinator"

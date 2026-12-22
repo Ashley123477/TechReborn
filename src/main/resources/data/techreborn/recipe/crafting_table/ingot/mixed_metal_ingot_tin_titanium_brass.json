@@ -7,9 +7,9 @@
         "BBB"
     ],
     "key": {
-        "B": "#c:ingots/tin",
-        "T": "#c:ingots/titanium",
-        "M": "#c:ingots/brass"
+        "B": { "tag": "c:ingots/tin" },
+        "T": { "tag": "c:ingots/titanium" },
+        "M": { "tag": "c:ingots/brass" }
     },
     "result": {
         "id": "techreborn:mixed_metal_ingot",

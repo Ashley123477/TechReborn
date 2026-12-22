@@ -5,8 +5,8 @@
         "U"
     ],
     "key": {
-        "S": "#c:dusts/saw",
-        "U": "techreborn:uu_matter"
+        "S": { "tag": "c:dusts/saw" },
+        "U": { "item": "techreborn:uu_matter" }
     },
     "result": {
         "id": "minecraft:spruce_wood"

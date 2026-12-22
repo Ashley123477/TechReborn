@@ -24,23 +24,17 @@
 
 package techreborn.init;
 
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
-import techreborn.TechReborn;
 
 public class TRBlockSettings {
 	private static BlockBehaviour.Properties metal(String name) {
 		return BlockBehaviour.Properties.of()
 			.sound(SoundType.METAL)
 			.mapColor(MapColor.METAL)
-			.strength(2f, 2f)
-			.setId(key(name));
+			.strength(2f, 2f);
 	}
 
 	public static BlockBehaviour.Properties machine(String name) {
@@ -50,26 +44,23 @@ public class TRBlockSettings {
 	public static BlockBehaviour.Properties nuke(String name) {
 		return BlockBehaviour.Properties.of()
 			.strength(2F, 2F)
-			.mapColor(MapColor.FIRE)
-			.setId(key(name));
+			.mapColor(MapColor.FIRE);
 	}
 
 	public static BlockBehaviour.Properties reinforcedGlass(String name) {
 		return BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS)
 			.strength(4f, 60f)
-			.sound(SoundType.STONE)
-			.setId(key(name));
+			.sound(SoundType.STONE);
 	}
 
 	private static BlockBehaviour.Properties rubber(boolean noCollision, float hardness, float resistance, String name) {
 		var settings = BlockBehaviour.Properties.of()
 			.mapColor(MapColor.PODZOL)
 			.strength(hardness, resistance)
-			.sound(SoundType.WOOD)
-			.setId(key(name));
+			.sound(SoundType.WOOD);
 
 		if (noCollision) {
-			settings.noCollision();
+			settings.noCollission();
 		}
 
 		return settings;
@@ -91,21 +82,18 @@ public class TRBlockSettings {
 
 	public static BlockBehaviour.Properties rubberLeaves(String name) {
 		return BlockBehaviour.Properties.ofFullCopy(Blocks.SPRUCE_LEAVES)
-			.mapColor(MapColor.PODZOL)
-			.setId(key(name));
+			.mapColor(MapColor.PODZOL);
 	}
 
 	public static BlockBehaviour.Properties rubberSapling(String name) {
 		return BlockBehaviour.Properties.ofFullCopy(Blocks.SPRUCE_SAPLING)
-			.mapColor(MapColor.PODZOL)
-			.setId(key(name));
+			.mapColor(MapColor.PODZOL);
 	}
 
 	public static BlockBehaviour.Properties rubberLog(String name) {
 		return BlockBehaviour.Properties.ofFullCopy(Blocks.SPRUCE_LOG)
 			.randomTicks()
-			.mapColor(MapColor.PODZOL)
-			.setId(key(name));
+			.mapColor(MapColor.PODZOL);
 	}
 
 	public static BlockBehaviour.Properties rubberLogStripped(String name) {
@@ -125,14 +113,12 @@ public class TRBlockSettings {
 	}
 
 	public static BlockBehaviour.Properties pottedRubberSapling(String name) {
-		return BlockBehaviour.Properties.ofFullCopy(Blocks.POTTED_SPRUCE_SAPLING)
-			.setId(key(name));
+		return BlockBehaviour.Properties.ofFullCopy(Blocks.POTTED_SPRUCE_SAPLING);
 	}
 
 	public static BlockBehaviour.Properties copperWall(String name) {
 		return BlockBehaviour.Properties.ofFullCopy(Blocks.COPPER_BLOCK)
-			.strength(2f, 2f)
-			.setId(key(name));
+			.strength(2f, 2f);
 	}
 
 	public static BlockBehaviour.Properties rubberTrapdoor(String name) {
@@ -160,8 +146,7 @@ public class TRBlockSettings {
 		BlockBehaviour.Properties settings = BlockBehaviour.Properties.of()
 			.strength(hardness, resistance)
 			.mapColor(MapColor.METAL) // TODO 1.20 maybe set the color based off the block?
-			.sound(SoundType.METAL)
-			.setId(key(name));
+			.sound(SoundType.METAL);
 
 		if (isHot) {
 			settings = settings.lightLevel(state -> 15)
@@ -176,8 +161,7 @@ public class TRBlockSettings {
 			.requiresCorrectToolForDrops()
 			.sound(deepslate ? SoundType.DEEPSLATE : SoundType.STONE)
 			.destroyTime(deepslate ? 4.5f : 3f)
-			.explosionResistance(3f)
-			.setId(key(name));
+			.explosionResistance(3f);
 	}
 
 	public static BlockBehaviour.Properties machineFrame(String name) {
@@ -207,8 +191,7 @@ public class TRBlockSettings {
 		return BlockBehaviour.Properties.of()
 			.sound(SoundType.WOOD)
 			.mapColor(MapColor.WOOD)
-			.strength(2f, 2f)
-			.setId(key(name));
+			.strength(2f, 2f);
 	}
 
 	public static BlockBehaviour.Properties fusionCoil(String name) {
@@ -224,8 +207,7 @@ public class TRBlockSettings {
 	}
 
 	public static BlockBehaviour.Properties fluid(String name) {
-		return BlockBehaviour.Properties.ofFullCopy(Blocks.WATER)
-			.setId(key(name));
+		return BlockBehaviour.Properties.ofFullCopy(Blocks.WATER);
 	}
 
 	public static BlockBehaviour.Properties computerCube(String name) {
@@ -260,8 +242,7 @@ public class TRBlockSettings {
 		return BlockBehaviour.Properties.of()
 			.mapColor(MapColor.WOOD)
 			.sound(SoundType.WOOD)
-			.strength(2F, 2F)
-			.setId(key(name));
+			.strength(2F, 2F);
 	}
 
 	public static BlockBehaviour.Properties lightBlock(String name) {
@@ -276,9 +257,5 @@ public class TRBlockSettings {
 
 	public static BlockBehaviour.Properties reactorChamber(String name) {
 		return metal(name);
-	}
-
-	public static ResourceKey<Block> key(String name) {
-		return ResourceKey.create(BuiltInRegistries.BLOCK.key(), Identifier.fromNamespaceAndPath(TechReborn.MOD_ID, name));
 	}
 }

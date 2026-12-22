@@ -6,9 +6,9 @@
         "WPW"
     ],
     "key": {
-        "B": "#c:barrels/wooden",
-        "P": "minecraft:paper",
-        "W": "#minecraft:planks"
+        "B": { "tag": "c:barrels/wooden" },
+        "P": { "item": "minecraft:paper" },
+        "W": { "tag": "minecraft:planks" }
     },
     "result": {
         "id": "techreborn:crude_storage_unit"

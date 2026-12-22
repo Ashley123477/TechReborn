@@ -7,9 +7,9 @@
         "BBB"
     ],
     "key": {
-        "B": "#c:ingots/aluminum",
-        "T": "#c:ingots/invar",
-        "M": "#c:ingots/bronze"
+        "B": { "tag": "c:ingots/aluminum" },
+        "T": { "tag": "c:ingots/invar" },
+        "M": { "tag": "c:ingots/bronze" }
     },
     "result": {
         "id": "techreborn:mixed_metal_ingot",

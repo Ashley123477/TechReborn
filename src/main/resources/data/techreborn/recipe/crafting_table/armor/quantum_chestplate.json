@@ -6,11 +6,11 @@
         "DID"
     ],
     "key": {
-        "P": "techreborn:tungstensteel_plate",
-        "S": "techreborn:superconductor",
-        "L": "techreborn:lapotron_crystal",
-        "D": "techreborn:data_storage_chip",
-        "I": "techreborn:iridium_neutron_reflector"
+        "P": { "item": "techreborn:tungstensteel_plate" },
+        "S": { "item": "techreborn:superconductor" },
+        "L": { "item": "techreborn:lapotron_crystal" },
+        "D": { "item": "techreborn:data_storage_chip" },
+        "I": { "item": "techreborn:iridium_neutron_reflector" }
     },
     "result": {
         "id": "techreborn:quantum_chestplate"

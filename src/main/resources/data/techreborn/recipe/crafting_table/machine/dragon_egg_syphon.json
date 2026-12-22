@@ -6,11 +6,11 @@
         "CBC"
     ],
     "key": {
-        "P": "techreborn:iridium_alloy_plate",
-        "B": "techreborn:lapotronic_orb",
-        "C": "techreborn:energy_flow_chip",
-        "S": "techreborn:superconductor",
-        "T": "techreborn:medium_voltage_su"
+        "P": { "item": "techreborn:iridium_alloy_plate" },
+        "B": { "item": "techreborn:lapotronic_orb" },
+        "C": { "item": "techreborn:energy_flow_chip" },
+        "S": { "item": "techreborn:superconductor" },
+        "T": { "item": "techreborn:medium_voltage_su" }
     },
     "result": {
         "id": "techreborn:dragon_egg_syphon"

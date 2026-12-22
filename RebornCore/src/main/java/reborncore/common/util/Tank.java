@@ -26,10 +26,8 @@ package reborncore.common.util;
 
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 import org.jspecify.annotations.NonNull;
 import reborncore.api.transfer.FluidVariant;
 import reborncore.common.fluid.FluidValue;
@@ -38,13 +36,12 @@ import reborncore.common.screen.Syncable;
 
 import java.util.function.UnaryOperator;
 
-public class Tank extends SnapshotJournal<FluidInstance> implements Syncable {
+public class Tank implements Syncable {
 	private final String name;
 	private FluidInstance fluidInstance = new FluidInstance();
 	private final FluidValue capacity;
 
 	public Tank(String name, FluidValue capacity) {
-		super();
 		this.name = name;
 		this.capacity = capacity;
 	}
@@ -79,8 +76,8 @@ public class Tank extends SnapshotJournal<FluidInstance> implements Syncable {
 		return !getFluidInstance().isEmpty() && getFluidInstance().getAmount().equalOrMoreThan(getFluidValueCapacity());
 	}
 
-	public final void write(ValueOutput view) {
-		view.store(name, FluidInstance.CODEC, fluidInstance);
+	public final void write(CompoundTag view, HolderLookup.Provider registries) {
+		NbtHelper.store(view, name, FluidInstance.CODEC, fluidInstance, registries);
 	}
 
 	public void setFluidAmount(FluidValue amount) {
@@ -89,8 +86,8 @@ public class Tank extends SnapshotJournal<FluidInstance> implements Syncable {
 		}
 	}
 
-	public final void read(ValueInput view) {
-		view.read(name, FluidInstance.CODEC).ifPresent(fluid -> {
+	public final void read(CompoundTag view, HolderLookup.Provider registries) {
+		NbtHelper.read(view, name, FluidInstance.CODEC, registries).ifPresent(fluid -> {
 			// allow reading empty tanks
 			setFluid(Fluids.EMPTY);
 			fluidInstance = fluid;
@@ -124,16 +121,14 @@ public class Tank extends SnapshotJournal<FluidInstance> implements Syncable {
 		}
 	}
 
-	public long insert(FluidVariant insertedVariant, long maxAmount, TransactionContext transaction) {
+	public long insert(FluidVariant insertedVariant, long maxAmount, boolean simulate) {
 		checkNotBlankNotNegative(insertedVariant, maxAmount);
 		FluidVariant currentVariant = getResource();
 
 		if (currentVariant.equals(insertedVariant) || currentVariant.isBlank()) {
 			long insertedAmount = Math.min(maxAmount, getCapacity() - getAmount());
 
-			if (insertedAmount > 0) {
-				updateSnapshots(transaction);
-
+			if (insertedAmount > 0 && !simulate) {
 				// Just in case.
 				if (currentVariant.isBlank()) {
 					modifyFluid(fluidInstance -> fluidInstance.withAmount(FluidValue.EMPTY));
@@ -148,16 +143,14 @@ public class Tank extends SnapshotJournal<FluidInstance> implements Syncable {
 		return 0;
 	}
 
-	public long extract(FluidVariant extractedVariant, long maxAmount, TransactionContext transaction) {
+	public long extract(FluidVariant extractedVariant, long maxAmount, boolean simulate) {
 		checkNotBlankNotNegative(extractedVariant, maxAmount);
 		FluidVariant currentVariant = getResource();
 
 		if (extractedVariant.equals(currentVariant)) {
 			long extractedAmount = Math.min(maxAmount, getAmount());
 
-			if (extractedAmount > 0) {
-				updateSnapshots(transaction);
-
+			if (extractedAmount > 0 && !simulate) {
 				modifyFluid(fluidInstance -> fluidInstance.subtractAmount(FluidValue.fromRaw(extractedAmount)));
 			}
 
@@ -165,6 +158,17 @@ public class Tank extends SnapshotJournal<FluidInstance> implements Syncable {
 		}
 
 		return 0;
+	}
+
+	public boolean restore(FluidVariant variant, long amount) {
+		checkNotBlankNotNegative(variant, amount);
+		FluidVariant currentVariant = getResource();
+		if (!currentVariant.isBlank() && !currentVariant.equals(variant)) {
+			return false;
+		}
+		FluidValue current = currentVariant.isBlank() ? FluidValue.EMPTY : getFluidAmount();
+		setFluidInstance(new FluidInstance(variant, current.add(FluidValue.fromRaw(amount))));
+		return true;
 	}
 
 	public boolean isResourceBlank() {
@@ -183,15 +187,5 @@ public class Tank extends SnapshotJournal<FluidInstance> implements Syncable {
 	@SuppressWarnings({"deprecation"})
 	public long getCapacity() {
 		return getFluidValueCapacity().getRawValue();
-	}
-
-	@Override
-	protected FluidInstance createSnapshot() {
-		return fluidInstance;
-	}
-
-	@Override
-	protected void revertToSnapshot(FluidInstance snapshot) {
-		setFluidInstance(snapshot);
 	}
 }

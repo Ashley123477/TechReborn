@@ -24,39 +24,38 @@
 
 package techreborn.datagen.models
 
-import net.minecraft.client.data.models.MultiVariant
-import net.minecraft.client.data.models.blockstates.ConditionBuilder
-import net.minecraft.client.data.models.blockstates.MultiPartGenerator
-import net.minecraft.client.data.models.blockstates.MultiVariantGenerator
-import net.minecraft.client.data.models.blockstates.PropertyDispatch
-import net.minecraft.client.renderer.block.dispatch.VariantMutator
+import net.minecraft.data.models.blockstates.Condition
+import net.minecraft.data.models.blockstates.MultiPartGenerator
+import net.minecraft.data.models.blockstates.MultiVariantGenerator
+import net.minecraft.data.models.blockstates.PropertyDispatch
+import net.minecraft.data.models.blockstates.Variant
 import net.minecraft.world.level.block.Block
 import org.jspecify.annotations.Nullable
 
 class StateModel {
-	List<MultiVariant> variants = new ArrayList<>()
-	List<PropertyDispatch<?>> variantMaps = new ArrayList<>()
+	List<Variant> variants = new ArrayList<>()
+	List<PropertyDispatch> variantMaps = new ArrayList<>()
 	@Nullable
-	List<ConditionBuilder> conditions
+	List<Condition> conditions
 
 	StateModel multipart() {
 		conditions = new ArrayList<>()
 		return this
 	}
 
-	StateModel add(MultiVariant variant) {
+	StateModel add(Variant variant) {
 		variants.add(variant)
 		if (conditions != null) conditions.add(null)
 		return this
 	}
 
-	StateModel add(ConditionBuilder condition, MultiVariant variant) {
+	StateModel add(Condition condition, Variant variant) {
 		variants.add(variant)
 		conditions.add(condition)
 		return this
 	}
 
-	StateModel add(PropertyDispatch<?> map) {
+	StateModel add(PropertyDispatch map) {
 		variantMaps.add(map)
 		return this
 	}
@@ -69,27 +68,18 @@ class StateModel {
 
 	void upload(Block block) {
 		if (conditions == null) {
-			MultiVariantGenerator supplier
-			if (variants.isEmpty()) {
-				MultiVariantGenerator.Empty empty = MultiVariantGenerator.dispatch(block)
-				if (variantMaps.isEmpty()) {
-					throw new IllegalStateException("No target specified")
-				}
-				supplier = empty.with(variantMaps.get(0) as PropertyDispatch<MultiVariant>)
-				for (int i = 1, len = variantMaps.size(); i < len; i++) {
-					supplier = supplier.with(variantMaps.get(i) as PropertyDispatch<VariantMutator>)
-				}
-			} else {
-				supplier = MultiVariantGenerator.dispatch(block, variants.get(0))
-				for (PropertyDispatch<?> map : variantMaps) {
-					supplier = supplier.with(map as PropertyDispatch<VariantMutator>)
-				}
+			if (variants.isEmpty() && variantMaps.isEmpty()) {
+				throw new IllegalStateException("No target specified")
+			}
+			MultiVariantGenerator supplier = variants.isEmpty() ? MultiVariantGenerator.multiVariant(block) : MultiVariantGenerator.multiVariant(block, variants.get(0))
+			for (PropertyDispatch map : variantMaps) {
+				supplier.with(map)
 			}
 			ModelProvider.stateGenerator.blockStateOutput.accept(supplier)
 		} else {
 			MultiPartGenerator supplier = MultiPartGenerator.multiPart(block)
 			for (int i = 0, len = conditions.size(); i < len; i++) {
-				ConditionBuilder condition = conditions.get(i)
+				Condition condition = conditions.get(i)
 				if (condition == null) {
 					supplier.with(variants.get(i))
 				} else {

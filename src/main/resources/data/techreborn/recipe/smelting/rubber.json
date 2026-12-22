@@ -1,6 +1,6 @@
 {
   "type": "minecraft:smelting",
-  "ingredient": "techreborn:sap",
+  "ingredient": { "item": "techreborn:sap" },
   "result": {
 	  "id": "techreborn:rubber"
   },

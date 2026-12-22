@@ -6,8 +6,8 @@
         "CCC"
     ],
     "key": {
-        "C": "#c:plates/copper",
-        "R": "techreborn:reactor_plating"
+        "C": { "tag": "c:plates/copper" },
+        "R": { "item": "techreborn:reactor_plating" }
     },
     "result": {
         "id": "techreborn:heat_capacity_reactor_plating"

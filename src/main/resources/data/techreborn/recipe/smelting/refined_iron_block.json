@@ -1,6 +1,6 @@
 {
   "type": "minecraft:smelting",
-  "ingredient": "minecraft:iron_block",
+  "ingredient": { "item": "minecraft:iron_block" },
   "result": {
 	  "id": "techreborn:refined_iron_storage_block"
   },

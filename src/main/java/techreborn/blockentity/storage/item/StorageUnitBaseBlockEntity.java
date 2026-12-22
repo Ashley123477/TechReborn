@@ -24,34 +24,25 @@
 
 package techreborn.blockentity.storage.item;
 
+import reborncore.common.util.NbtHelper;
+import net.neoforged.neoforge.items.wrapper.CombinedInvWrapper;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.items.IItemHandler;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PlayerHeadItem;
-import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.TagValueOutput;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.transfer.CombinedResourceHandler;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.item.ItemStackResourceHandler;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.minecraft.core.HolderLookup;
 import org.jspecify.annotations.Nullable;
 import reborncore.api.IListInfoProvider;
 import reborncore.api.IToolDrop;
@@ -70,7 +61,6 @@ import techreborn.init.TRContent;
 
 import java.util.List;
 
-import static techreborn.TechReborn.LOGGER;
 
 public class StorageUnitBaseBlockEntity extends MachineBaseBlockEntity implements ExposedItemsProvider, InventoryProvider, IToolDrop, IListInfoProvider, BuiltScreenHandlerProvider {
 
@@ -86,8 +76,6 @@ public class StorageUnitBaseBlockEntity extends MachineBaseBlockEntity implement
 	private int serverCapacity = -1;
 
 	private ItemStack storeItemStack;
-	// Fabric transfer API support for the internal stack (one per direction);
-	private final ItemStackResourceHandler[] internalStoreStorage = new ItemStackResourceHandler[6];
 
 	private TRContent.StorageUnit type;
 
@@ -305,37 +293,37 @@ public class StorageUnitBaseBlockEntity extends MachineBaseBlockEntity implement
 	}
 
 	@Override
-	public void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
 
-		view.getString("unitType").ifPresentOrElse(name -> {
-			this.type = TRContent.StorageUnit.valueOf(name);
+		if (view.contains("unitType")) {
+			this.type = TRContent.StorageUnit.valueOf(view.getString("unitType"));
 			configureEntity(type);
-		}, () -> {
+		} else {
 			this.type = TRContent.StorageUnit.QUANTUM;
-		});
+		}
 
 		storeItemStack = ItemStack.EMPTY;
 
-		view.read("storedStack", ItemStack.CODEC).ifPresent(stack -> {
+		NbtHelper.read(view, "storedStack", ItemStack.CODEC, registries).ifPresent(stack -> {
 			storeItemStack = stack;
 		});
 
 		if (!storeItemStack.isEmpty()) {
-			storeItemStack.setCount(Math.min(view.getIntOr("storedQuantity", 0), this.maxCapacity));
+			storeItemStack.setCount(Math.min(view.getInt("storedQuantity"), this.maxCapacity));
 		}
 
 		// Renderer only
-		storedAmount = view.getIntOr("totalStoredAmount", 0);
+		storedAmount = view.getInt("totalStoredAmount");
 
-		view.read("lockedItem", ItemStack.CODEC).ifPresent(stack -> {
+		NbtHelper.read(view, "lockedItem", ItemStack.CODEC, registries).ifPresent(stack -> {
 			lockedItemStack = stack;
 		});
 	}
 
 	@Override
-	public void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
 
 		view.putString("unitType", this.type.name());
 
@@ -344,7 +332,7 @@ public class StorageUnitBaseBlockEntity extends MachineBaseBlockEntity implement
 			if (storeItemStack.getCount() > storeItemStack.getMaxStackSize()) {
 				temp.setCount(storeItemStack.getMaxStackSize());
 			}
-			view.store("storedStack", ItemStack.CODEC, temp);
+			NbtHelper.store(view, "storedStack", ItemStack.CODEC, temp, registries);
 			view.putInt("storedQuantity", Math.min(storeItemStack.getCount(), maxCapacity));
 		} else {
 			view.putInt("storedQuantity", 0);
@@ -354,7 +342,7 @@ public class StorageUnitBaseBlockEntity extends MachineBaseBlockEntity implement
 		view.putInt("totalStoredAmount", getCurrentCapacity());
 
 		if (isLocked()) {
-			view.store("lockedItem", ItemStack.CODEC, lockedItemStack);
+			NbtHelper.store(view, "lockedItem", ItemStack.CODEC, lockedItemStack, registries);
 		}
 	}
 
@@ -441,11 +429,7 @@ public class StorageUnitBaseBlockEntity extends MachineBaseBlockEntity implement
 	public ItemStack getToolDrop(Player entityPlayer) {
 		ItemStack dropStack = new ItemStack(getBlockType(), 1);
 		if (level != null){
-			try (ProblemReporter.ScopedCollector logging = new ProblemReporter.ScopedCollector(problemPath(), LOGGER)) {
-				TagValueOutput view = TagValueOutput.createWithContext(logging, level.registryAccess());
-				saveAdditional(view);
-				dropStack.set(DataComponents.BLOCK_ENTITY_DATA, TypedEntityData.of(getType(), view.buildResult()));
-			}
+			saveToItem(dropStack, level.registryAccess());
 		}
 
 		return dropStack;
@@ -528,7 +512,6 @@ public class StorageUnitBaseBlockEntity extends MachineBaseBlockEntity implement
 
 	public CompoundTag getStoredStackNBT() {
 		CompoundTag tag = new CompoundTag();
-		RegistryOps<Tag> ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
 		ItemStack stack = getStoredStack();
 
 		tag.putInt("count", stack.getCount());
@@ -537,7 +520,7 @@ public class StorageUnitBaseBlockEntity extends MachineBaseBlockEntity implement
 			// We are not allowed to serialize empty or large stacks
 			ItemStack singleStack = stack.copy();
 			singleStack.setCount(1);
-			tag.store("item", ItemStack.CODEC, ops, singleStack);
+			NbtHelper.store(tag, "item", ItemStack.CODEC, singleStack, level.registryAccess());
 		}
 
 		return tag;
@@ -547,69 +530,88 @@ public class StorageUnitBaseBlockEntity extends MachineBaseBlockEntity implement
 		if (!tag.contains("item")) {
 			storeItemStack = ItemStack.EMPTY;
 		} else {
-			RegistryOps<Tag> ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-			storeItemStack = tag.read("item", ItemStack.CODEC, ops).orElse(ItemStack.EMPTY);
+			storeItemStack = NbtHelper.read(tag, "item", ItemStack.CODEC, level.registryAccess()).orElse(ItemStack.EMPTY);
 		}
 
-		storeItemStack.setCount(tag.getInt("count").orElse(0));
-	}
-
-	private ItemStackResourceHandler getInternalStoreStorage(@Nullable Direction direction) {
-		// Quick fix to handle null sides. https://github.com/TechReborn/TechReborn/issues/3175
-		final Direction side = direction != null ? direction : Direction.DOWN;
-
-		if (internalStoreStorage[side.get3DDataValue()] == null) {
-			internalStoreStorage[side.get3DDataValue()] = new ItemStackResourceHandler() {
-				@Override
-				protected ItemStack getStack() {
-					return storeItemStack;
-				}
-
-				@Override
-				protected void setStack(ItemStack stack) {
-					if (stack.isEmpty()) {
-						// Ensure we maintain reference equality to EMPTY
-						storeItemStack = ItemStack.EMPTY;
-					} else {
-						storeItemStack = stack;
-					}
-				}
-
-				@Override
-				protected int getCapacity(ItemResource resource) {
-					// subtract capacity of output slot (super capacity is the default capacity)
-					return maxCapacity - super.getCapacity(resource);
-				}
-
-				@Override
-				protected boolean isValid(ItemResource resource) {
-					// Check insertion with the same rules as the input slot
-					return StorageUnitBaseBlockEntity.this.canPlaceItemThroughFace(INPUT_SLOT, resource.toStack(), side);
-				}
-
-				@Override
-				public int extract(int index, ItemResource resource, int amount, TransactionContext transaction) {
-					// Check extraction with the same rules as the output slot
-					if (!StorageUnitBaseBlockEntity.this.canTakeItemThroughFace(OUTPUT_SLOT, resource.toStack(), side)) {
-						return 0;
-					}
-					return super.extract(index, resource, amount, transaction);
-				}
-
-				@Override
-				protected void onRootCommit(ItemStack originalState) {
-					inventory.setHasChanged();
-				}
-			};
-		}
-		return internalStoreStorage[side.get3DDataValue()];
+		storeItemStack.setCount(tag.getInt("count"));
 	}
 
 	@Override
-	public ResourceHandler<ItemResource> getExposedItems(@Nullable Direction side) {
-		return new CombinedResourceHandler<>(
-			getInternalStoreStorage(side),
+	public IItemHandler getExposedItems(@Nullable Direction side) {
+		return new CombinedInvWrapper(
+			new StoredItemHandler(side),
 			TransferCapabilities.getContainerItems(this, side)
 		);
+	}
+
+	private class StoredItemHandler implements IItemHandlerModifiable {
+		private final Direction side;
+
+		private StoredItemHandler(@Nullable Direction side) {
+			// Quick fix to handle null sides. https://github.com/TechReborn/TechReborn/issues/3175
+			this.side = side != null ? side : Direction.DOWN;
+		}
+
+		@Override
+		public int getSlots() {
+			return 1;
+		}
+
+		@Override
+		public ItemStack getStackInSlot(int slot) {
+			return storeItemStack;
+		}
+
+		@Override
+		public void setStackInSlot(int slot, ItemStack stack) {
+			// Ensure we maintain reference equality to EMPTY
+			storeItemStack = stack.isEmpty() ? ItemStack.EMPTY : stack;
+			inventory.setHasChanged();
+		}
+
+		@Override
+		public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+			if (stack.isEmpty() || !isItemValid(slot, stack)) {
+				return stack;
+			}
+			if (!storeItemStack.isEmpty() && !ItemStack.isSameItemSameComponents(storeItemStack, stack)) {
+				return stack;
+			}
+			// Subtract capacity of output slot
+			int space = maxCapacity - stack.getMaxStackSize() - storeItemStack.getCount();
+			int inserted = Math.min(space, stack.getCount());
+			if (inserted <= 0) {
+				return stack;
+			}
+			if (!simulate) {
+				setStackInSlot(slot, stack.copyWithCount(storeItemStack.getCount() + inserted));
+			}
+			return stack.copyWithCount(stack.getCount() - inserted);
+		}
+
+		@Override
+		public ItemStack extractItem(int slot, int amount, boolean simulate) {
+			// Check extraction with the same rules as the output slot
+			if (amount <= 0 || storeItemStack.isEmpty() || !canTakeItemThroughFace(OUTPUT_SLOT, storeItemStack, side)) {
+				return ItemStack.EMPTY;
+			}
+			int extracted = Math.min(amount, Math.min(storeItemStack.getCount(), storeItemStack.getMaxStackSize()));
+			ItemStack stack = storeItemStack.copyWithCount(extracted);
+			if (!simulate) {
+				setStackInSlot(slot, storeItemStack.copyWithCount(storeItemStack.getCount() - extracted));
+			}
+			return stack;
+		}
+
+		@Override
+		public int getSlotLimit(int slot) {
+			return maxCapacity - storeItemStack.getMaxStackSize();
+		}
+
+		@Override
+		public boolean isItemValid(int slot, ItemStack stack) {
+			// Check insertion with the same rules as the input slot
+			return canPlaceItemThroughFace(INPUT_SLOT, stack, side);
+		}
 	}
 }

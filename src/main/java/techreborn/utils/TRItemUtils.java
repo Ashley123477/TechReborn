@@ -28,7 +28,6 @@ import reborncore.common.powerSystem.RcEnergyItem;
 import techreborn.component.TRDataComponentTypes;
 
 import java.util.List;
-import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -62,13 +61,13 @@ public class TRItemUtils {
 		}
 
 		if (player instanceof ServerPlayer serverPlayerEntity) {
-			serverPlayerEntity.sendOverlayMessage(Component.translatable("reborncore.message.energyError")
+			serverPlayerEntity.displayClientMessage(Component.translatable("reborncore.message.energyError")
 				.withStyle(ChatFormatting.GRAY)
 				.append(" ")
 				.append(
 					Component.translatable("reborncore.message.deactivating")
 						.withStyle(ChatFormatting.GOLD)
-				));
+				), true);
 		}
 
 		stack.set(TRDataComponentTypes.IS_ACTIVE, false);
@@ -87,24 +86,24 @@ public class TRItemUtils {
 			stack.set(TRDataComponentTypes.IS_ACTIVE, true);
 
 			if (entity instanceof ServerPlayer serverPlayerEntity) {
-				serverPlayerEntity.sendOverlayMessage(Component.translatable("reborncore.message.setTo")
+				serverPlayerEntity.displayClientMessage(Component.translatable("reborncore.message.setTo")
 					.withStyle(ChatFormatting.GRAY)
 					.append(" ")
 					.append(
 						Component.translatable("reborncore.message.active")
 							.withStyle(ChatFormatting.GOLD)
-					));
+					), true);
 			}
 		} else {
 			stack.set(TRDataComponentTypes.IS_ACTIVE, false);
 			if (entity instanceof ServerPlayer serverPlayerEntity) {
-				serverPlayerEntity.sendOverlayMessage(Component.translatable("reborncore.message.setTo")
+				serverPlayerEntity.displayClientMessage(Component.translatable("reborncore.message.setTo")
 					.withStyle(ChatFormatting.GRAY)
 					.append(" ")
 					.append(
 						Component.translatable("reborncore.message.inactive")
 							.withStyle(ChatFormatting.GOLD)
-					));
+					), true);
 			}
 		}
 	}
@@ -115,11 +114,11 @@ public class TRItemUtils {
 	 * @param stack   {@link ItemStack} Stack to check
 	 * @param tooltip {@link List} List of {@link Component} tooltip strings
 	 */
-	public static void buildActiveTooltip(ItemStack stack, Consumer<Component> tooltip) {
+	public static void buildActiveTooltip(ItemStack stack, List<Component> tooltip) {
 		if (!TRItemUtils.isActive(stack)) {
-			tooltip.accept(Component.translatable("reborncore.message.inactive").withStyle(ChatFormatting.RED));
+			tooltip.add(Component.translatable("reborncore.message.inactive").withStyle(ChatFormatting.RED));
 		} else {
-			tooltip.accept(Component.translatable("reborncore.message.active").withStyle(ChatFormatting.GREEN));
+			tooltip.add(Component.translatable("reborncore.message.active").withStyle(ChatFormatting.GREEN));
 		}
 	}
 }

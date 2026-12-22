@@ -24,17 +24,17 @@
 
 package techreborn.blockentity.machine.iron;
 
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 import reborncore.api.IToolDrop;
 import reborncore.api.blockentity.InventoryProvider;
 import reborncore.common.blockentity.MachineBaseBlockEntity;
@@ -87,7 +87,7 @@ public abstract class AbstractIronMachineBlockEntity extends MachineBaseBlockEnt
 		if (stack.isEmpty() || level == null) {
 			return 0;
 		}
-		return (int) (level.fuelValues().burnDuration(stack) * TechRebornConfig.fuelScale);
+		return (int) (stack.getBurnTime(RecipeType.SMELTING) * TechRebornConfig.fuelScale);
 	}
 
 	/**
@@ -136,16 +136,16 @@ public abstract class AbstractIronMachineBlockEntity extends MachineBaseBlockEnt
 
 	// MachineBaseBlockEntity
 	@Override
-	public void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
-		burnTime = view.getIntOr("BurnTime", 0);
-		totalBurnTime = view.getIntOr("TotalBurnTime", 0);
-		progress = view.getIntOr("Progress", 0);
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
+		burnTime = view.getInt("BurnTime");
+		totalBurnTime = view.getInt("TotalBurnTime");
+		progress = view.getInt("Progress");
 	}
 
 	@Override
-	public void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
 		view.putInt("BurnTime", burnTime);
 		view.putInt("TotalBurnTime", totalBurnTime);
 		view.putInt("Progress", progress);
@@ -168,8 +168,7 @@ public abstract class AbstractIronMachineBlockEntity extends MachineBaseBlockEnt
 		if (burnTime > 0) {
 			// Fuel slot
 			ItemStack fuelStack = inventory.getItem(fuelSlot);
-			ItemStackTemplate remainder = fuelStack.getItem().getCraftingRemainder();
-			ItemStack remainderStack = remainder != null ? remainder.create() : ItemStack.EMPTY;
+			ItemStack remainderStack = fuelStack.getCraftingRemainingItem();
 			if (!remainderStack.isEmpty()) {
 				inventory.setItem(fuelSlot, remainderStack);
 			} else if (fuelStack.getCount() > 1) {

@@ -24,6 +24,7 @@
 
 package techreborn.items.tool.basic;
 
+import net.minecraft.tags.BlockTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -46,7 +47,7 @@ public class RockCutterItem extends Item implements RcEnergyItem {
 	// 10k Energy with 128 E\t charge rate
 	public RockCutterItem(String name) {
 		// combat stats same as for diamond pickaxe. Fix for #2468
-		super(TRItemSettings.unbreakable(name).pickaxe(TRToolMaterials.ROCK_CUTTER,  1f, -2.8f));
+		super(TRItemSettings.unbreakableTool(name, TRToolMaterials.ROCK_CUTTER, BlockTags.MINEABLE_WITH_PICKAXE, 1f, -2.8f));
 	}
 
 	// PickaxeItem
@@ -80,6 +81,11 @@ public class RockCutterItem extends Item implements RcEnergyItem {
 		}
 
 		super.onCraftedPostProcess(stack, world);
+	}
+
+	@Override
+	public int getEnchantmentValue() {
+		return TRToolMaterials.ROCK_CUTTER.getEnchantmentValue();
 	}
 
 	@Override

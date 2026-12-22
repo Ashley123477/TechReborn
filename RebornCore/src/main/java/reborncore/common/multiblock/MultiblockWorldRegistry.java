@@ -319,7 +319,7 @@ public class MultiblockWorldRegistry {
 		if (!WorldUtils.isChunkLoaded(worldObj, pos)) {
 			// Part goes into the waiting-for-chunk-load list
 			Set<IMultiblockPart> partSet;
-			int chunkHash = ChunkPos.containing(pos).hashCode();
+			int chunkHash = new ChunkPos(pos).hashCode();
 
 			synchronized (partsAwaitingChunkLoadMutex) {
 				if (!partsAwaitingChunkLoad.containsKey(chunkHash)) {
@@ -347,7 +347,7 @@ public class MultiblockWorldRegistry {
 	public void onPartRemovedFromWorld(IMultiblockPart part) {
 		BlockPos pos = part.getWorldLocation();
 		if (pos != null) {
-			int chunkHash = ChunkPos.containing(pos).hashCode();
+			int chunkHash = new ChunkPos(pos).hashCode();
 
 			if (partsAwaitingChunkLoad.containsKey(chunkHash)) {
 				synchronized (partsAwaitingChunkLoadMutex) {

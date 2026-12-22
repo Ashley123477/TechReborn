@@ -34,8 +34,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 import org.jspecify.annotations.Nullable;
 import reborncore.api.IToolDrop;
 import reborncore.api.blockentity.InventoryProvider;
@@ -89,7 +89,7 @@ public class ChunkLoaderBlockEntity extends MachineBaseBlockEntity implements IT
 		int loadRadius = radius - 1;
 		for (int i = -loadRadius; i <= loadRadius; i++) {
 			for (int j = -loadRadius; j <= loadRadius; j++) {
-				ChunkPos loadPos = new ChunkPos(rootPos.x() + i, rootPos.z() + j);
+				ChunkPos loadPos = new ChunkPos(rootPos.x + i, rootPos.z + j);
 
 				if (!manager.isChunkLoaded(getLevel(), loadPos, getBlockPos())) {
 					manager.loadChunk(getLevel(), loadPos, getBlockPos(), ownerUdid);
@@ -104,7 +104,7 @@ public class ChunkLoaderBlockEntity extends MachineBaseBlockEntity implements IT
 	}
 
 	public ChunkPos getChunkPos() {
-		return ChunkPos.containing(getBlockPos());
+		return new ChunkPos(getBlockPos());
 	}
 
 	// MachineBaseBlockEntity
@@ -125,21 +125,21 @@ public class ChunkLoaderBlockEntity extends MachineBaseBlockEntity implements IT
 	}
 
 	@Override
-	public void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
 		view.putInt("radius", radius);
 		if (ownerUdid != null && !ownerUdid.isEmpty()){
 			view.putString("ownerUdid", ownerUdid);
 		}
-		inventory.write(view);
+		inventory.write(view, registries);
 	}
 
 	@Override
-	public void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
-		this.radius = view.getIntOr("radius", 0);
-		this.ownerUdid = view.getStringOr("ownerUdid", "");
-		inventory.read(view);
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
+		this.radius = view.getInt("radius");
+		this.ownerUdid = view.getString("ownerUdid");
+		inventory.read(view, registries);
 	}
 
 	// IToolDrop

@@ -7,9 +7,9 @@
         "GGG"
     ],
     "key": {
-        "G": "minecraft:glass",
-        "R": "minecraft:redstone",
-        "D": "#c:dusts/diamond"
+        "G": { "item": "minecraft:glass" },
+        "R": { "item": "minecraft:redstone" },
+        "D": { "tag": "c:dusts/diamond" }
     },
     "result": {
         "id": "techreborn:glassfiber_cable",

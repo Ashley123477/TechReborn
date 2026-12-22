@@ -24,56 +24,53 @@
 
 package techreborn.client;
 
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.Item;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterBlockStateModels;
-import net.neoforged.neoforge.client.event.RegisterItemModelsEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.client.event.RegisterSelectItemModelPropertyEvent;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import org.jspecify.annotations.Nullable;
 import reborncore.client.ClientJumpEvent;
 import reborncore.client.gui.GuiBase;
 import reborncore.client.multiblock.MultiblockRenderer;
+import reborncore.common.fluid.container.ItemFluidInfo;
 import techreborn.TechReborn;
 import techreborn.client.events.ClientJumpHandler;
 import techreborn.client.events.StackToolTipHandler;
 import techreborn.client.keybindings.KeyBindings;
 import techreborn.client.render.ActiveProperty;
-import techreborn.client.render.ItemBucketModel;
-import techreborn.client.render.ItemCellModel;
-import techreborn.client.render.MachineCasingModel;
+import techreborn.client.render.FluidContainerModel;
+import techreborn.client.render.RubberLeavesParticle;
 import techreborn.client.render.entitys.CableCoverRenderer;
 import techreborn.client.render.entitys.NukeRenderer;
 import techreborn.client.render.entitys.StorageUnitRenderer;
 import techreborn.client.render.entitys.TurbineRenderer;
+import techreborn.init.ModFluids;
 import techreborn.init.TRBlockEntities;
 import techreborn.init.TRContent;
 
+import java.util.Arrays;
 
 @Mod(value = TechReborn.MOD_ID, dist = Dist.CLIENT)
 public class TechRebornClient {
 
 	public TechRebornClient(IEventBus modBus) {
-		modBus.addListener(RegisterBlockStateModels.class, event ->
-			event.registerDefinition(MachineCasingModel.Definition.ID, MachineCasingModel.Definition.CODEC));
-		modBus.addListener(RegisterItemModelsEvent.class, event -> {
-			event.register(ItemCellModel.ID, ItemCellModel.Unbaked.CODEC);
-			event.register(ItemBucketModel.ID, ItemBucketModel.Unbaked.CODEC);
-		});
-		modBus.addListener(RegisterSelectItemModelPropertyEvent.class, event ->
-			event.register(ActiveProperty.ID, ActiveProperty.TYPE));
+		modBus.addListener(ModelEvent.RegisterGeometryLoaders.class, event ->
+			event.register(FluidContainerModel.ID, FluidContainerModel.Loader.INSTANCE));
+		modBus.addListener(TechRebornClient::registerItemColors);
+		modBus.addListener(RegisterParticleProvidersEvent.class, event ->
+			event.registerSpriteSet(TRContent.RUBBER_LEAVES_PARTICLE, RubberLeavesParticle.Provider::new));
 		modBus.addListener(KeyBindings::registerKeys);
-		modBus.addListener(ClientboundPacketHandlers::register);
+		ClientboundPacketHandlers.register();
 		modBus.addListener(RegisterMenuScreensEvent.class, ClientGuiType::registerScreens);
 		modBus.addListener(TechRebornClient::registerRenderers);
 		modBus.addListener(FMLClientSetupEvent.class, event -> event.enqueueWork(TechRebornClient::setup));
@@ -93,28 +90,36 @@ public class TechRebornClient {
 	private static void setup() {
 		StackToolTipHandler.setup();
 
-		GuiBase.wrenchStack = new ItemStackTemplate(TRContent.WRENCH);
+		GuiBase.wrenchStack = new ItemStack(TRContent.WRENCH);
 		GuiBase.fluidCellProvider = fluid -> TRContent.Cells.getCellByFluid(fluid).getStack();
 
-		// TODO 26.1: ChunkSectionLayerMap / BlockRenderLayerMap removed — render layers now defined in model JSON files
-		// Arrays.stream(TRContent.Cables.values()).forEach(cable -> ChunkSectionLayerMap.putBlock(cable.block, ChunkSectionLayer.CUTOUT));
-		// ChunkSectionLayerMap.putBlock(TRContent.Machine.LAMP_INCANDESCENT.block, ChunkSectionLayer.CUTOUT);
-		// ChunkSectionLayerMap.putBlock(TRContent.Machine.LAMP_LED.block, ChunkSectionLayer.CUTOUT);
-		// ChunkSectionLayerMap.putBlock(TRContent.Machine.ALARM.block, ChunkSectionLayer.CUTOUT);
-		// ChunkSectionLayerMap.putBlock(TRContent.RUBBER_SAPLING, ChunkSectionLayer.CUTOUT);
-		// ChunkSectionLayerMap.putBlock(TRContent.REINFORCED_GLASS, ChunkSectionLayer.CUTOUT);
-		// ChunkSectionLayerMap.putBlock(TRContent.Machine.RESIN_BASIN.block, ChunkSectionLayer.CUTOUT);
-		// ChunkSectionLayerMap.putBlock(TRContent.POTTED_RUBBER_SAPLING, ChunkSectionLayer.CUTOUT);
-		// ChunkSectionLayerMap.putBlock(TRContent.Machine.FISHING_STATION.block, ChunkSectionLayer.CUTOUT);
-		// ChunkSectionLayerMap.putBlock(TRContent.RUBBER_LEAVES, ChunkSectionLayer.CUTOUT);
-		// for (ModFluids fluid : ModFluids.values()) {
-		// 	ChunkSectionLayerMap.putFluid(fluid.getFluid(), ChunkSectionLayer.TRANSLUCENT);
-		// 	ChunkSectionLayerMap.putFluid(fluid.getFlowingFluid(), ChunkSectionLayer.TRANSLUCENT);
-		// }
+		ActiveProperty.register();
+		registerRenderLayers();
+	}
 
-		// TODO 26.1: MachineFaceElementRenderer.BLACKLIST — check if MachineFaceElementRenderer still exists in RebornCore
-		// MachineFaceElementRenderer.BLACKLIST.add(Identifier.fromNamespaceAndPath("techreborn", "block/machines/tier2_machines/fishing_station_net"));
-		// MachineFaceElementRenderer.BLACKLIST.add(Identifier.fromNamespaceAndPath("techreborn", "block/machines/tier2_machines/fishing_station_net_side"));
+	@SuppressWarnings("deprecation")
+	private static void registerRenderLayers() {
+		Arrays.stream(TRContent.Cables.values()).forEach(cable -> ItemBlockRenderTypes.setRenderLayer(cable.block, RenderType.cutout()));
+		ItemBlockRenderTypes.setRenderLayer(TRContent.Machine.LAMP_INCANDESCENT.block, RenderType.cutout());
+		ItemBlockRenderTypes.setRenderLayer(TRContent.Machine.LAMP_LED.block, RenderType.cutout());
+		ItemBlockRenderTypes.setRenderLayer(TRContent.Machine.ALARM.block, RenderType.cutout());
+		ItemBlockRenderTypes.setRenderLayer(TRContent.Machine.RESIN_BASIN.block, RenderType.cutout());
+		ItemBlockRenderTypes.setRenderLayer(TRContent.Machine.FISHING_STATION.block, RenderType.cutout());
+		ItemBlockRenderTypes.setRenderLayer(TRContent.Machine.FUSION_CONTROL_COMPUTER.block, RenderType.cutout());
+		ItemBlockRenderTypes.setRenderLayer(TRContent.RUBBER_SAPLING, RenderType.cutout());
+		ItemBlockRenderTypes.setRenderLayer(TRContent.POTTED_RUBBER_SAPLING, RenderType.cutout());
+		ItemBlockRenderTypes.setRenderLayer(TRContent.REINFORCED_GLASS, RenderType.cutout());
+		for (ModFluids fluid : ModFluids.values()) {
+			ItemBlockRenderTypes.setRenderLayer(fluid.getFluid(), RenderType.translucent());
+			ItemBlockRenderTypes.setRenderLayer(fluid.getFlowingFluid(), RenderType.translucent());
+		}
+	}
+
+	private static void registerItemColors(RegisterColorHandlersEvent.Item event) {
+		BuiltInRegistries.ITEM.stream()
+			.filter(item -> BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(TechReborn.MOD_ID))
+			.filter(item -> item instanceof ItemFluidInfo)
+			.forEach(item -> event.register(FluidContainerModel::getColor, item));
 	}
 
 	private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -133,17 +138,5 @@ public class TechRebornClient {
 		event.registerBlockEntityRenderer(TRBlockEntities.WIND_MILL, TurbineRenderer::new);
 
 		event.registerEntityRenderer(TRContent.ENTITY_NUKE, NukeRenderer::new);
-	}
-
-	//Need the item instance in a few places, this makes it easier
-	private interface ItemModelPredicateProvider<T extends Item> {
-
-		float call(T item, ItemStack stack, @Nullable ClientLevel world, @Nullable LivingEntity entity, int seed);
-
-		default float unclampedCall(ItemStack stack, @Nullable ClientLevel world, @Nullable LivingEntity entity, int seed) {
-			//noinspection unchecked
-			return call((T) stack.getItem(), stack, world, entity, seed);
-		}
-
 	}
 }

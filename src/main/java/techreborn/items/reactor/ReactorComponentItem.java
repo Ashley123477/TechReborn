@@ -24,14 +24,13 @@
 
 package techreborn.items.reactor;
 
-import java.util.function.Consumer;
+import java.util.List;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 
 import techreborn.blockentity.generator.nuclear.NuclearReactorBlockEntity;
 import techreborn.component.TRDataComponentTypes;
@@ -171,13 +170,13 @@ public abstract class ReactorComponentItem extends Item {
 	// Tooltip
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
-		super.appendHoverText(stack, context, display, tooltip, flag);
+	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+		super.appendHoverText(stack, context, tooltip, flag);
 
 		// Handle items with durability, including infinite
 		if (maxDurability != 0) {
 			int remaining = maxDurability - getDurabilityUsed(stack);
-			tooltip.accept(
+			tooltip.add(
 				Component.translatable("techreborn.tooltip.reactor.durability")
 					.withStyle(ChatFormatting.GRAY)
 					.append(": ")
@@ -187,7 +186,7 @@ public abstract class ReactorComponentItem extends Item {
 		}
 
 		if (canStoreHeat() && getCurrentHeat(stack) > 0) {
-			tooltip.accept(Component.translatable("techreborn.tooltip.reactor.heat_warning").withStyle(ChatFormatting.GOLD));
+			tooltip.add(Component.translatable("techreborn.tooltip.reactor.heat_warning").withStyle(ChatFormatting.GOLD));
 		}
 	}
 }

@@ -27,19 +27,13 @@ package techreborn.client.render.entitys;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
-import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
+import net.minecraft.resources.ResourceLocation;
 import techreborn.blockentity.generator.basic.WindMillBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -51,51 +45,30 @@ import java.util.HashMap;
 import java.util.Set;
 import java.util.function.Function;
 
-public class TurbineRenderer implements BlockEntityRenderer<WindMillBlockEntity, TurbineRenderer.TurbineRenderState> {
+public class TurbineRenderer implements BlockEntityRenderer<WindMillBlockEntity> {
 	private static final Set<Direction> ALL_DIRECTIONS = EnumSet.allOf(Direction.class);
 	private static final TurbineModel MODEL = TurbineModel.create();
-	public static final Identifier TEXTURE = Identifier.parse("techreborn:textures/block/machines/generators/wind_mill_turbine.png");
+	public static final ResourceLocation TEXTURE = ResourceLocation.parse("techreborn:textures/block/machines/generators/wind_mill_turbine.png");
 
 	public TurbineRenderer(BlockEntityRendererProvider.Context ctx) {
 	}
 
 	@Override
-	public TurbineRenderState createRenderState() {
-		return new TurbineRenderState();
-	}
-
-	@Override
-	public void extractRenderState(
-		WindMillBlockEntity blockEntity,
-		TurbineRenderState state,
-		float tickDelta,
-		Vec3 vec3,
-		ModelFeatureRenderer.@Nullable CrumblingOverlay crumblingOverlay
-	) {
-		BlockEntityRenderState.extractBase(blockEntity, state, crumblingOverlay);
-		Direction facing = blockEntity.getFacing();
-		state.layer = RenderTypes.entitySolid(TEXTURE);
-		state.rotate = -facing.getCounterClockWise().toYRot() + 90;
-		state.spin = blockEntity.bladeAngle + tickDelta * blockEntity.spinSpeed;
-		state.light = LevelRenderer.getLightCoords(blockEntity.getLevel(), blockEntity.getBlockPos().relative(facing));
-	}
-
-	@Override
-	public void submit(
-		TurbineRenderState state,
-		PoseStack matrixStack,
-		SubmitNodeCollector submitNodeCollector,
-		CameraRenderState cameraRenderState
-	) {
+	public void render(WindMillBlockEntity blockEntity, float tickDelta, PoseStack matrixStack, MultiBufferSource buffers, int light, int overlay) {
+		final Direction facing = blockEntity.getFacing();
+		final int lightInFront = LevelRenderer.getLightColor(blockEntity.getLevel(), blockEntity.getBlockPos().relative(facing));
 		matrixStack.pushPose();
 		matrixStack.translate(0.5, 0, 0.5);
-		matrixStack.mulPose(Axis.YP.rotationDegrees(state.rotate));
+		matrixStack.mulPose(Axis.YP.rotationDegrees(-facing.getCounterClockWise().toYRot() + 90));
 		matrixStack.translate(0, -1, -0.56);
-		submitNodeCollector.submitModel(MODEL, state.spin, matrixStack, state.layer, state.light, OverlayTexture.NO_OVERLAY, 0, state.breakProgress);
+		MODEL.setSpin(blockEntity.bladeAngle + tickDelta * blockEntity.spinSpeed);
+		MODEL.renderToBuffer(matrixStack, buffers.getBuffer(RenderType.entitySolid(TEXTURE)), lightInFront, OverlayTexture.NO_OVERLAY);
 		matrixStack.popPose();
 	}
 
-	private static class TurbineModel extends Model<Float> {
+	private static class TurbineModel extends Model {
+		private final ModelPart root;
+
 		private static TurbineModel create() {
 			ModelPart.Cube[] baseCuboids = {
 					new ModelPart.Cube(0, 0, -2.0F, -2.0F, -1.0F, 4F, 4F, 2F, 0F, 0F, 0F, false, 64F, 64F, ALL_DIRECTIONS),
@@ -131,7 +104,7 @@ public class TurbineRenderer implements BlockEntityRenderer<WindMillBlockEntity,
 			});
 			base.setPos(0.0F, 24.0F, 0.0F);
 
-			return new TurbineModel(base, RenderTypes::entityCutout);
+			return new TurbineModel(base, RenderType::entityCutout);
 		}
 
 		private static void setRotation(ModelPart model, float x, float y, float z) {
@@ -140,25 +113,18 @@ public class TurbineRenderer implements BlockEntityRenderer<WindMillBlockEntity,
 			model.zRot = z;
 		}
 
-		public TurbineModel(ModelPart root, Function<Identifier, RenderType> layerFactory) {
-			super(root, layerFactory);
+		public TurbineModel(ModelPart root, Function<ResourceLocation, RenderType> layerFactory) {
+			super(layerFactory);
+			this.root = root;
 		}
 
-		@Override
-		public void setupAnim(Float spin) {
+		public void setSpin(float spin) {
 			root.zRot = spin;
 		}
 
 		@Override
 		public void renderToBuffer(PoseStack matrices, VertexConsumer vertices, int light, int overlay, int color) {
-			root.render(matrices, vertices, light, overlay);
+			root.render(matrices, vertices, light, overlay, color);
 		}
-	}
-
-	public static class TurbineRenderState extends BlockEntityRenderState {
-		public RenderType layer;
-		public float rotate;
-		public float spin;
-		public int light;
 	}
 }

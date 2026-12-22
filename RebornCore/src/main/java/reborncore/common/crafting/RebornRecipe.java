@@ -27,7 +27,6 @@ package reborncore.common.crafting;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.world.item.ItemStackTemplate;
 import org.jetbrains.annotations.ApiStatus;
 import reborncore.RebornCore;
 import reborncore.api.recipe.IRecipeCrafterProvider;
@@ -35,66 +34,62 @@ import reborncore.api.recipe.IRecipeCrafterProvider;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeBookCategory;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.display.RecipeDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 public interface RebornRecipe extends Recipe<RebornRecipeInput> {
 	Function<RecipeType<RebornRecipe>, MapCodec<RebornRecipe>> CODEC = type -> RecordCodecBuilder.mapCodec(instance -> instance.group(
 		Codec.list(SizedIngredient.CODEC.codec()).fieldOf("ingredients").forGetter(RebornRecipe::ingredients),
-		Codec.list(ItemStackTemplate.CODEC).fieldOf("outputs").forGetter(RebornRecipe::outputs),
+		Codec.list(ItemStack.CODEC).fieldOf("outputs").forGetter(RebornRecipe::outputs),
 		ExtraCodecs.POSITIVE_INT.fieldOf("power").forGetter(RebornRecipe::power),
 		ExtraCodecs.POSITIVE_INT.fieldOf("time").forGetter(RebornRecipe::time)
 	).apply(instance, (ingredients, outputs, power, time) -> new Default(type, ingredients, outputs, power, time)));
 	Function<RecipeType<RebornRecipe>, StreamCodec<RegistryFriendlyByteBuf, RebornRecipe>> PACKET_CODEC = type -> StreamCodec.composite(
 		SizedIngredient.PACKET_CODEC.apply(ByteBufCodecs.list()), RebornRecipe::ingredients,
-		ItemStackTemplate.STREAM_CODEC.apply(ByteBufCodecs.list()), RebornRecipe::outputs,
+		ItemStack.STREAM_CODEC.apply(ByteBufCodecs.list()), RebornRecipe::outputs,
 		ByteBufCodecs.INT, RebornRecipe::power,
 		ByteBufCodecs.INT, RebornRecipe::time,
 		(ingredients, outputs, power, time) -> new Default(type, ingredients, outputs, power, time)
 	);
 
 	@ApiStatus.Internal
-	record Default(RecipeType<? extends RebornRecipe> type, List<SizedIngredient> ingredients, List<ItemStackTemplate> outputs, int power, int time) implements RebornRecipe {
+	record Default(RecipeType<? extends RebornRecipe> type, List<SizedIngredient> ingredients, List<ItemStack> outputs, int power, int time) implements RebornRecipe {
 	}
 
 	RecipeType<? extends RebornRecipe> type();
 	List<SizedIngredient> ingredients();
-	List<ItemStackTemplate> outputs();
+	List<ItemStack> outputs();
 	int power();
 	int time();
 
 	@Override
-	default List<RecipeDisplay> display() {
-		Identifier typeId = BuiltInRegistries.RECIPE_TYPE.getKey(type());
+	default ItemStack getToastSymbol() {
+		ResourceLocation typeId = BuiltInRegistries.RECIPE_TYPE.getKey(type());
 		Optional<Item> catalyst = BuiltInRegistries.ITEM.getOptional(typeId);
 
 		if (catalyst.isPresent()) {
-			ItemStackTemplate stack = new ItemStackTemplate(catalyst.get());
-			return List.of(new RebornRecipeDisplay(new SlotDisplay.ItemStackSlotDisplay(stack)));
+			return new ItemStack(catalyst.get());
 		}
 
 		RebornCore.LOGGER.warn("Missing toast icon for {}!", typeId);
-		return Recipe.super.display();
+		return Recipe.super.getToastSymbol();
 	}
 
 	@Override
 	default RecipeSerializer<? extends RebornRecipe> getSerializer() {
-		return (RecipeSerializer<? extends RebornRecipe>) BuiltInRegistries.RECIPE_SERIALIZER.getValue(BuiltInRegistries.RECIPE_TYPE.getKey(getType()));
+		return (RecipeSerializer<? extends RebornRecipe>) BuiltInRegistries.RECIPE_SERIALIZER.get(BuiltInRegistries.RECIPE_TYPE.getKey(getType()));
 	}
 
 	@Override
@@ -121,11 +116,6 @@ public interface RebornRecipe extends Recipe<RebornRecipeInput> {
 		return true;
 	}
 
-	@Override
-	default PlacementInfo placementInfo() {
-		return PlacementInfo.NOT_PLACEABLE;
-	}
-
 	// Done as our recipes do not support these functions, hopefully nothing blindly calls them
 	@Deprecated
 	@Override
@@ -134,8 +124,18 @@ public interface RebornRecipe extends Recipe<RebornRecipeInput> {
 	}
 
 	@Override
-	default ItemStack assemble(RebornRecipeInput input) {
+	default ItemStack assemble(RebornRecipeInput input, HolderLookup.Provider registries) {
 		throw new UnsupportedOperationException();
+	}
+
+	@Override
+	default boolean canCraftInDimensions(int width, int height) {
+		return false;
+	}
+
+	@Override
+	default ItemStack getResultItem(HolderLookup.Provider registries) {
+		return outputs().isEmpty() ? ItemStack.EMPTY : outputs().get(0).copy();
 	}
 
 	@Override
@@ -144,13 +144,8 @@ public interface RebornRecipe extends Recipe<RebornRecipeInput> {
 	}
 
 	@Override
-	default String group() {
+	default String getGroup() {
 		return "";
-	}
-
-	@Override
-	default RecipeBookCategory recipeBookCategory() {
-		return null;
 	}
 
 	// Done to try and stop the table from loading it

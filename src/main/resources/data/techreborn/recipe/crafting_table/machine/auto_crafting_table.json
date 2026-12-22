@@ -6,9 +6,9 @@
         "MPM"
     ],
     "key": {
-        "P": "#c:plates/iron",
-        "C": "minecraft:crafter",
-        "M": "techreborn:advanced_circuit"
+        "P": { "tag": "c:plates/iron" },
+        "C": { "item": "minecraft:crafter" },
+        "M": { "item": "techreborn:advanced_circuit" }
     },
     "result": {
         "id": "techreborn:auto_crafting_table"

@@ -2,7 +2,7 @@
     "type": "minecraft:crafting_shapeless",
     "group": "planks",
     "ingredients": [
-        "#techreborn:rubber_logs"
+        { "tag": "techreborn:rubber_logs" }
     ],
     "result": {
         "id": "techreborn:rubber_planks",

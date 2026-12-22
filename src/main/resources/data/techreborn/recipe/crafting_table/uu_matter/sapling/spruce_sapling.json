@@ -5,9 +5,9 @@
         "S  "
     ],
     "key": {
-        "P": "techreborn:plantball",
-        "S": "#c:dusts/saw",
-        "U": "techreborn:uu_matter"
+        "P": { "item": "techreborn:plantball" },
+        "S": { "tag": "c:dusts/saw" },
+        "U": { "item": "techreborn:uu_matter" }
     },
     "result": {
         "id": "minecraft:spruce_sapling"

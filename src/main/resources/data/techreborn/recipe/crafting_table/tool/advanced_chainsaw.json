@@ -6,10 +6,10 @@
         "ST "
     ],
     "key": {
-        "D": "minecraft:diamond",
-        "B": "techreborn:lithium_ion_battery",
-        "T": "#c:ingots/titanium",
-        "S": "techreborn:basic_chainsaw"
+        "D": { "item": "minecraft:diamond" },
+        "B": { "item": "techreborn:lithium_ion_battery" },
+        "T": { "tag": "c:ingots/titanium" },
+        "S": { "item": "techreborn:basic_chainsaw" }
     },
     "result": {
         "id": "techreborn:advanced_chainsaw"

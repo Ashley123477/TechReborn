@@ -7,9 +7,9 @@
         "RRR"
     ],
     "key": {
-        "A": "techreborn:industrial_machine_frame",
-        "R": "#c:plates/chromium",
-        "C": "techreborn:data_storage_core"
+        "A": { "item": "techreborn:industrial_machine_frame" },
+        "R": { "tag": "c:plates/chromium" },
+        "C": { "item": "techreborn:data_storage_core" }
     },
     "result": {
         "id": "techreborn:industrial_machine_casing",

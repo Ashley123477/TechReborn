@@ -24,18 +24,19 @@
 
 package techreborn.items;
 
+import net.minecraft.world.InteractionResultHolder;
+import java.util.List;
 import reborncore.common.chunkloading.ChunkLoaderManager;
 import techreborn.component.TRDataComponentTypes;
 import techreborn.init.TRItemSettings;
 
 import java.util.Optional;
-import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -43,7 +44,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
@@ -64,7 +64,7 @@ public class FrequencyTransmitterItem extends Item {
 		stack.set(TRDataComponentTypes.FREQUENCY_TRANSMITTER, globalPos);
 
 		if (context.getPlayer() instanceof ServerPlayer serverPlayerEntity) {
-			serverPlayerEntity.sendOverlayMessage(Component.translatable("techreborn.message.setTo")
+			serverPlayerEntity.displayClientMessage(Component.translatable("techreborn.message.setTo")
 											.append(Component.literal(" X:").withStyle(ChatFormatting.GRAY))
 											.append(Component.literal(String.valueOf(pos.getX())).withStyle(ChatFormatting.GOLD))
 											.append(Component.literal(" Y:").withStyle(ChatFormatting.GRAY))
@@ -74,7 +74,7 @@ public class FrequencyTransmitterItem extends Item {
 											.append(" ")
 											.append(Component.translatable("techreborn.message.in").withStyle(ChatFormatting.GRAY))
 											.append(" ")
-											.append(Component.literal(getDimName(globalPos.dimension()).toString()).withStyle(ChatFormatting.GOLD)));
+											.append(Component.literal(getDimName(globalPos.dimension()).toString()).withStyle(ChatFormatting.GOLD)), true);
 		}
 
 		return InteractionResult.SUCCESS;
@@ -85,38 +85,38 @@ public class FrequencyTransmitterItem extends Item {
 	}
 
 	@Override
-	public InteractionResult use(Level world, Player player,
+	public InteractionResultHolder<ItemStack> use(Level world, Player player,
 											InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
 		if (player.isShiftKeyDown()) {
 			stack.remove(TRDataComponentTypes.FREQUENCY_TRANSMITTER);
 
 			if (player instanceof ServerPlayer serverPlayerEntity) {
-				serverPlayerEntity.sendOverlayMessage(Component.translatable("techreborn.message.coordsHaveBeen")
+				serverPlayerEntity.displayClientMessage(Component.translatable("techreborn.message.coordsHaveBeen")
 												.withStyle(ChatFormatting.GRAY)
 												.append(" ")
 												.append(
 													Component.translatable("techreborn.message.cleared")
 														.withStyle(ChatFormatting.GOLD)
-												));
+												), true);
 			}
 		}
 
-		return InteractionResult.SUCCESS;
+		return InteractionResultHolder.sidedSuccess(stack, world.isClientSide());
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay displayComponent, Consumer<Component> tooltip, TooltipFlag type) {
+	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag type) {
 		getPos(stack)
 			.ifPresent(globalPos -> {
-				tooltip.accept(Component.literal(ChatFormatting.GRAY + "X: " + ChatFormatting.GOLD + globalPos.pos().getX()));
-				tooltip.accept(Component.literal(ChatFormatting.GRAY + "Y: " + ChatFormatting.GOLD + globalPos.pos().getY()));
-				tooltip.accept(Component.literal(ChatFormatting.GRAY + "Z: " + ChatFormatting.GOLD + globalPos.pos().getZ()));
-				tooltip.accept(Component.literal(ChatFormatting.DARK_GRAY + getDimName(globalPos.dimension()).toString()));
+				tooltip.add(Component.literal(ChatFormatting.GRAY + "X: " + ChatFormatting.GOLD + globalPos.pos().getX()));
+				tooltip.add(Component.literal(ChatFormatting.GRAY + "Y: " + ChatFormatting.GOLD + globalPos.pos().getY()));
+				tooltip.add(Component.literal(ChatFormatting.GRAY + "Z: " + ChatFormatting.GOLD + globalPos.pos().getZ()));
+				tooltip.add(Component.literal(ChatFormatting.DARK_GRAY + getDimName(globalPos.dimension()).toString()));
 			});
 	}
 
-	private static Identifier getDimName(ResourceKey<Level> dimensionRegistryKey) {
-		return dimensionRegistryKey.identifier();
+	private static ResourceLocation getDimName(ResourceKey<Level> dimensionRegistryKey) {
+		return dimensionRegistryKey.location();
 	}
 }

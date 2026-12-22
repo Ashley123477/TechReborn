@@ -6,8 +6,8 @@
         " W "
     ],
     "key": {
-        "C": "techreborn:electronic_circuit",
-        "W": "#minecraft:wool"
+        "C": { "item": "techreborn:electronic_circuit" },
+        "W": { "tag": "minecraft:wool" }
     },
     "result": {
         "id": "techreborn:muffler_upgrade"

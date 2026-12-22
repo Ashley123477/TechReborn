@@ -27,11 +27,14 @@ package techreborn.datagen.tags
 import net.minecraft.core.HolderLookup
 import net.minecraft.core.registries.Registries
 import net.minecraft.data.PackOutput
-import net.minecraft.resources.Identifier
+import net.neoforged.neoforge.common.data.ExistingFileHelper
+import net.minecraft.resources.ResourceLocation
 import net.minecraft.tags.ItemTags
 import net.minecraft.tags.TagKey
 import net.minecraft.world.item.Items
-import net.neoforged.neoforge.common.data.ItemTagsProvider
+import net.minecraft.data.tags.ItemTagsProvider
+import net.minecraft.data.tags.TagsProvider
+import net.minecraft.world.level.block.Block
 import reborncore.common.misc.RebornCoreTags
 import techreborn.datagen.TRConventionalTags
 import techreborn.init.ModFluids
@@ -40,8 +43,8 @@ import techreborn.init.TRContent
 import java.util.concurrent.CompletableFuture
 
 class TRItemTagProvider extends ItemTagsProvider {
-	TRItemTagProvider(PackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registriesFuture) {
-		super(dataOutput, registriesFuture, "techreborn")
+	TRItemTagProvider(PackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registriesFuture, CompletableFuture<TagsProvider.TagLookup<Block>> blockTags, ExistingFileHelper fileHelper) {
+		super(dataOutput, registriesFuture, blockTags, "techreborn", fileHelper)
 	}
 
 	@Override
@@ -74,7 +77,7 @@ class TRItemTagProvider extends ItemTagsProvider {
 			tag(ingot.asTag()).add(ingot.asItem())
 			tag(TRContent.ItemTags.INGOTS).add(ingot.asItem())
 		}
-		tag(TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "ingots")))
+		tag(TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "ingots")))
 			.addTag(TRContent.ItemTags.INGOTS)
 		TRContent.Nuggets.values().each { nugget ->
 			tag(nugget.asTag()).add(nugget.asItem())

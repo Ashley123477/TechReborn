@@ -6,10 +6,10 @@
         "DCB"
     ],
     "key": {
-        "D": "#c:dusts/diamond",
-        "N": "minecraft:gold_nugget",
-        "C": "techreborn:electronic_circuit",
-        "B": "techreborn:red_cell_battery"
+        "D": { "tag": "c:dusts/diamond" },
+        "N": { "item": "minecraft:gold_nugget" },
+        "C": { "item": "techreborn:electronic_circuit" },
+        "B": { "item": "techreborn:red_cell_battery" }
     },
     "result": {
         "id": "techreborn:rock_cutter"

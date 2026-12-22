@@ -6,7 +6,7 @@
         " T "
     ],
     "key": {
-        "T": "#c:ingots/tin"
+        "T": { "tag": "c:ingots/tin" }
     },
     "result": {
         "id": "techreborn:cell",

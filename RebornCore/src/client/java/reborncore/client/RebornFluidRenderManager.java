@@ -24,26 +24,32 @@
 
 package reborncore.client;
 
-import net.minecraft.client.renderer.block.FluidModel;
-import net.minecraft.client.resources.model.sprite.Material;
-import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
-import net.neoforged.neoforge.client.fluid.FluidTintSource;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import reborncore.common.fluid.FluidSettings;
 import reborncore.common.fluid.RebornFluid;
 import reborncore.common.fluid.RebornFluidManager;
 
 public class RebornFluidRenderManager {
-	public static void register(RegisterFluidModelsEvent event) {
-		RebornFluidManager.getFluidStream().forEach(fluid -> event.register(createModel(fluid), fluid));
+	public static void register(RegisterClientExtensionsEvent event) {
+		RebornFluidManager.getFluidStream()
+			.filter(fluid -> !event.isFluidTypeRegistered(fluid.getFluidType()))
+			.forEach(fluid -> event.registerFluidType(createExtensions(fluid), fluid.getFluidType()));
 	}
 
-	public static FluidModel.Unbaked createModel(RebornFluid fluid) {
-		FluidSettings fluidSettings = fluid.getFluidSettings();
-		return new FluidModel.Unbaked(
-			new Material(fluidSettings.getStillTexture(), false),
-			new Material(fluidSettings.getFlowingTexture(), false),
-			null,
-			(FluidTintSource) null
-		);
+	private static IClientFluidTypeExtensions createExtensions(RebornFluid fluid) {
+		final FluidSettings fluidSettings = fluid.getFluidSettings();
+		return new IClientFluidTypeExtensions() {
+			@Override
+			public ResourceLocation getStillTexture() {
+				return fluidSettings.getStillTexture();
+			}
+
+			@Override
+			public ResourceLocation getFlowingTexture() {
+				return fluidSettings.getFlowingTexture();
+			}
+		};
 	}
 }

@@ -47,8 +47,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.world.phys.AABB;
 
 public class LaunchpadBlockEntity extends PowerAcceptorBlockEntity implements IToolDrop, BuiltScreenHandlerProvider {
@@ -154,14 +154,14 @@ public class LaunchpadBlockEntity extends PowerAcceptorBlockEntity implements IT
 	}
 
 	@Override
-	public void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
-		selection = view.getIntOr("selection", 0);
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
+		selection = view.getInt("selection");
 	}
 
 	@Override
-	public void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
 		view.putInt("selection", selection);
 	}
 

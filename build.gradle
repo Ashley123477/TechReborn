@@ -19,8 +19,12 @@ allprojects {
 	}
 
 	java {
-		toolchain.languageVersion = JavaLanguageVersion.of(25)
+		toolchain.languageVersion = JavaLanguageVersion.of(21)
 		withSourcesJar()
+	}
+
+	dependencies {
+		compileOnly 'org.jspecify:jspecify:1.0.0'
 	}
 
 	// client code has its own source set
@@ -50,7 +54,7 @@ allprojects {
 
 	tasks.withType(JavaCompile).configureEach {
 		options.encoding = "UTF-8"
-		options.release = 25
+		options.release = 21
 	}
 
 	jar {

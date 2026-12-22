@@ -37,8 +37,8 @@ import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 import org.jspecify.annotations.Nullable;
 import reborncore.api.IToolDrop;
 import reborncore.common.blockentity.MachineBaseBlockEntity;
@@ -126,14 +126,14 @@ public class DrainBlockEntity extends MachineBaseBlockEntity implements IToolDro
 	}
 
 	@Override
-	public void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
-		internalTank.write(view);
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
+		internalTank.write(view, registries);
 	}
 
 	@Override
-	public void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
-		internalTank.read(view);
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
+		internalTank.read(view, registries);
 	}
 }

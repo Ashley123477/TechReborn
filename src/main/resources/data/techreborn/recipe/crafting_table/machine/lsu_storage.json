@@ -6,9 +6,9 @@
         "LSL"
     ],
     "key": {
-        "C": "techreborn:electronic_circuit",
-        "L": "minecraft:lapis_block",
-        "S": "#c:plates/silver"
+        "C": { "item": "techreborn:electronic_circuit" },
+        "L": { "item": "minecraft:lapis_block" },
+        "S": { "tag": "c:plates/silver" }
     },
     "result": {
         "id": "techreborn:lsu_storage"

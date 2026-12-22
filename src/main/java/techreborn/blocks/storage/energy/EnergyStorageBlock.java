@@ -121,7 +121,7 @@ public abstract class EnergyStorageBlock extends BaseBlockEntityProvider {
 	}
 
 	@Override
-	public int getAnalogOutputSignal(BlockState state, Level world, BlockPos pos, Direction direction) {
+	public int getAnalogOutputSignal(BlockState state, Level world, BlockPos pos) {
 		return PowerAcceptorBlockEntity.calculateComparatorOutputFromEnergy(world.getBlockEntity(pos));
 	}
 

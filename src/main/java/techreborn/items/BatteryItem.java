@@ -24,25 +24,21 @@
 
 package techreborn.items;
 
-import org.jspecify.annotations.Nullable;
+import net.minecraft.world.InteractionResultHolder;
+import java.util.List;
 import reborncore.common.powerSystem.RcEnergyItem;
 import reborncore.common.powerSystem.RcEnergyTier;
 import reborncore.common.util.ItemUtils;
 import techreborn.init.TRItemSettings;
 import techreborn.utils.TRItemUtils;
 
-import java.util.function.Consumer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
 public class BatteryItem extends Item implements RcEnergyItem {
@@ -60,21 +56,21 @@ public class BatteryItem extends Item implements RcEnergyItem {
 
 	// Item
 	@Override
-	public InteractionResult use(final Level world, final Player player, final InteractionHand hand) {
+	public InteractionResultHolder<ItemStack> use(final Level world, final Player player, final InteractionHand hand) {
 		final ItemStack stack = player.getItemInHand(hand);
 		if (player.isShiftKeyDown()) {
 			TRItemUtils.switchActive(stack, 1, player);
-			return InteractionResult.SUCCESS;
+			return InteractionResultHolder.sidedSuccess(stack, world.isClientSide());
 		}
-		return InteractionResult.PASS;
+		return InteractionResultHolder.pass(stack);
 	}
 
 	@Override
-	public void inventoryTick(ItemStack stack, ServerLevel world, Entity entity, @Nullable EquipmentSlot slot) {
-		TRItemUtils.checkActive(stack, 1, entity);
+	public void inventoryTick(ItemStack stack, Level world, Entity entity, int slot, boolean selected) {
 		if (world.isClientSide()) {
 			return;
 		}
+		TRItemUtils.checkActive(stack, 1, entity);
 		if (!TRItemUtils.isActive(stack)){
 			return;
 		}
@@ -84,7 +80,7 @@ public class BatteryItem extends Item implements RcEnergyItem {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay displayComponent, Consumer<Component> tooltip, TooltipFlag type) {
+	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag type) {
 		TRItemUtils.buildActiveTooltip(stack, tooltip);
 	}
 

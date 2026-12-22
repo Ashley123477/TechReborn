@@ -26,32 +26,31 @@ package techreborn.datagen.models
 
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
-import net.minecraft.client.resources.model.cuboid.CuboidFace
-import net.minecraft.client.resources.model.cuboid.CuboidModelElement
-import net.minecraft.client.resources.model.cuboid.CuboidRotation
-import net.minecraft.client.resources.model.cuboid.ItemTransform
-import net.minecraft.client.resources.model.sprite.Material
+import net.minecraft.client.renderer.block.model.BlockElementFace
+import net.minecraft.client.renderer.block.model.BlockElement
+import net.minecraft.client.renderer.block.model.BlockElementRotation
+import net.minecraft.client.renderer.block.model.ItemTransform
 import net.minecraft.world.level.block.Block
-import net.minecraft.client.data.models.model.ModelLocationUtils
-import net.minecraft.client.data.models.model.TextureSlot
-import net.minecraft.client.data.models.model.TextureMapping
+import net.minecraft.data.models.model.ModelLocationUtils
+import net.minecraft.data.models.model.TextureSlot
+import net.minecraft.data.models.model.TextureMapping
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemDisplayContext
-import net.minecraft.resources.Identifier
-import com.mojang.math.Quadrant
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.client.renderer.block.model.BlockFaceUV
 import net.minecraft.core.Direction
 import org.jspecify.annotations.Nullable
 import org.joml.Vector3fc
 
 class JsonModel {
 	@Nullable
-	Identifier parent
+	ResourceLocation parent
 	@Nullable
 	DisplayMap display
 	@Nullable
 	TextureMapping textures
 	@Nullable
-	List<CuboidModelElement> elements
+	List<BlockElement> elements
 	@Nullable
 	CtmMap ctm
 
@@ -60,14 +59,14 @@ class JsonModel {
 	@Nullable
 	TextureSlot[] variantKeys
 	@Nullable
-	Identifier id
+	ResourceLocation id
 
 	JsonModel id(Object target) {
 		if (target instanceof Block) {
 			id = ModelLocationUtils.getModelLocation(target)
 		} else if (target instanceof Item) {
 			id = ModelLocationUtils.getModelLocation(target)
-		} else if (target instanceof Identifier) {
+		} else if (target instanceof ResourceLocation) {
 			id = target
 		} else {
 			throw new IllegalArgumentException("Unknown target type: $target")
@@ -91,7 +90,7 @@ class JsonModel {
 		return model
 	}
 
-	JsonModel add(Identifier parent) {
+	JsonModel add(ResourceLocation parent) {
 		this.parent = parent
 		return this
 	}
@@ -116,7 +115,7 @@ class JsonModel {
 		return this
 	}
 
-	JsonModel add(List<CuboidModelElement> elements) {
+	JsonModel add(List<BlockElement> elements) {
 		this.elements = elements
 		return this
 	}
@@ -133,9 +132,9 @@ class JsonModel {
 		}
 	}
 
-	Identifier upload() {
+	ResourceLocation upload() {
 		if (this.id == null) throw new IllegalStateException("No target specified")
-		Identifier id = variant == null || variant == "_off" ? this.id : this.id.withSuffix(variant)
+		ResourceLocation id = variant == null || variant == "_off" ? this.id : this.id.withSuffix(variant)
 		ModelProvider.modelCollector.accept(id, () -> toJson())
 		return id
 	}
@@ -143,12 +142,11 @@ class JsonModel {
 	static TextureMapping suffix(TextureMapping textures, TextureSlot[] keys, String variant) {
 		TextureMapping map = textures
 		for (int i = 0, len = keys.length; i < len; i++) {
-			def mat = map.get(keys[i])
-			Identifier texture = mat.sprite().withSuffix(variant)
+			ResourceLocation texture = map.get(keys[i]).withSuffix(variant)
 			if (i == 0) {
-				textures = map.copyAndUpdate(keys[0], new Material(texture, mat.forceTranslucent()))
+				textures = map.copyAndUpdate(keys[0], texture)
 			} else {
-				textures.put(keys[i], new Material(texture, mat.forceTranslucent()))
+				textures.put(keys[i], texture)
 			}
 		}
 		return textures
@@ -170,7 +168,7 @@ class JsonModel {
 	static class CtmMap {
 		final int version = 1
 		final TextureMapping entries = new TextureMapping()
-		CtmMap put(TextureSlot key, Material id) {
+		CtmMap put(TextureSlot key, ResourceLocation id) {
 			entries.put(key, id)
 			return this
 		}
@@ -207,14 +205,14 @@ class JsonModel {
 
 	private static JsonObject toJson(ItemTransform transformation) {
 		JsonObject json = new JsonObject()
-		if (transformation.rotation().x() != 0 || transformation.rotation().y() != 0 || transformation.rotation().z() != 0) {
-			json.add("rotation", toJson(transformation.rotation()))
+		if (transformation.rotation.x() != 0 || transformation.rotation.y() != 0 || transformation.rotation.z() != 0) {
+			json.add("rotation", toJson(transformation.rotation))
 		}
-		if (transformation.translation().x() != 0 || transformation.translation().y() != 0 || transformation.translation().z() != 0) {
-			json.add("translation", toJson(transformation.translation()))
+		if (transformation.translation.x() != 0 || transformation.translation.y() != 0 || transformation.translation.z() != 0) {
+			json.add("translation", toJson(transformation.translation))
 		}
-		if (transformation.scale().x() != 1 || transformation.translation().y() != 1 || transformation.translation().z() != 1) {
-			json.add("scale", toJson(transformation.scale()))
+		if (transformation.scale.x() != 1 || transformation.translation.y() != 1 || transformation.translation.z() != 1) {
+			json.add("scale", toJson(transformation.scale))
 		}
 		return json
 	}
@@ -222,16 +220,15 @@ class JsonModel {
 	private static JsonObject toJson(TextureMapping texture) {
 		JsonObject json = new JsonObject()
 		texture.slots.forEach((key, value) -> {
-			json.addProperty(key.getId(), value.sprite().toString())
+			json.addProperty(key.getId(), value.toString())
 		})
 		return json
 	}
 
-	private static JsonObject toJson(CuboidRotation rotation) {
-		CuboidRotation.SingleAxisRotation singleAxisRotation = rotation.value() as CuboidRotation.SingleAxisRotation
+	private static JsonObject toJson(BlockElementRotation rotation) {
 		JsonObject json = new JsonObject()
-		json.addProperty("angle", singleAxisRotation.angle())
-		json.addProperty("axis", singleAxisRotation.axis().getSerializedName())
+		json.addProperty("angle", rotation.angle())
+		json.addProperty("axis", rotation.axis().getSerializedName())
 		json.add("origin", toJson(rotation.origin()))
 		if (rotation.rescale()) {
 			json.addProperty("rescale", true)
@@ -239,16 +236,13 @@ class JsonModel {
 		return json
 	}
 
-	private static JsonArray toJson(CuboidFace.UVs uv) {
+	private static JsonArray toJson(BlockFaceUV uv) {
 		JsonArray json = new JsonArray()
-		json.add(uv.minU())
-		json.add(uv.minV())
-		json.add(uv.maxU())
-		json.add(uv.maxV())
+		uv.uvs.each { json.add(it) }
 		return json
 	}
 
-	private static JsonObject toJson(CuboidFace face) {
+	private static JsonObject toJson(BlockElementFace face) {
 		JsonObject json = new JsonObject()
 		json.addProperty("texture", face.texture())
 		Direction cullFace = face.cullForDirection()
@@ -259,22 +253,17 @@ class JsonModel {
 		if (tintIndex != -1) {
 			json.addProperty("tintindex", tintIndex)
 		}
-		CuboidFace.UVs uv = face.uvs()
+		BlockFaceUV uv = face.uv()
 		if (uv != null) {
 			json.add("uv", toJson(uv))
 		}
-		if (face.rotation() != Quadrant.R0) {
-			json.addProperty("rotation", switch (face.rotation()) {
-				case Quadrant.R90 -> 90
-				case Quadrant.R180 -> 180
-				case Quadrant.R270 -> 270
-				default -> 0
-			})
+		if (uv != null && uv.rotation != 0) {
+			json.addProperty("rotation", uv.rotation)
 		}
 		return json
 	}
 
-	private static JsonObject toJson(Map<Direction, CuboidFace> faces) {
+	private static JsonObject toJson(Map<Direction, BlockElementFace> faces) {
 		JsonObject json = new JsonObject()
 		faces.forEach((direction, face) -> {
 			json.add(direction.getSerializedName(), toJson(face))
@@ -282,18 +271,18 @@ class JsonModel {
 		return json
 	}
 
-	private static JsonObject toJson(CuboidModelElement element) {
+	private static JsonObject toJson(BlockElement element) {
 		JsonObject json = new JsonObject()
-		json.add("from", toJson(element.from()))
-		json.add("to", toJson(element.to()))
-		if (element.rotation() != null) {
-			json.add("rotation", toJson(element.rotation()))
+		json.add("from", toJson(element.from))
+		json.add("to", toJson(element.to))
+		if (element.rotation != null) {
+			json.add("rotation", toJson(element.rotation))
 		}
-		json.add("faces", toJson(element.faces()))
+		json.add("faces", toJson(element.faces))
 		return json
 	}
 
-	private static JsonArray toJson(List<CuboidModelElement> elements) {
+	private static JsonArray toJson(List<BlockElement> elements) {
 		JsonArray json = new JsonArray()
 		elements.forEach((element) -> {
 			json.add(toJson(element))

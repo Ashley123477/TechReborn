@@ -24,6 +24,8 @@
 
 package techreborn.blockentity.machine.tier1;
 
+import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.items.IItemHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -34,10 +36,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
 import reborncore.common.blockentity.MachineBaseBlockEntity;
 import reborncore.common.util.WorldUtils;
 import techreborn.blocks.machine.tier1.ResinBasinBlock;
@@ -93,15 +91,13 @@ public class ResinBasinBlockEntity extends MachineBaseBlockEntity {
 		// Try and deposit
 		if (isFull) {
 			// Get inventory
-			ResourceHandler<ItemResource> invBelow = getInventoryBelow();
+			IItemHandler invBelow = getInventoryBelow();
 			if (invBelow != null) {
-				try (Transaction tx = Transaction.openRoot()) {
-					int sentAmount = getSapAmount();
-					if (ResourceHandlerUtil.insertStacking(invBelow, ItemResource.of(TRContent.Parts.SAP), sentAmount, tx) > 0) {
-						tx.commit();
-						isFull = false;
-						shouldUpdateState = true;
-					}
+				int sentAmount = getSapAmount();
+				ItemStack left = ItemHandlerHelper.insertItemStacked(invBelow, new ItemStack(TRContent.Parts.SAP, sentAmount), false);
+				if (left.getCount() < sentAmount) {
+					isFull = false;
+					shouldUpdateState = true;
 				}
 			}
 		}
@@ -179,8 +175,8 @@ public class ResinBasinBlockEntity extends MachineBaseBlockEntity {
 		direction = level.getBlockState(worldPosition).getValue(ResinBasinBlock.FACING).getOpposite();
 	}
 
-	private ResourceHandler<ItemResource> getInventoryBelow() {
-		return this.getLevel().getCapability(Capabilities.Item.BLOCK, this.worldPosition.relative(Direction.DOWN), Direction.UP);
+	private IItemHandler getInventoryBelow() {
+		return this.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, this.worldPosition.relative(Direction.DOWN), Direction.UP);
 	}
 
 	private boolean validPlacement() {

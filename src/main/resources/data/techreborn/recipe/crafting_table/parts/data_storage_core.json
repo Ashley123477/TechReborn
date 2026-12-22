@@ -6,11 +6,11 @@
         "EEE"
     ],
     "key": {
-        "R": "minecraft:redstone",
-        "C": "techreborn:electronic_circuit",
-        "E": "#c:plates/peridot",
-        "G": "minecraft:glowstone_dust",
-        "L": "minecraft:lapis_lazuli"
+        "R": { "item": "minecraft:redstone" },
+        "C": { "item": "techreborn:electronic_circuit" },
+        "E": { "tag": "c:plates/peridot" },
+        "G": { "item": "minecraft:glowstone_dust" },
+        "L": { "item": "minecraft:lapis_lazuli" }
     },
     "result": {
         "id": "techreborn:data_storage_core"

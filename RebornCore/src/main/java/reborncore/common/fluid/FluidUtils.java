@@ -34,14 +34,13 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
+import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
+import net.neoforged.neoforge.items.wrapper.InvWrapper;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
-import reborncore.api.transfer.ConstantItemAccess;
-import reborncore.api.transfer.InputOutputItemAccess;
 import reborncore.api.transfer.TankHandler;
 import reborncore.common.fluid.container.FluidInstance;
 import reborncore.common.util.Tank;
@@ -70,48 +69,78 @@ public class FluidUtils {
 	}
 
 	public static boolean drainContainers(Tank tank, Container inventory, int inputSlot, int outputSlot, boolean voidFluid) {
-		ResourceHandler<FluidResource> itemHandler = getItemFluidHandler(inventory, inputSlot, outputSlot);
-		if (itemHandler == null) {
+		IFluidHandlerItem container = getFluidHandler(inventory.getItem(inputSlot));
+		if (container == null) {
 			return false;
 		}
 
 		if (voidFluid) {
-			// Just extract as much as we can
-			try (Transaction tx = Transaction.openRoot()) {
-				boolean didSomething = false;
-				for (int i = 0; i < itemHandler.size(); i++) {
-					FluidResource resource = itemHandler.getResource(i);
-					if (resource.isEmpty()) continue;
+			boolean didSomething = false;
+			for (int i = 0; i < container.getTanks(); i++) {
+				FluidStack content = container.getFluidInTank(i).copy();
+				if (content.isEmpty()) continue;
 
-					didSomething = didSomething | itemHandler.extract(i, resource, Integer.MAX_VALUE, tx) > 0;
-				}
-				tx.commit();
-				return didSomething;
+				didSomething |= !container.drain(content, FluidAction.EXECUTE).isEmpty();
 			}
-		} else {
-			return ResourceHandlerUtil.move(itemHandler, new TankHandler(tank), fluid -> true, Integer.MAX_VALUE, null) > 0;
+			return didSomething && exchangeContainer(inventory, inputSlot, outputSlot, container.getContainer());
 		}
+
+		TankHandler target = new TankHandler(tank);
+		for (int i = 0; i < container.getTanks(); i++) {
+			FluidStack content = container.getFluidInTank(i).copy();
+			int accepted = content.isEmpty() ? 0 : target.fill(content, FluidAction.SIMULATE);
+			if (accepted <= 0) continue;
+
+			FluidStack drained = container.drain(content.copyWithAmount(accepted), FluidAction.EXECUTE).copy();
+			if (drained.isEmpty()) continue;
+
+			if (target.fill(drained, FluidAction.SIMULATE) == drained.getAmount()
+				&& exchangeContainer(inventory, inputSlot, outputSlot, container.getContainer())) {
+				target.fill(drained, FluidAction.EXECUTE);
+				return true;
+			}
+			container.fill(drained, FluidAction.EXECUTE);
+			return false;
+		}
+		return false;
 	}
 
 	public static boolean fillContainers(Tank source, Container inventory, int inputSlot, int outputSlot) {
-		return ResourceHandlerUtil.move(
-				new TankHandler(source),
-				getItemFluidHandler(inventory, inputSlot, outputSlot),
-				fluid -> true,
-				Integer.MAX_VALUE,
-				null
-		) > 0;
-	}
-
-	private static @Nullable ResourceHandler<FluidResource> getItemFluidHandler(Container inventory, int inputSlot, int outputSlot) {
-		if (inventory.getItem(inputSlot).isEmpty()) {
-			return null;
+		IFluidHandlerItem container = getFluidHandler(inventory.getItem(inputSlot));
+		if (container == null) {
+			return false;
 		}
-		return new InputOutputItemAccess(inventory, inputSlot, outputSlot).oneByOne().getCapability(Capabilities.Fluid.ITEM);
+
+		TankHandler tank = new TankHandler(source);
+		FluidStack offered = tank.drain(Integer.MAX_VALUE, FluidAction.SIMULATE);
+		if (offered.isEmpty()) {
+			return false;
+		}
+
+		int filled = container.fill(offered.copy(), FluidAction.EXECUTE);
+		if (filled <= 0) {
+			return false;
+		}
+		if (filled <= offered.getAmount() && exchangeContainer(inventory, inputSlot, outputSlot, container.getContainer())) {
+			tank.drain(offered.copyWithAmount(filled), FluidAction.EXECUTE);
+			return true;
+		}
+		container.drain(offered.copyWithAmount(filled), FluidAction.EXECUTE);
+		return false;
 	}
 
-	private static @Nullable ResourceHandler<FluidResource> getFluidHandler(ItemStack stack) {
-		return stack.isEmpty() ? null : ConstantItemAccess.of(stack).getCapability(Capabilities.Fluid.ITEM);
+	private static boolean exchangeContainer(Container inventory, int inputSlot, int outputSlot, ItemStack result) {
+		InvWrapper slots = new InvWrapper(inventory);
+		if (!slots.insertItem(outputSlot, result.copy(), true).isEmpty()) {
+			return false;
+		}
+		inventory.removeItem(inputSlot, 1);
+		slots.insertItem(outputSlot, result.copy(), false);
+		return true;
+	}
+
+	private static @Nullable IFluidHandlerItem getFluidHandler(ItemStack stack) {
+		return stack.isEmpty() ? null : stack.copyWithCount(1).getCapability(Capabilities.FluidHandler.ITEM);
 	}
 
 	public static boolean fluidEquals(Fluid fluid, Fluid fluid1) {
@@ -123,16 +152,25 @@ public class FluidUtils {
 	}
 
 	public static boolean isContainerEmpty(ItemStack stack) {
-		ResourceHandler<FluidResource> handler = getFluidHandler(stack);
-		return handler != null && ResourceHandlerUtil.isEmpty(handler);
+		IFluidHandler handler = getFluidHandler(stack);
+		if (handler == null) return false;
+
+		for (int i = 0; i < handler.getTanks(); i++) {
+			if (!handler.getFluidInTank(i).isEmpty()) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	public static boolean containsMatchingFluid(ItemStack stack, Predicate<Fluid> predicate) {
-		ResourceHandler<FluidResource> handler = getFluidHandler(stack);
+		IFluidHandler handler = getFluidHandler(stack);
 		if (handler == null) return false;
 
-		for (int i = 0; i < handler.size(); i++) {
-			if (handler.getAmountAsLong(i) > 0 && predicate.test(handler.getResource(i).getFluid())) {
+		for (int i = 0; i < handler.getTanks(); i++) {
+			FluidStack content = handler.getFluidInTank(i);
+			if (!content.isEmpty() && predicate.test(content.getFluid())) {
 				return true;
 			}
 		}

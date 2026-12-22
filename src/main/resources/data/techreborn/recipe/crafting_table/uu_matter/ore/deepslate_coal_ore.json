@@ -6,8 +6,8 @@
         " S "
     ],
     "key": {
-        "S": "minecraft:deepslate",
-        "U": "techreborn:uu_matter"
+        "S": { "item": "minecraft:deepslate" },
+        "U": { "item": "techreborn:uu_matter" }
     },
     "result": {
         "id": "minecraft:deepslate_coal_ore"

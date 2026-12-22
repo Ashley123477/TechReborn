@@ -28,35 +28,31 @@ import net.minecraft.data.advancements.AdvancementSubProvider
 import net.minecraft.advancements.Criterion
 import net.minecraft.advancements.AdvancementHolder
 import net.minecraft.advancements.AdvancementType
-import net.minecraft.advancements.criterion.InventoryChangeTrigger
-import net.minecraft.advancements.criterion.ItemUsedOnLocationTrigger
+import net.minecraft.advancements.critereon.InventoryChangeTrigger
+import net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.item.Item
 import net.minecraft.world.level.ItemLike
-import net.minecraft.advancements.criterion.ItemPredicate
-import net.minecraft.core.HolderGetter
-import net.minecraft.core.registries.Registries
+import net.minecraft.advancements.critereon.ItemPredicate
 import net.minecraft.core.HolderLookup
 import net.minecraft.tags.TagKey
-import net.minecraft.resources.Identifier
+import net.minecraft.resources.ResourceLocation
 import techreborn.init.TRContent
 
 import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
 
 class TRAdvancementProvider implements AdvancementSubProvider {
-	public HolderGetter<Item> itemLookup
 	private Consumer<AdvancementHolder> consumer
 
 	@Override
 	void generate(HolderLookup.Provider registryLookup, Consumer<AdvancementHolder> consumer) {
-		this.itemLookup = registryLookup.lookupOrThrow(Registries.ITEM)
 		this.consumer = consumer
 
 		def root = create {
 			name "root"
 			icon TRContent.MANUAL
-			background Identifier.parse("techreborn:block/storage/steel_storage_block")
+			background ResourceLocation.parse("techreborn:block/storage/steel_storage_block")
 			condition inventoryChanged(TRContent.ItemTags.ORES)
 			condition inventoryChanged(TRContent.ItemTags.RAW_METALS)
 			condition inventoryChanged(TRContent.ItemTags.GEMS)
@@ -468,7 +464,7 @@ class TRAdvancementProvider implements AdvancementSubProvider {
 	}
 
 	private Criterion<InventoryChangeTrigger.TriggerInstance> inventoryChanged(TagKey<Item> tag) {
-		return InventoryChangeTrigger.TriggerInstance.hasItems(ItemPredicate.Builder.item().of(itemLookup, tag))
+		return InventoryChangeTrigger.TriggerInstance.hasItems(ItemPredicate.Builder.item().of(tag))
 	}
 
 	private AdvancementHolder create(@DelegatesTo(value = AdvancementFactory.class) Closure closure) {

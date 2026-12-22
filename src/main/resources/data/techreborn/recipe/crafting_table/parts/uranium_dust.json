@@ -6,8 +6,8 @@
         "DDD"
     ],
     "key": {
-        "D": "techreborn:uranium_238_dust",
-        "S": "techreborn:uranium_235_small_dust"
+        "D": { "item": "techreborn:uranium_238_dust" },
+        "S": { "item": "techreborn:uranium_235_small_dust" }
     },
     "result": {
         "id": "techreborn:uranium_dust"

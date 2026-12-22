@@ -6,8 +6,8 @@
         " G "
     ],
     "key": {
-        "E": "techreborn:heat_exchanger",
-        "G": "#c:plates/gold"
+        "E": { "item": "techreborn:heat_exchanger" },
+        "G": { "tag": "c:plates/gold" }
     },
     "result": {
         "id": "techreborn:component_heat_exchanger"

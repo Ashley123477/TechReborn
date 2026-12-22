@@ -26,8 +26,8 @@ package techreborn.datagen.recipes.machine.rolling_machine
 
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.data.recipes.RecipeBuilder
-import net.minecraft.resources.Identifier
-import net.minecraft.world.item.ItemStackTemplate
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.crafting.Ingredient
 import net.minecraft.world.item.crafting.ShapedRecipe
 import net.minecraft.world.item.crafting.ShapedRecipePattern
@@ -41,7 +41,7 @@ import techreborn.recipe.recipes.RollingMachineRecipe
 class RollingMachineRecipeJsonFactory extends MachineRecipeJsonFactory<RollingMachineRecipe> {
 	def _ = null
 
-	protected ShapedRecipeFactory shapedRecipeFactory = new ShapedRecipeFactory(provider.generator, provider.itemLookup, 3, 3)
+	protected ShapedRecipeFactory shapedRecipeFactory = new ShapedRecipeFactory(3, 3)
 
 	protected RollingMachineRecipeJsonFactory(TechRebornRecipesProvider provider) {
 		super(ModRecipes.ROLLING_MACHINE, provider)
@@ -63,7 +63,7 @@ class RollingMachineRecipeJsonFactory extends MachineRecipeJsonFactory<RollingMa
 		shapedRecipeFactory.pattern(pattern)
 	}
 
-	def result(ItemStackTemplate output) {
+	def result(ItemStack output) {
 		shapedRecipeFactory.output(output)
 	}
 
@@ -76,19 +76,20 @@ class RollingMachineRecipeJsonFactory extends MachineRecipeJsonFactory<RollingMa
 		def builder = shapedRecipeFactory.build()
 		ShapedRecipePattern pattern = ShapedRecipePattern.of(builder.key as Map<Character, Ingredient>, builder.rows as List<String>)
 		ShapedRecipe shapedRecipe = new ShapedRecipe(
-			RecipeBuilder.createCraftingCommonInfo(builder.showNotification),
-			RecipeBuilder.createCraftingBookInfo(builder.category, builder.group),
+			builder.group ?: "",
+			RecipeBuilder.determineBookCategory(builder.category),
 			pattern,
-			builder.result
+			builder.resultStack,
+			builder.showNotification
 		)
 		return new RollingMachineRecipe(ModRecipes.ROLLING_MACHINE, power, time, shapedRecipe)
 	}
 
 	@Override
 	def getIdentifier() {
-		def outputId = BuiltInRegistries.ITEM.getKey(shapedRecipeFactory.output.item().value())
+		def outputId = BuiltInRegistries.ITEM.getKey(shapedRecipeFactory.output.getItem())
 		def recipeId = BuiltInRegistries.RECIPE_TYPE.getKey(type)
-		return Identifier.fromNamespaceAndPath("techreborn", "${recipeId.path}/${outputId.path}${getSourceAppendix()}")
+		return ResourceLocation.fromNamespaceAndPath("techreborn", "${recipeId.path}/${outputId.path}${getSourceAppendix()}")
 	}
 
 	@Override

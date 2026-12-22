@@ -6,8 +6,8 @@
         " P "
     ],
     "key": {
-        "P": "#c:plates/gold",
-        "V": "techreborn:reactor_heat_vent"
+        "P": { "tag": "c:plates/gold" },
+        "V": { "item": "techreborn:reactor_heat_vent" }
     },
     "result": {
         "id": "techreborn:overclocked_heat_vent"

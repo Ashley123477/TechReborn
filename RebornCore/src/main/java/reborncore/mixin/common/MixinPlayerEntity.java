@@ -27,7 +27,6 @@ package reborncore.mixin.common;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -61,8 +60,8 @@ public abstract class MixinPlayerEntity extends LivingEntity {
 
 		Class<?> suit = null;
 		int count = 0;
-		for (EquipmentSlot equipmentSlot : EquipmentSlotGroup.ARMOR) {
-			if (equipmentSlot == EquipmentSlot.BODY) continue;
+		for (EquipmentSlot equipmentSlot : EquipmentSlot.values()) {
+			if (equipmentSlot.getType() != EquipmentSlot.Type.HUMANOID_ARMOR) continue;
 			ItemStack stack = playerEntity.getItemBySlot(equipmentSlot);
 			if (!(stack.getItem() instanceof RcEnergyItem item)) {
 				break;
@@ -78,8 +77,8 @@ public abstract class MixinPlayerEntity extends LivingEntity {
 			count++;
 		}
 
-		for (EquipmentSlot equipmentSlot : EquipmentSlotGroup.ARMOR) {
-			if (equipmentSlot == EquipmentSlot.BODY) continue;
+		for (EquipmentSlot equipmentSlot : EquipmentSlot.values()) {
+			if (equipmentSlot.getType() != EquipmentSlot.Type.HUMANOID_ARMOR) continue;
 			ItemStack stack = playerEntity.getItemBySlot(equipmentSlot);
 			if (stack.getItem() instanceof ArmorBlockEntityTicker ticker) {
 				// mark tick

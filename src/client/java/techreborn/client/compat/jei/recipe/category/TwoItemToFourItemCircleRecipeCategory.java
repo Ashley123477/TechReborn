@@ -29,20 +29,21 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.types.IRecipeHolderType;
+import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import reborncore.common.crafting.RebornRecipe;
 import techreborn.client.compat.jei.gui.render.ProgressBarDrawable;
 
 public class TwoItemToFourItemCircleRecipeCategory<R extends RebornRecipe> extends AbstractRebornEnergyRecipeCategory<R> {
 
-	public TwoItemToFourItemCircleRecipeCategory(IRecipeHolderType<R> recipeType) {
+	public TwoItemToFourItemCircleRecipeCategory(RecipeType<RecipeHolder<R>> recipeType) {
 		super(recipeType);
 	}
 
-	public TwoItemToFourItemCircleRecipeCategory(IRecipeHolderType<R> recipeType, Component title) {
+	public TwoItemToFourItemCircleRecipeCategory(RecipeType<RecipeHolder<R>> recipeType, Component title) {
 		super(recipeType, title);
 	}
 
@@ -63,9 +64,9 @@ public class TwoItemToFourItemCircleRecipeCategory<R extends RebornRecipe> exten
 	}
 
 	@Override
-	public void draw(R recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
+	public void draw(R recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
 		Font font = font();
 		Component component = getTimeComponent(recipe);
-		guiGraphics.text(font, component, 21, 0, 0xFF808080, false);
+		guiGraphics.drawString(font, component, 21, 0, 0xFF808080, false);
 	}
 }

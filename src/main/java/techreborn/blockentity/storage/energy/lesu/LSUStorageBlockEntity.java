@@ -39,8 +39,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 
 import static techreborn.blockentity.storage.energy.lesu.LapotronicSUBlockEntity.*;
 
@@ -56,9 +56,9 @@ public class LSUStorageBlockEntity extends MachineBaseBlockEntity
 	}
 
 	@Override
-	public void preRemoveSideEffects(BlockPos pos, BlockState oldState) {
+	public void onBlockRemoved(BlockPos pos, BlockState oldState) {
 		disconnectNeighbors();
-		super.preRemoveSideEffects(pos, oldState);
+		super.onBlockRemoved(pos, oldState);
 	}
 
 	public final void connectNeighbors() {
@@ -392,15 +392,15 @@ public class LSUStorageBlockEntity extends MachineBaseBlockEntity
 	}
 
 	@Override
-	public void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
 		view.putByte("neighbors", neighbors);
 	}
 
 	@Override
-	public void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
-		neighbors = view.getByteOr("neighbors", (byte) 0b10111111);
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
+		neighbors = view.contains("neighbors") ? view.getByte("neighbors") : (byte) 0b10111111;
 	}
 
 	// MachineBaseBlockEntity

@@ -24,11 +24,11 @@
 
 package techreborn.client.gui;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 import reborncore.client.ClientChunkManager;
 import reborncore.client.gui.GuiBase;
 import reborncore.client.gui.widget.GuiButtonUpDown;
@@ -73,8 +73,8 @@ public class GuiChunkLoader extends GuiBase<BuiltScreenHandler> {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor drawContext, final int mouseX, final int mouseY, final float partialTicks) {
-		super.extractBackground(drawContext, mouseX, mouseY, partialTicks);
+	protected void renderBg(GuiGraphics drawContext, final float partialTicks, final int mouseX, final int mouseY) {
+		super.renderBg(drawContext, partialTicks, mouseX, mouseY);
 		final Layer layer = Layer.BACKGROUND;
 
 		if (hideGuiElements()) return;
@@ -86,6 +86,6 @@ public class GuiChunkLoader extends GuiBase<BuiltScreenHandler> {
 	}
 
 	public void onClick(int amount) {
-		ClientPacketDistributor.sendToServer(new ChunkloaderPayload(blockEntity.getBlockPos(), amount, ClientChunkManager.hasChunksForLoader(blockEntity.getBlockPos())));
+		PacketDistributor.sendToServer(new ChunkloaderPayload(blockEntity.getBlockPos(), amount, ClientChunkManager.hasChunksForLoader(blockEntity.getBlockPos())));
 	}
 }

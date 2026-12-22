@@ -24,10 +24,9 @@
 
 package techreborn.client.gui;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 import reborncore.client.gui.GuiBase;
 import reborncore.client.gui.GuiBuilder;
 import reborncore.common.screen.BuiltScreenHandler;
@@ -44,8 +43,8 @@ public class GuiRollingMachine extends GuiBase<BuiltScreenHandler> {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor drawContext, final int mouseX, final int mouseY, final float f) {
-		super.extractBackground(drawContext, mouseX, mouseY, f);
+	protected void renderBg(GuiGraphics drawContext, final float f, final int mouseX, final int mouseY) {
+		super.renderBg(drawContext, f, mouseX, mouseY);
 		final GuiBase.Layer layer = GuiBase.Layer.BACKGROUND;
 
 		int gridYPos = 22;
@@ -66,8 +65,8 @@ public class GuiRollingMachine extends GuiBase<BuiltScreenHandler> {
 	}
 
 	@Override
-	protected void extractLabels(GuiGraphicsExtractor drawContext, final int mouseX, final int mouseY) {
-		super.extractLabels(drawContext, mouseX, mouseY);
+	protected void renderLabels(GuiGraphics drawContext, final int mouseX, final int mouseY) {
+		super.renderLabels(drawContext, mouseX, mouseY);
 		final GuiBase.Layer layer = GuiBase.Layer.FOREGROUND;
 
 		builder.drawProgressBar(drawContext, this, rollingMachine.getProgressScaled(100), 100, 92, 43, mouseX, mouseY, GuiBuilder.ProgressDirection.RIGHT, layer);
@@ -75,12 +74,12 @@ public class GuiRollingMachine extends GuiBase<BuiltScreenHandler> {
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent mouse, boolean doubled) {
-		if (isPointInRect(130, 4, 20, 12, mouse.x(), mouse.y())) {
-			ClientPacketDistributor.sendToServer(new RollingMachineLockPayload(rollingMachine.getBlockPos(), !rollingMachine.locked));
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		if (isPointInRect(130, 4, 20, 12, mouseX, mouseY)) {
+			PacketDistributor.sendToServer(new RollingMachineLockPayload(rollingMachine.getBlockPos(), !rollingMachine.locked));
 			return true;
 		}
-		return super.mouseClicked(mouse, doubled);
+		return super.mouseClicked(mouseX, mouseY, button);
 	}
 
 }

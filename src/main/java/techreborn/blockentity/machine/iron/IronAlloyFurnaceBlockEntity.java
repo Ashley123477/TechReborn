@@ -24,7 +24,6 @@
 
 package techreborn.blockentity.machine.iron;
 
-import net.minecraft.world.item.ItemStackTemplate;
 import reborncore.common.crafting.RebornRecipe;
 import reborncore.common.crafting.SizedIngredient;
 import reborncore.common.crafting.RecipeUtils;
@@ -92,7 +91,7 @@ public class IronAlloyFurnaceBlockEntity extends AbstractIronMachineBlockEntity 
 		ItemStack itemstack = null;
 		for (RebornRecipe recipeType : RecipeUtils.getRecipes(level, ModRecipes.ALLOY_SMELTER)) {
 			if (hasAllInputs(recipeType)) {
-				List<ItemStack> outputs = recipeType.outputs().stream().map(ItemStackTemplate::create).toList();
+				List<ItemStack> outputs = recipeType.outputs().stream().map(ItemStack::copy).toList();
 				recipeCookingTime = recipeType.time();
 
 				if(outputs.isEmpty()){
@@ -126,7 +125,7 @@ public class IronAlloyFurnaceBlockEntity extends AbstractIronMachineBlockEntity 
 			return;
 		}
 
-		ItemStack outputStack = currentRecipe.outputs().get(0).create();
+		ItemStack outputStack = currentRecipe.outputs().get(0).copy();
 		if (outputStack.isEmpty()) {
 			return;
 		}

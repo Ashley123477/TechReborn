@@ -6,8 +6,8 @@
         " S "
     ],
     "key": {
-        "W": "#minecraft:planks",
-        "S": "minecraft:stick"
+        "W": { "tag": "minecraft:planks" },
+        "S": { "item": "minecraft:stick" }
     },
     "result": {
         "id": "techreborn:wood_plate"

@@ -35,6 +35,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.handling.IPayloadHandler;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import java.util.Collection;
@@ -49,10 +50,15 @@ public class NetworkManager {
 
 	private static final Map<CustomPacketPayload.Type<?>, StreamCodec<? super RegistryFriendlyByteBuf, ?>> CLIENTBOUND = new LinkedHashMap<>();
 	private static final Map<CustomPacketPayload.Type<?>, StreamCodec<? super RegistryFriendlyByteBuf, ?>> SERVERBOUND = new LinkedHashMap<>();
+	private static final Map<CustomPacketPayload.Type<?>, IPayloadHandler<?>> CLIENT_RECEIVERS = new HashMap<>();
 	private static final Map<CustomPacketPayload.Type<?>, ServerReceiver<?>> SERVER_RECEIVERS = new HashMap<>();
 
 	public static <T extends CustomPacketPayload> void registerClientbound(CustomPacketPayload.Type<T> type, StreamCodec<? super RegistryFriendlyByteBuf, T> codec) {
 		CLIENTBOUND.put(type, codec);
+	}
+
+	public static <T extends CustomPacketPayload> void registerClientReceiver(CustomPacketPayload.Type<T> type, IPayloadHandler<T> receiver) {
+		CLIENT_RECEIVERS.put(type, receiver);
 	}
 
 	public static <T extends CustomPacketPayload> void registerServerbound(CustomPacketPayload.Type<T> type, StreamCodec<? super RegistryFriendlyByteBuf, T> codec) {
@@ -71,7 +77,13 @@ public class NetworkManager {
 
 	@SuppressWarnings("unchecked")
 	private static <T extends CustomPacketPayload> void registerClientbound(PayloadRegistrar registrar, CustomPacketPayload.Type<T> type, StreamCodec<? super RegistryFriendlyByteBuf, ?> codec) {
-		registrar.playToClient(type, (StreamCodec<? super RegistryFriendlyByteBuf, T>) codec);
+		registrar.playToClient(type, (StreamCodec<? super RegistryFriendlyByteBuf, T>) codec, (payload, context) -> {
+			IPayloadHandler<T> receiver = (IPayloadHandler<T>) CLIENT_RECEIVERS.get(type);
+			if (receiver == null) {
+				throw new IllegalStateException("No receiver for " + type.id());
+			}
+			receiver.handle(payload, context);
+		});
 	}
 
 	@SuppressWarnings("unchecked")
@@ -101,7 +113,7 @@ public class NetworkManager {
 	}
 
 	public static Collection<ServerPlayer> getTracking(ServerLevel world, BlockPos pos) {
-		return world.getChunkSource().chunkMap.getPlayers(ChunkPos.containing(pos), false);
+		return world.getChunkSource().chunkMap.getPlayers(new ChunkPos(pos), false);
 	}
 
 	public static void send(CustomPacketPayload payload, Collection<ServerPlayer> players) {

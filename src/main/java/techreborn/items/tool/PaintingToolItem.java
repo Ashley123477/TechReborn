@@ -24,13 +24,13 @@
 
 package techreborn.items.tool;
 
+import java.util.List;
 import techreborn.blockentity.cable.CableBlockEntity;
 import techreborn.blocks.cable.CableBlock;
 import techreborn.component.TRDataComponentTypes;
 import techreborn.init.TRContent;
 import techreborn.init.TRItemSettings;
 
-import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -42,7 +42,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -61,8 +60,8 @@ public class PaintingToolItem extends Item {
 
 		BlockState blockState = context.getLevel().getBlockState(context.getClickedPos());
 		if (player.isShiftKeyDown()) {
-			boolean opaqueFullCube = blockState.isSolidRender()
-				&& blockState.getBlock().defaultBlockState().isSolidRender();
+			boolean opaqueFullCube = blockState.isSolidRender(context.getLevel(), context.getClickedPos())
+				&& blockState.getBlock().defaultBlockState().isSolidRender(context.getLevel(), context.getClickedPos());
 
 			if (opaqueFullCube || blockState.is(TRContent.BlockTags.NONE_SOLID_COVERS)) {
 				context.getItemInHand().set(TRDataComponentTypes.PAINTING_COVER, blockState);
@@ -96,13 +95,13 @@ public class PaintingToolItem extends Item {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay displayComponent, Consumer<Component> tooltip, TooltipFlag type) {
+	public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag type) {
 		BlockState blockState = getCover(stack);
 		if (blockState != null) {
-			tooltip.accept((Component.translatable(blockState.getBlock().getDescriptionId())).withStyle(ChatFormatting.GRAY));
-			tooltip.accept((Component.translatable("techreborn.tooltip.painting_tool.apply")).withStyle(ChatFormatting.GOLD));
+			tooltip.add((Component.translatable(blockState.getBlock().getDescriptionId())).withStyle(ChatFormatting.GRAY));
+			tooltip.add((Component.translatable("techreborn.tooltip.painting_tool.apply")).withStyle(ChatFormatting.GOLD));
 		} else {
-			tooltip.accept((Component.translatable("techreborn.tooltip.painting_tool.select")).withStyle(ChatFormatting.GOLD));
+			tooltip.add((Component.translatable("techreborn.tooltip.painting_tool.select")).withStyle(ChatFormatting.GOLD));
 		}
 	}
 

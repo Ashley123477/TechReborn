@@ -36,8 +36,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 import reborncore.api.IToolDrop;
 import techreborn.blocks.misc.BlockAlarm;
 import techreborn.init.ModSounds;
@@ -62,24 +62,24 @@ public class AlarmBlockEntity extends BlockEntity
 		}
 
 		if (entity instanceof ServerPlayer serverPlayerEntity) {
-			serverPlayerEntity.sendOverlayMessage(Component.translatable("techreborn.message.alarm")
+			serverPlayerEntity.displayClientMessage(Component.translatable("techreborn.message.alarm")
 											.withStyle(ChatFormatting.GRAY)
 											.append(" Alarm ")
-											.append(String.valueOf(selectedSound)));
+											.append(String.valueOf(selectedSound)), true);
 		}
 	}
 
 	// BlockEntity
 	@Override
-	public void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
 		view.putInt("selectedSound", this.selectedSound);
 	}
 
 	@Override
-	public void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
-		selectedSound = view.getIntOr("selectedSound", 0);
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
+		selectedSound = view.getInt("selectedSound");
 	}
 
 	// Tickable

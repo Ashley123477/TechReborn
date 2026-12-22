@@ -41,7 +41,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '25'
+          java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x ./gradlew
       # The recipes, models and loot tables are generated, they are not in the repository
@@ -66,8 +66,8 @@ jobs:
           version-type: release
           changelog: ${{ github.event.release.body }}
           loaders: neoforge
-          game-versions: 26.1.2
-          java: 25
+          game-versions: 1.21.1
+          java: 21
 
       - name: Publish Tech Reborn
         uses: Kir-Antipov/mc-publish@v3.3
@@ -80,7 +80,7 @@ jobs:
           version-type: release
           changelog: ${{ github.event.release.body }}
           loaders: neoforge
-          game-versions: 26.1.2
-          java: 25
+          game-versions: 1.21.1
+          java: 21
           dependencies: |
             reborn-core-neoforge-unofficial-port(required)

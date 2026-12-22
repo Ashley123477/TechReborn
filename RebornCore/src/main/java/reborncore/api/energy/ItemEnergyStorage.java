@@ -24,98 +24,108 @@
 
 package reborncore.api.energy;
 
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jspecify.annotations.Nullable;
 
 public final class ItemEnergyStorage implements EnergyStorage {
-	private final ItemAccess access;
-	private final Item item;
+	private final ItemStack stack;
 	private final long capacity;
 	private final long maxInsert;
 	private final long maxExtract;
 
-	private ItemEnergyStorage(ItemAccess access, Item item, long capacity, long maxInsert, long maxExtract) {
-		this.access = access;
-		this.item = item;
+	private ItemEnergyStorage(ItemStack stack, long capacity, long maxInsert, long maxExtract) {
+		this.stack = stack;
 		this.capacity = capacity;
 		this.maxInsert = maxInsert;
 		this.maxExtract = maxExtract;
 	}
 
-	public static @Nullable EnergyStorage of(ItemStack stack, ItemAccess access) {
+	public static @Nullable EnergyStorage of(ItemStack stack) {
 		if (stack.getItem() instanceof SimpleEnergyItem energyItem) {
-			return new ItemEnergyStorage(access, stack.getItem(), energyItem.getEnergyCapacity(stack), energyItem.getEnergyMaxInput(stack), energyItem.getEnergyMaxOutput(stack));
+			return new ItemEnergyStorage(stack, energyItem.getEnergyCapacity(stack), energyItem.getEnergyMaxInput(stack), energyItem.getEnergyMaxOutput(stack));
 		}
 		return null;
 	}
 
-	private int count() {
-		return access.getResource().is(item) ? access.getAmount() : 0;
-	}
-
 	private long storedPerItem() {
-		return SimpleEnergyItem.getStoredEnergyUnchecked(access.getResource().toStack());
-	}
-
-	private boolean setPerItem(long energy, int count, TransactionContext transaction) {
-		ItemStack stack = access.getResource().toStack();
-		SimpleEnergyItem.setStoredEnergyUnchecked(stack, energy);
-		ItemResource charged = ItemResource.of(stack);
-
-		try (Transaction nested = Transaction.open(transaction)) {
-			if (access.extract(access.getResource(), count, nested) == count && access.insert(charged, count, nested) == count) {
-				nested.commit();
-				return true;
-			}
-		}
-		return false;
+		return SimpleEnergyItem.getStoredEnergyUnchecked(stack);
 	}
 
 	@Override
 	public boolean supportsInsertion() {
-		return count() > 0 && maxInsert > 0;
+		return !stack.isEmpty() && maxInsert > 0;
 	}
 
 	@Override
-	public long insert(long maxAmount, TransactionContext transaction) {
-		int count = count();
+	public long insert(long maxAmount, boolean simulate) {
+		int count = stack.getCount();
 		if (count == 0) {
 			return 0;
 		}
 		long stored = storedPerItem();
 		long perItem = Math.min(maxAmount / count, Math.min(maxInsert, capacity - stored));
-		return perItem > 0 && setPerItem(stored + perItem, count, transaction) ? perItem * count : 0;
+		if (perItem <= 0) {
+			return 0;
+		}
+		if (!simulate) {
+			SimpleEnergyItem.setStoredEnergyUnchecked(stack, stored + perItem);
+		}
+		return perItem * count;
 	}
 
 	@Override
 	public boolean supportsExtraction() {
-		return count() > 0 && maxExtract > 0;
+		return !stack.isEmpty() && maxExtract > 0;
 	}
 
 	@Override
-	public long extract(long maxAmount, TransactionContext transaction) {
-		int count = count();
+	public long extract(long maxAmount, boolean simulate) {
+		int count = stack.getCount();
 		if (count == 0) {
 			return 0;
 		}
 		long stored = storedPerItem();
 		long perItem = Math.min(maxAmount / count, Math.min(maxExtract, stored));
-		return perItem > 0 && setPerItem(stored - perItem, count, transaction) ? perItem * count : 0;
+		if (perItem <= 0) {
+			return 0;
+		}
+		if (!simulate) {
+			SimpleEnergyItem.setStoredEnergyUnchecked(stack, stored - perItem);
+		}
+		return perItem * count;
+	}
+
+	@Override
+	public boolean canAddForgeEnergy() {
+		// can't split the rest between the items
+		return stack.getCount() == 1;
+	}
+
+	@Override
+	public void addForgeEnergy(long forgeEnergy) {
+		int count = stack.getCount();
+		if (count != 1) {
+			throw new IllegalStateException("Can not settle a transfer with a stack of " + count);
+		}
+		int rate = ForgeEnergy.rate();
+		long total = stack.getOrDefault(REMAINDER_COMPONENT, 0) + forgeEnergy;
+		SimpleEnergyItem.setStoredEnergyUnchecked(stack, storedPerItem() + total / rate);
+
+		int remainder = (int) (total % rate);
+		if (remainder > 0) {
+			stack.set(REMAINDER_COMPONENT, remainder);
+		} else {
+			stack.remove(REMAINDER_COMPONENT);
+		}
 	}
 
 	@Override
 	public long getAmount() {
-		int count = count();
-		return count == 0 ? 0 : count * storedPerItem();
+		return stack.getCount() * storedPerItem();
 	}
 
 	@Override
 	public long getCapacity() {
-		return count() * capacity;
+		return stack.getCount() * capacity;
 	}
 }

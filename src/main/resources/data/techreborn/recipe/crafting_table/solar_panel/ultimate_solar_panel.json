@@ -6,10 +6,10 @@
         "CPC"
     ],
     "key": {
-        "P": "techreborn:industrial_solar_panel",
-        "C": "techreborn:advanced_circuit",
-        "D": "#c:dusts/diamond",
-        "L": "techreborn:reinforced_glass"
+        "P": { "item": "techreborn:industrial_solar_panel" },
+        "C": { "item": "techreborn:advanced_circuit" },
+        "D": { "tag": "c:dusts/diamond" },
+        "L": { "item": "techreborn:reinforced_glass" }
     },
     "result": {
         "id": "techreborn:ultimate_solar_panel"

@@ -28,8 +28,8 @@ import net.minecraft.core.Holder
 import net.minecraft.data.worldgen.features.FeatureUtils
 import net.minecraft.data.worldgen.placement.PlacementUtils
 import net.minecraft.util.valueproviders.IntProvider
-import net.minecraft.util.valueproviders.TrapezoidInt
 import net.minecraft.util.valueproviders.UniformInt
+import net.minecraft.util.valueproviders.WeightedListInt
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.damagesource.DamageEffects
@@ -52,7 +52,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.BlockMatchTes
 import net.minecraft.world.level.levelgen.structure.templatesystem.BlockStateMatchTest
 import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest
 import net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest
-import net.minecraft.util.random.WeightedList
+import net.minecraft.util.random.SimpleWeightedRandomList
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.util.valueproviders.ConstantInt
@@ -165,7 +165,7 @@ class TRDynamicContent {
 			lookup.getOrThrow(WorldGenerator.OIL_LAKE_FEATURE), List.of(
 				RarityFilter.onAverageOnceEvery(20),
 				HeightRangePlacement.of(UniformHeight.of(VerticalAnchor.absolute(0), VerticalAnchor.top())),
-				EnvironmentScanPlacement.scanningFor(Direction.DOWN, BlockPredicate.allOf(BlockPredicate.not(BlockPredicate.ONLY_IN_AIR_PREDICATE), BlockPredicate.insideWorld(new BlockPos(0, -5, 0))), 32),
+				EnvironmentScanPlacement.scanningFor(Direction.DOWN, BlockPredicate.allOf(BlockPredicate.not(BlockPredicate.matchesBlocks(Blocks.AIR, Blocks.CAVE_AIR, Blocks.VOID_AIR)), BlockPredicate.insideWorld(new BlockPos(0, -5, 0))), 32),
 				SurfaceRelativeThresholdFilter.of(Heightmap.Types.OCEAN_FLOOR_WG, Integer.MIN_VALUE, -5)
 			)
 		)
@@ -180,16 +180,27 @@ class TRDynamicContent {
 				SurfaceWaterDepthFilter.forMaxDepth(0),
 				PlacementUtils.HEIGHTMAP_OCEAN_FLOOR,
 				CountPlacement.of(UniformInt.of(1, 6)),
-				RandomOffsetPlacement.horizontal(TrapezoidInt.triangle(6)),
+				RandomOffsetPlacement.horizontal(triangle(6)),
 				PlacementUtils.filteredByBlockSurvival(TRContent.RUBBER_SAPLING),
 				BiomeFilter.biome()
 			)
 		)
 	}
 
+	/**
+	 * The difference of two random numbers between 0 and range, values close to 0 are the most likely.
+	 */
+	private static IntProvider triangle(int range) {
+		def values = SimpleWeightedRandomList.<IntProvider>builder()
+		for (int i = -range; i <= range; i++) {
+			values.add(ConstantInt.of(i), range + 1 - Math.abs(i))
+		}
+		return new WeightedListInt(values.build())
+	}
+
 	// Rubber tree
 	private static ConfiguredFeature createRubberTreeConfiguredFeature() {
-		final WeightedList.Builder<BlockState> logDataPool = WeightedList.<BlockState>builder()
+		final SimpleWeightedRandomList.Builder<BlockState> logDataPool = SimpleWeightedRandomList.<BlockState>builder()
 			.add(TRContent.RUBBER_LOG.defaultBlockState(), 6)
 
 		Arrays.stream(Direction.values())

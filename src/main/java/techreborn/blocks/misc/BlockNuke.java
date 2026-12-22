@@ -25,11 +25,9 @@
 package techreborn.blocks.misc;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Explosion;
@@ -39,8 +37,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.redstone.Orientation;
-import org.jspecify.annotations.Nullable;
 import reborncore.common.BaseBlock;
 import techreborn.config.TechRebornConfig;
 import techreborn.entities.EntityNukePrimed;
@@ -68,7 +64,11 @@ public class BlockNuke extends BaseBlock {
 	}
 
 	@Override
-	public void wasExploded(ServerLevel worldIn, BlockPos pos, Explosion explosionIn) {
+	public void wasExploded(Level worldIn, BlockPos pos, Explosion explosionIn) {
+		if (worldIn.isClientSide()) {
+			return;
+		}
+
 		EntityNukePrimed entitynukeprimed = new EntityNukePrimed(worldIn, (float) pos.getX() + 0.5F,
 				pos.getY(), (float) pos.getZ() + 0.5F, explosionIn.getIndirectSourceEntity());
 		entitynukeprimed.setFuse(worldIn.getRandom().nextInt(TechRebornConfig.nukeFuseTime / 4) + TechRebornConfig.nukeFuseTime / 8);
@@ -76,7 +76,7 @@ public class BlockNuke extends BaseBlock {
 	}
 
 	@Override
-	protected void entityInside(BlockState state, Level worldIn, BlockPos pos, Entity entityIn, InsideBlockEffectApplier handler, boolean bl) {
+	protected void entityInside(BlockState state, Level worldIn, BlockPos pos, Entity entityIn) {
 		if (!worldIn.isClientSide() && entityIn instanceof Projectile projectileEntity) {
 			LivingEntity shooter = null;
 			if (projectileEntity.getOwner() instanceof LivingEntity) {
@@ -99,7 +99,7 @@ public class BlockNuke extends BaseBlock {
 	}
 
 	@Override
-	protected void neighborChanged(BlockState state, Level world, BlockPos pos, Block sourceBlock, @Nullable Orientation wireOrientation, boolean notify) {
+	protected void neighborChanged(BlockState state, Level world, BlockPos pos, Block sourceBlock, BlockPos sourcePos, boolean notify) {
 		if (world.hasNeighborSignal(pos)) {
 			ignite(world, pos, state, null);
 			world.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());

@@ -7,9 +7,9 @@
         "BBB"
     ],
     "key": {
-        "B": "#c:ingots/aluminum",
-        "T": "#c:ingots/tungstensteel",
-        "M": "#c:ingots/brass"
+        "B": { "tag": "c:ingots/aluminum" },
+        "T": { "tag": "c:ingots/tungstensteel" },
+        "M": { "tag": "c:ingots/brass" }
     },
     "result": {
         "id": "techreborn:mixed_metal_ingot",

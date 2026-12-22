@@ -6,8 +6,8 @@
         "H"
     ],
     "key": {
-        "H": "techreborn:insulated_hv_cable",
-        "M": "techreborn:mv_transformer"
+        "H": { "item": "techreborn:insulated_hv_cable" },
+        "M": { "item": "techreborn:mv_transformer" }
     },
     "result": {
         "id": "techreborn:hv_transformer"

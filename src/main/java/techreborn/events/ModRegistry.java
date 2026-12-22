@@ -24,14 +24,13 @@
 
 package techreborn.events;
 
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ShovelItem;
-import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
@@ -83,18 +82,18 @@ public class ModRegistry {
 	}
 
 	private static void registerBlocks() {
-		Arrays.stream(Ores.values()).forEach(value -> RebornRegistry.registerBlock(value.block, settings(value.block)));
-		StorageBlocks.blockStream().forEach(block -> RebornRegistry.registerBlock(block, settings(block)));
+		Arrays.stream(Ores.values()).forEach(value -> RebornRegistry.registerBlock(value.block, new Item.Properties()));
+		StorageBlocks.blockStream().forEach(block -> RebornRegistry.registerBlock(block, new Item.Properties()));
 		Arrays.stream(MachineBlocks.values()).forEach(value -> {
-			RebornRegistry.registerBlock(value.frame, settings(value.frame));
-			RebornRegistry.registerBlock(value.casing, settings(value.casing));
+			RebornRegistry.registerBlock(value.frame, new Item.Properties());
+			RebornRegistry.registerBlock(value.casing, new Item.Properties());
 		});
-		Arrays.stream(SolarPanels.values()).forEach(value -> RebornRegistry.registerBlock(value.block, settings(value.block)));
-		Arrays.stream(StorageUnit.values()).forEach(value -> RebornRegistry.registerBlock(value.block, settings(value.block)));
+		Arrays.stream(SolarPanels.values()).forEach(value -> RebornRegistry.registerBlock(value.block, new Item.Properties()));
+		Arrays.stream(StorageUnit.values()).forEach(value -> RebornRegistry.registerBlock(value.block, new Item.Properties()));
 		Arrays.stream(StorageUnit.values()).map(StorageUnit::getUpgrader).filter(Optional::isPresent).forEach(value -> RebornRegistry.registerItem(value.get()));
-		Arrays.stream(TankUnit.values()).forEach(value -> RebornRegistry.registerBlock(value.block, settings(value.block)));
-		Arrays.stream(Cables.values()).forEach(value -> RebornRegistry.registerBlock(value.block, settings(value.block)));
-		Arrays.stream(Machine.values()).forEach(value -> RebornRegistry.registerBlock(value.block, settings(value.block)));
+		Arrays.stream(TankUnit.values()).forEach(value -> RebornRegistry.registerBlock(value.block, new Item.Properties()));
+		Arrays.stream(Cables.values()).forEach(value -> RebornRegistry.registerBlock(value.block, new Item.Properties()));
+		Arrays.stream(Machine.values()).forEach(value -> RebornRegistry.registerBlock(value.block, new Item.Properties()));
 
 		// Misc. blocks
 		RebornRegistry.registerBlock(TRContent.COMPUTER_CUBE = InitUtils.setup(new BlockComputerCube("computer_cube"), "computer_cube"), settings("computer_cube"));
@@ -122,14 +121,8 @@ public class ModRegistry {
 		TechReborn.LOGGER.debug("TechReborn's Blocks Loaded");
 	}
 
-	private static Item.Properties settings(Block block) {
-		return settings(block.properties().id.identifier().getPath());
-	}
-
 	private static Item.Properties settings(String name) {
-		return TRItemSettings.item(name)
-			.setId(ResourceKey.create(BuiltInRegistries.ITEM.key(), Identifier.fromNamespaceAndPath(TechReborn.MOD_ID, name)))
-			.overrideDescription("block.techreborn." + name);
+		return TRItemSettings.item(name);
 	}
 
 	private static void registerItems() {
@@ -147,71 +140,71 @@ public class ModRegistry {
 			RebornRegistry.registerItem(value.asItem());
 		});
 
-		RebornRegistry.registerItem(TRContent.QUANTUM_HELMET = InitUtils.setup(new QuantumSuitItem(TRArmorMaterials.QUANTUM, ArmorType.HELMET, "quantum_helmet"), "quantum_helmet"));
-		RebornRegistry.registerItem(TRContent.QUANTUM_CHESTPLATE = InitUtils.setup(new QuantumSuitItem(TRArmorMaterials.QUANTUM, ArmorType.CHESTPLATE, "quantum_chestplate"), "quantum_chestplate"));
-		RebornRegistry.registerItem(TRContent.QUANTUM_LEGGINGS = InitUtils.setup(new QuantumSuitItem(TRArmorMaterials.QUANTUM, ArmorType.LEGGINGS, "quantum_leggings"), "quantum_leggings"));
-		RebornRegistry.registerItem(TRContent.QUANTUM_BOOTS = InitUtils.setup(new QuantumSuitItem(TRArmorMaterials.QUANTUM, ArmorType.BOOTS, "quantum_boots"), "quantum_boots"));
+		RebornRegistry.registerItem(TRContent.QUANTUM_HELMET = InitUtils.setup(new QuantumSuitItem(TRArmorMaterials.QUANTUM, ArmorItem.Type.HELMET, "quantum_helmet"), "quantum_helmet"));
+		RebornRegistry.registerItem(TRContent.QUANTUM_CHESTPLATE = InitUtils.setup(new QuantumSuitItem(TRArmorMaterials.QUANTUM, ArmorItem.Type.CHESTPLATE, "quantum_chestplate"), "quantum_chestplate"));
+		RebornRegistry.registerItem(TRContent.QUANTUM_LEGGINGS = InitUtils.setup(new QuantumSuitItem(TRArmorMaterials.QUANTUM, ArmorItem.Type.LEGGINGS, "quantum_leggings"), "quantum_leggings"));
+		RebornRegistry.registerItem(TRContent.QUANTUM_BOOTS = InitUtils.setup(new QuantumSuitItem(TRArmorMaterials.QUANTUM, ArmorItem.Type.BOOTS, "quantum_boots"), "quantum_boots"));
 
-		RebornRegistry.registerItem(TRContent.NANO_HELMET = InitUtils.setup(new NanoSuitItem(TRArmorMaterials.NANO, ArmorType.HELMET, "nano_helmet"), "nano_helmet"));
-		RebornRegistry.registerItem(TRContent.NANO_CHESTPLATE = InitUtils.setup(new NanoSuitItem(TRArmorMaterials.NANO, ArmorType.CHESTPLATE, "nano_chestplate"), "nano_chestplate"));
-		RebornRegistry.registerItem(TRContent.NANO_LEGGINGS = InitUtils.setup(new NanoSuitItem(TRArmorMaterials.NANO, ArmorType.LEGGINGS, "nano_leggings"), "nano_leggings"));
-		RebornRegistry.registerItem(TRContent.NANO_BOOTS = InitUtils.setup(new NanoSuitItem(TRArmorMaterials.NANO, ArmorType.BOOTS, "nano_boots"), "nano_boots"));
+		RebornRegistry.registerItem(TRContent.NANO_HELMET = InitUtils.setup(new NanoSuitItem(TRArmorMaterials.NANO, ArmorItem.Type.HELMET, "nano_helmet"), "nano_helmet"));
+		RebornRegistry.registerItem(TRContent.NANO_CHESTPLATE = InitUtils.setup(new NanoSuitItem(TRArmorMaterials.NANO, ArmorItem.Type.CHESTPLATE, "nano_chestplate"), "nano_chestplate"));
+		RebornRegistry.registerItem(TRContent.NANO_LEGGINGS = InitUtils.setup(new NanoSuitItem(TRArmorMaterials.NANO, ArmorItem.Type.LEGGINGS, "nano_leggings"), "nano_leggings"));
+		RebornRegistry.registerItem(TRContent.NANO_BOOTS = InitUtils.setup(new NanoSuitItem(TRArmorMaterials.NANO, ArmorItem.Type.BOOTS, "nano_boots"), "nano_boots"));
 
 		// Gem armor & tools
 		// Todo: repair with tags
-		RebornRegistry.registerItem(TRContent.BRONZE_SWORD = InitUtils.setup(new Item(TRItemSettings.item("bronze_sword").sword(TRToolTier.BRONZE, 0f, -2f)), "bronze_sword"));
-		RebornRegistry.registerItem(TRContent.BRONZE_PICKAXE = InitUtils.setup(new Item(TRItemSettings.item("bronze_pickaxe").pickaxe(TRToolTier.BRONZE, -2f, -2.8f)), "bronze_pickaxe"));
-		RebornRegistry.registerItem(TRContent.BRONZE_SPADE = InitUtils.setup(new ShovelItem(TRToolTier.BRONZE, -2f, -3f, TRItemSettings.item("bronze_spade")), "bronze_spade"));
-		RebornRegistry.registerItem(TRContent.BRONZE_AXE = InitUtils.setup(new AxeItem(TRToolTier.BRONZE, 3f, -2.9f, TRItemSettings.item("bronze_axe")), "bronze_axe"));
-		RebornRegistry.registerItem(TRContent.BRONZE_HOE = InitUtils.setup(new HoeItem(TRToolTier.BRONZE, -4f, 0f, TRItemSettings.item("bronze_hoe")), "bronze_hoe"));
+		RebornRegistry.registerItem(TRContent.BRONZE_SWORD = InitUtils.setup(new SwordItem(TRToolTier.BRONZE, TRItemSettings.item("bronze_sword").attributes(SwordItem.createAttributes(TRToolTier.BRONZE, 0f, -2f))), "bronze_sword"));
+		RebornRegistry.registerItem(TRContent.BRONZE_PICKAXE = InitUtils.setup(new PickaxeItem(TRToolTier.BRONZE, TRItemSettings.item("bronze_pickaxe").attributes(PickaxeItem.createAttributes(TRToolTier.BRONZE, -2f, -2.8f))), "bronze_pickaxe"));
+		RebornRegistry.registerItem(TRContent.BRONZE_SPADE = InitUtils.setup(new ShovelItem(TRToolTier.BRONZE, TRItemSettings.item("bronze_spade").attributes(ShovelItem.createAttributes(TRToolTier.BRONZE, -2f, -3f))), "bronze_spade"));
+		RebornRegistry.registerItem(TRContent.BRONZE_AXE = InitUtils.setup(new AxeItem(TRToolTier.BRONZE, TRItemSettings.item("bronze_axe").attributes(AxeItem.createAttributes(TRToolTier.BRONZE, 3f, -2.9f))), "bronze_axe"));
+		RebornRegistry.registerItem(TRContent.BRONZE_HOE = InitUtils.setup(new HoeItem(TRToolTier.BRONZE, TRItemSettings.item("bronze_hoe").attributes(HoeItem.createAttributes(TRToolTier.BRONZE, -4f, 0f))), "bronze_hoe"));
 
-		RebornRegistry.registerItem(TRContent.BRONZE_HELMET = InitUtils.setup(new Item(TRItemSettings.item("bronze_helmet").humanoidArmor(TRArmorMaterials.BRONZE, ArmorType.HELMET)), "bronze_helmet"));
-		RebornRegistry.registerItem(TRContent.BRONZE_CHESTPLATE = InitUtils.setup(new Item(TRItemSettings.item("bronze_chestplate").humanoidArmor(TRArmorMaterials.BRONZE, ArmorType.CHESTPLATE)), "bronze_chestplate"));
-		RebornRegistry.registerItem(TRContent.BRONZE_LEGGINGS = InitUtils.setup(new Item(TRItemSettings.item("bronze_leggings").humanoidArmor(TRArmorMaterials.BRONZE, ArmorType.LEGGINGS)), "bronze_leggings"));
-		RebornRegistry.registerItem(TRContent.BRONZE_BOOTS = InitUtils.setup(new Item(TRItemSettings.item("bronze_boots").humanoidArmor(TRArmorMaterials.BRONZE, ArmorType.BOOTS)), "bronze_boots"));
+		RebornRegistry.registerItem(TRContent.BRONZE_HELMET = InitUtils.setup(new ArmorItem(TRArmorMaterials.BRONZE, ArmorItem.Type.HELMET, TRItemSettings.armor("bronze_helmet", TRArmorMaterials.BRONZE, ArmorItem.Type.HELMET)), "bronze_helmet"));
+		RebornRegistry.registerItem(TRContent.BRONZE_CHESTPLATE = InitUtils.setup(new ArmorItem(TRArmorMaterials.BRONZE, ArmorItem.Type.CHESTPLATE, TRItemSettings.armor("bronze_chestplate", TRArmorMaterials.BRONZE, ArmorItem.Type.CHESTPLATE)), "bronze_chestplate"));
+		RebornRegistry.registerItem(TRContent.BRONZE_LEGGINGS = InitUtils.setup(new ArmorItem(TRArmorMaterials.BRONZE, ArmorItem.Type.LEGGINGS, TRItemSettings.armor("bronze_leggings", TRArmorMaterials.BRONZE, ArmorItem.Type.LEGGINGS)), "bronze_leggings"));
+		RebornRegistry.registerItem(TRContent.BRONZE_BOOTS = InitUtils.setup(new ArmorItem(TRArmorMaterials.BRONZE, ArmorItem.Type.BOOTS, TRItemSettings.armor("bronze_boots", TRArmorMaterials.BRONZE, ArmorItem.Type.BOOTS)), "bronze_boots"));
 
-		RebornRegistry.registerItem(TRContent.RUBY_SWORD = InitUtils.setup(new Item(TRItemSettings.item("ruby_sword").sword(TRToolTier.RUBY, 0f, -2f)), "ruby_sword"));
-		RebornRegistry.registerItem(TRContent.RUBY_PICKAXE = InitUtils.setup(new Item(TRItemSettings.item("ruby_pickaxe").pickaxe(TRToolTier.RUBY, -2f, -2.8f)), "ruby_pickaxe"));
-		RebornRegistry.registerItem(TRContent.RUBY_SPADE = InitUtils.setup(new ShovelItem(TRToolTier.RUBY, -2f, -3f, TRItemSettings.item("ruby_spade")), "ruby_spade"));
-		RebornRegistry.registerItem(TRContent.RUBY_AXE = InitUtils.setup(new AxeItem(TRToolTier.RUBY, 3f, -2.9f, TRItemSettings.item("ruby_axe")), "ruby_axe"));
-		RebornRegistry.registerItem(TRContent.RUBY_HOE = InitUtils.setup(new HoeItem(TRToolTier.RUBY, -4f, 0f, TRItemSettings.item("ruby_hoe")), "ruby_hoe"));
+		RebornRegistry.registerItem(TRContent.RUBY_SWORD = InitUtils.setup(new SwordItem(TRToolTier.RUBY, TRItemSettings.item("ruby_sword").attributes(SwordItem.createAttributes(TRToolTier.RUBY, 0f, -2f))), "ruby_sword"));
+		RebornRegistry.registerItem(TRContent.RUBY_PICKAXE = InitUtils.setup(new PickaxeItem(TRToolTier.RUBY, TRItemSettings.item("ruby_pickaxe").attributes(PickaxeItem.createAttributes(TRToolTier.RUBY, -2f, -2.8f))), "ruby_pickaxe"));
+		RebornRegistry.registerItem(TRContent.RUBY_SPADE = InitUtils.setup(new ShovelItem(TRToolTier.RUBY, TRItemSettings.item("ruby_spade").attributes(ShovelItem.createAttributes(TRToolTier.RUBY, -2f, -3f))), "ruby_spade"));
+		RebornRegistry.registerItem(TRContent.RUBY_AXE = InitUtils.setup(new AxeItem(TRToolTier.RUBY, TRItemSettings.item("ruby_axe").attributes(AxeItem.createAttributes(TRToolTier.RUBY, 3f, -2.9f))), "ruby_axe"));
+		RebornRegistry.registerItem(TRContent.RUBY_HOE = InitUtils.setup(new HoeItem(TRToolTier.RUBY, TRItemSettings.item("ruby_hoe").attributes(HoeItem.createAttributes(TRToolTier.RUBY, -4f, 0f))), "ruby_hoe"));
 
-		RebornRegistry.registerItem(TRContent.RUBY_HELMET = InitUtils.setup(new Item(TRItemSettings.item("ruby_helmet").stacksTo(1).humanoidArmor(TRArmorMaterials.RUBY, ArmorType.HELMET)), "ruby_helmet"));
-		RebornRegistry.registerItem(TRContent.RUBY_CHESTPLATE = InitUtils.setup(new Item(TRItemSettings.item("ruby_chestplate").stacksTo(1).humanoidArmor(TRArmorMaterials.RUBY, ArmorType.CHESTPLATE)), "ruby_chestplate"));
-		RebornRegistry.registerItem(TRContent.RUBY_LEGGINGS = InitUtils.setup(new Item(TRItemSettings.item("ruby_leggings").stacksTo(1).humanoidArmor(TRArmorMaterials.RUBY, ArmorType.LEGGINGS)), "ruby_leggings"));
-		RebornRegistry.registerItem(TRContent.RUBY_BOOTS = InitUtils.setup(new Item(TRItemSettings.item("ruby_boots").stacksTo(1).humanoidArmor(TRArmorMaterials.RUBY, ArmorType.BOOTS)), "ruby_boots"));
+		RebornRegistry.registerItem(TRContent.RUBY_HELMET = InitUtils.setup(new ArmorItem(TRArmorMaterials.RUBY, ArmorItem.Type.HELMET, TRItemSettings.armor("ruby_helmet", TRArmorMaterials.RUBY, ArmorItem.Type.HELMET)), "ruby_helmet"));
+		RebornRegistry.registerItem(TRContent.RUBY_CHESTPLATE = InitUtils.setup(new ArmorItem(TRArmorMaterials.RUBY, ArmorItem.Type.CHESTPLATE, TRItemSettings.armor("ruby_chestplate", TRArmorMaterials.RUBY, ArmorItem.Type.CHESTPLATE)), "ruby_chestplate"));
+		RebornRegistry.registerItem(TRContent.RUBY_LEGGINGS = InitUtils.setup(new ArmorItem(TRArmorMaterials.RUBY, ArmorItem.Type.LEGGINGS, TRItemSettings.armor("ruby_leggings", TRArmorMaterials.RUBY, ArmorItem.Type.LEGGINGS)), "ruby_leggings"));
+		RebornRegistry.registerItem(TRContent.RUBY_BOOTS = InitUtils.setup(new ArmorItem(TRArmorMaterials.RUBY, ArmorItem.Type.BOOTS, TRItemSettings.armor("ruby_boots", TRArmorMaterials.RUBY, ArmorItem.Type.BOOTS)), "ruby_boots"));
 
-		RebornRegistry.registerItem(TRContent.SAPPHIRE_SWORD = InitUtils.setup(new Item(TRItemSettings.item("sapphire_sword").sword(TRToolTier.SAPPHIRE, 0f, -2f)), "sapphire_sword"));
-		RebornRegistry.registerItem(TRContent.SAPPHIRE_PICKAXE = InitUtils.setup(new Item(TRItemSettings.item("sapphire_pickaxe").pickaxe(TRToolTier.SAPPHIRE, -2f, -2.8f)), "sapphire_pickaxe"));
-		RebornRegistry.registerItem(TRContent.SAPPHIRE_SPADE = InitUtils.setup(new ShovelItem(TRToolTier.SAPPHIRE, -2f, -3f, TRItemSettings.item("sapphire_spade")), "sapphire_spade"));
-		RebornRegistry.registerItem(TRContent.SAPPHIRE_AXE = InitUtils.setup(new AxeItem(TRToolTier.SAPPHIRE, 3f, -2.9f, TRItemSettings.item("sapphire_axe")), "sapphire_axe"));
-		RebornRegistry.registerItem(TRContent.SAPPHIRE_HOE = InitUtils.setup(new HoeItem(TRToolTier.SAPPHIRE, -4f, 0f, TRItemSettings.item("sapphire_hoe")), "sapphire_hoe"));
+		RebornRegistry.registerItem(TRContent.SAPPHIRE_SWORD = InitUtils.setup(new SwordItem(TRToolTier.SAPPHIRE, TRItemSettings.item("sapphire_sword").attributes(SwordItem.createAttributes(TRToolTier.SAPPHIRE, 0f, -2f))), "sapphire_sword"));
+		RebornRegistry.registerItem(TRContent.SAPPHIRE_PICKAXE = InitUtils.setup(new PickaxeItem(TRToolTier.SAPPHIRE, TRItemSettings.item("sapphire_pickaxe").attributes(PickaxeItem.createAttributes(TRToolTier.SAPPHIRE, -2f, -2.8f))), "sapphire_pickaxe"));
+		RebornRegistry.registerItem(TRContent.SAPPHIRE_SPADE = InitUtils.setup(new ShovelItem(TRToolTier.SAPPHIRE, TRItemSettings.item("sapphire_spade").attributes(ShovelItem.createAttributes(TRToolTier.SAPPHIRE, -2f, -3f))), "sapphire_spade"));
+		RebornRegistry.registerItem(TRContent.SAPPHIRE_AXE = InitUtils.setup(new AxeItem(TRToolTier.SAPPHIRE, TRItemSettings.item("sapphire_axe").attributes(AxeItem.createAttributes(TRToolTier.SAPPHIRE, 3f, -2.9f))), "sapphire_axe"));
+		RebornRegistry.registerItem(TRContent.SAPPHIRE_HOE = InitUtils.setup(new HoeItem(TRToolTier.SAPPHIRE, TRItemSettings.item("sapphire_hoe").attributes(HoeItem.createAttributes(TRToolTier.SAPPHIRE, -4f, 0f))), "sapphire_hoe"));
 
-		RebornRegistry.registerItem(TRContent.SAPPHIRE_HELMET = InitUtils.setup(new Item(TRItemSettings.item("sapphire_helmet").stacksTo(1).humanoidArmor(TRArmorMaterials.SAPPHIRE, ArmorType.HELMET)), "sapphire_helmet"));
-		RebornRegistry.registerItem(TRContent.SAPPHIRE_CHESTPLATE = InitUtils.setup(new Item(TRItemSettings.item("sapphire_chestplate").stacksTo(1).humanoidArmor(TRArmorMaterials.SAPPHIRE, ArmorType.CHESTPLATE)), "sapphire_chestplate"));
-		RebornRegistry.registerItem(TRContent.SAPPHIRE_LEGGINGS = InitUtils.setup(new Item(TRItemSettings.item("sapphire_leggings").stacksTo(1).humanoidArmor(TRArmorMaterials.SAPPHIRE, ArmorType.LEGGINGS)), "sapphire_leggings"));
-		RebornRegistry.registerItem(TRContent.SAPPHIRE_BOOTS = InitUtils.setup(new Item(TRItemSettings.item("sapphire_boots").stacksTo(1).humanoidArmor(TRArmorMaterials.SAPPHIRE, ArmorType.BOOTS)), "sapphire_boots"));
+		RebornRegistry.registerItem(TRContent.SAPPHIRE_HELMET = InitUtils.setup(new ArmorItem(TRArmorMaterials.SAPPHIRE, ArmorItem.Type.HELMET, TRItemSettings.armor("sapphire_helmet", TRArmorMaterials.SAPPHIRE, ArmorItem.Type.HELMET)), "sapphire_helmet"));
+		RebornRegistry.registerItem(TRContent.SAPPHIRE_CHESTPLATE = InitUtils.setup(new ArmorItem(TRArmorMaterials.SAPPHIRE, ArmorItem.Type.CHESTPLATE, TRItemSettings.armor("sapphire_chestplate", TRArmorMaterials.SAPPHIRE, ArmorItem.Type.CHESTPLATE)), "sapphire_chestplate"));
+		RebornRegistry.registerItem(TRContent.SAPPHIRE_LEGGINGS = InitUtils.setup(new ArmorItem(TRArmorMaterials.SAPPHIRE, ArmorItem.Type.LEGGINGS, TRItemSettings.armor("sapphire_leggings", TRArmorMaterials.SAPPHIRE, ArmorItem.Type.LEGGINGS)), "sapphire_leggings"));
+		RebornRegistry.registerItem(TRContent.SAPPHIRE_BOOTS = InitUtils.setup(new ArmorItem(TRArmorMaterials.SAPPHIRE, ArmorItem.Type.BOOTS, TRItemSettings.armor("sapphire_boots", TRArmorMaterials.SAPPHIRE, ArmorItem.Type.BOOTS)), "sapphire_boots"));
 
-		RebornRegistry.registerItem(TRContent.PERIDOT_SWORD = InitUtils.setup(new Item(TRItemSettings.item("peridot_sword").sword(TRToolTier.PERIDOT, 0f, -2f)), "peridot_sword"));
-		RebornRegistry.registerItem(TRContent.PERIDOT_PICKAXE = InitUtils.setup(new Item(TRItemSettings.item("peridot_pickaxe").pickaxe(TRToolTier.PERIDOT, -2f, -2.8f)), "peridot_pickaxe"));
-		RebornRegistry.registerItem(TRContent.PERIDOT_SPADE = InitUtils.setup(new ShovelItem(TRToolTier.PERIDOT, -2f, -3f, TRItemSettings.item("peridot_spade")), "peridot_spade"));
-		RebornRegistry.registerItem(TRContent.PERIDOT_AXE = InitUtils.setup(new AxeItem(TRToolTier.PERIDOT, 3f, -2.9f, TRItemSettings.item("peridot_axe")), "peridot_axe"));
-		RebornRegistry.registerItem(TRContent.PERIDOT_HOE = InitUtils.setup(new HoeItem(TRToolTier.PERIDOT, -4f, 0f, TRItemSettings.item("peridot_hoe")), "peridot_hoe"));
+		RebornRegistry.registerItem(TRContent.PERIDOT_SWORD = InitUtils.setup(new SwordItem(TRToolTier.PERIDOT, TRItemSettings.item("peridot_sword").attributes(SwordItem.createAttributes(TRToolTier.PERIDOT, 0f, -2f))), "peridot_sword"));
+		RebornRegistry.registerItem(TRContent.PERIDOT_PICKAXE = InitUtils.setup(new PickaxeItem(TRToolTier.PERIDOT, TRItemSettings.item("peridot_pickaxe").attributes(PickaxeItem.createAttributes(TRToolTier.PERIDOT, -2f, -2.8f))), "peridot_pickaxe"));
+		RebornRegistry.registerItem(TRContent.PERIDOT_SPADE = InitUtils.setup(new ShovelItem(TRToolTier.PERIDOT, TRItemSettings.item("peridot_spade").attributes(ShovelItem.createAttributes(TRToolTier.PERIDOT, -2f, -3f))), "peridot_spade"));
+		RebornRegistry.registerItem(TRContent.PERIDOT_AXE = InitUtils.setup(new AxeItem(TRToolTier.PERIDOT, TRItemSettings.item("peridot_axe").attributes(AxeItem.createAttributes(TRToolTier.PERIDOT, 3f, -2.9f))), "peridot_axe"));
+		RebornRegistry.registerItem(TRContent.PERIDOT_HOE = InitUtils.setup(new HoeItem(TRToolTier.PERIDOT, TRItemSettings.item("peridot_hoe").attributes(HoeItem.createAttributes(TRToolTier.PERIDOT, -4f, 0f))), "peridot_hoe"));
 
-		RebornRegistry.registerItem(TRContent.PERIDOT_HELMET = InitUtils.setup(new Item(TRItemSettings.item("peridot_helmet").stacksTo(1).humanoidArmor(TRArmorMaterials.PERIDOT, ArmorType.HELMET)), "peridot_helmet"));
-		RebornRegistry.registerItem(TRContent.PERIDOT_CHESTPLATE = InitUtils.setup(new Item(TRItemSettings.item("peridot_chestplate").stacksTo(1).humanoidArmor(TRArmorMaterials.PERIDOT, ArmorType.CHESTPLATE)), "peridot_chestplate"));
-		RebornRegistry.registerItem(TRContent.PERIDOT_LEGGINGS = InitUtils.setup(new Item(TRItemSettings.item("peridot_leggings").stacksTo(1).humanoidArmor(TRArmorMaterials.PERIDOT, ArmorType.LEGGINGS)), "peridot_leggings"));
-		RebornRegistry.registerItem(TRContent.PERIDOT_BOOTS = InitUtils.setup(new Item(TRItemSettings.item("peridot_boots").stacksTo(1).humanoidArmor(TRArmorMaterials.PERIDOT, ArmorType.BOOTS)), "peridot_boots"));
+		RebornRegistry.registerItem(TRContent.PERIDOT_HELMET = InitUtils.setup(new ArmorItem(TRArmorMaterials.PERIDOT, ArmorItem.Type.HELMET, TRItemSettings.armor("peridot_helmet", TRArmorMaterials.PERIDOT, ArmorItem.Type.HELMET)), "peridot_helmet"));
+		RebornRegistry.registerItem(TRContent.PERIDOT_CHESTPLATE = InitUtils.setup(new ArmorItem(TRArmorMaterials.PERIDOT, ArmorItem.Type.CHESTPLATE, TRItemSettings.armor("peridot_chestplate", TRArmorMaterials.PERIDOT, ArmorItem.Type.CHESTPLATE)), "peridot_chestplate"));
+		RebornRegistry.registerItem(TRContent.PERIDOT_LEGGINGS = InitUtils.setup(new ArmorItem(TRArmorMaterials.PERIDOT, ArmorItem.Type.LEGGINGS, TRItemSettings.armor("peridot_leggings", TRArmorMaterials.PERIDOT, ArmorItem.Type.LEGGINGS)), "peridot_leggings"));
+		RebornRegistry.registerItem(TRContent.PERIDOT_BOOTS = InitUtils.setup(new ArmorItem(TRArmorMaterials.PERIDOT, ArmorItem.Type.BOOTS, TRItemSettings.armor("peridot_boots", TRArmorMaterials.PERIDOT, ArmorItem.Type.BOOTS)), "peridot_boots"));
 
-		RebornRegistry.registerItem(TRContent.SILVER_HELMET = InitUtils.setup(new Item(TRItemSettings.item("silver_helmet").stacksTo(1).humanoidArmor(TRArmorMaterials.SILVER, ArmorType.HELMET)), "silver_helmet"));
-		RebornRegistry.registerItem(TRContent.SILVER_CHESTPLATE = InitUtils.setup(new Item(TRItemSettings.item("silver_chestplate").stacksTo(1).humanoidArmor(TRArmorMaterials.SILVER, ArmorType.CHESTPLATE)), "silver_chestplate"));
-		RebornRegistry.registerItem(TRContent.SILVER_LEGGINGS = InitUtils.setup(new Item(TRItemSettings.item("silver_leggings").stacksTo(1).humanoidArmor(TRArmorMaterials.SILVER, ArmorType.LEGGINGS)), "silver_leggings"));
-		RebornRegistry.registerItem(TRContent.SILVER_BOOTS = InitUtils.setup(new Item(TRItemSettings.item("silver_boots").stacksTo(1).humanoidArmor(TRArmorMaterials.SILVER, ArmorType.BOOTS)), "silver_boots"));
+		RebornRegistry.registerItem(TRContent.SILVER_HELMET = InitUtils.setup(new ArmorItem(TRArmorMaterials.SILVER, ArmorItem.Type.HELMET, TRItemSettings.armor("silver_helmet", TRArmorMaterials.SILVER, ArmorItem.Type.HELMET)), "silver_helmet"));
+		RebornRegistry.registerItem(TRContent.SILVER_CHESTPLATE = InitUtils.setup(new ArmorItem(TRArmorMaterials.SILVER, ArmorItem.Type.CHESTPLATE, TRItemSettings.armor("silver_chestplate", TRArmorMaterials.SILVER, ArmorItem.Type.CHESTPLATE)), "silver_chestplate"));
+		RebornRegistry.registerItem(TRContent.SILVER_LEGGINGS = InitUtils.setup(new ArmorItem(TRArmorMaterials.SILVER, ArmorItem.Type.LEGGINGS, TRItemSettings.armor("silver_leggings", TRArmorMaterials.SILVER, ArmorItem.Type.LEGGINGS)), "silver_leggings"));
+		RebornRegistry.registerItem(TRContent.SILVER_BOOTS = InitUtils.setup(new ArmorItem(TRArmorMaterials.SILVER, ArmorItem.Type.BOOTS, TRItemSettings.armor("silver_boots", TRArmorMaterials.SILVER, ArmorItem.Type.BOOTS)), "silver_boots"));
 
-		RebornRegistry.registerItem(TRContent.STEEL_HELMET = InitUtils.setup(new Item(TRItemSettings.item("steel_helmet").stacksTo(1).humanoidArmor(TRArmorMaterials.STEEL, ArmorType.HELMET)), "steel_helmet"));
-		RebornRegistry.registerItem(TRContent.STEEL_CHESTPLATE = InitUtils.setup(new Item(TRItemSettings.item("steel_chestplate").stacksTo(1).humanoidArmor(TRArmorMaterials.STEEL, ArmorType.CHESTPLATE)), "steel_chestplate"));
-		RebornRegistry.registerItem(TRContent.STEEL_LEGGINGS = InitUtils.setup(new Item(TRItemSettings.item("steel_leggings").stacksTo(1).humanoidArmor(TRArmorMaterials.STEEL, ArmorType.LEGGINGS)), "steel_leggings"));
-		RebornRegistry.registerItem(TRContent.STEEL_BOOTS = InitUtils.setup(new Item(TRItemSettings.item("steel_boots").stacksTo(1).humanoidArmor(TRArmorMaterials.STEEL, ArmorType.BOOTS)), "steel_boots"));
+		RebornRegistry.registerItem(TRContent.STEEL_HELMET = InitUtils.setup(new ArmorItem(TRArmorMaterials.STEEL, ArmorItem.Type.HELMET, TRItemSettings.armor("steel_helmet", TRArmorMaterials.STEEL, ArmorItem.Type.HELMET)), "steel_helmet"));
+		RebornRegistry.registerItem(TRContent.STEEL_CHESTPLATE = InitUtils.setup(new ArmorItem(TRArmorMaterials.STEEL, ArmorItem.Type.CHESTPLATE, TRItemSettings.armor("steel_chestplate", TRArmorMaterials.STEEL, ArmorItem.Type.CHESTPLATE)), "steel_chestplate"));
+		RebornRegistry.registerItem(TRContent.STEEL_LEGGINGS = InitUtils.setup(new ArmorItem(TRArmorMaterials.STEEL, ArmorItem.Type.LEGGINGS, TRItemSettings.armor("steel_leggings", TRArmorMaterials.STEEL, ArmorItem.Type.LEGGINGS)), "steel_leggings"));
+		RebornRegistry.registerItem(TRContent.STEEL_BOOTS = InitUtils.setup(new ArmorItem(TRArmorMaterials.STEEL, ArmorItem.Type.BOOTS, TRItemSettings.armor("steel_boots", TRArmorMaterials.STEEL, ArmorItem.Type.BOOTS)), "steel_boots"));
 
 		// Battery
 		RebornRegistry.registerItem(TRContent.RED_CELL_BATTERY = InitUtils.setup(new BatteryItem(TechRebornConfig.redCellBatteryMaxCharge, RcEnergyTier.LOW, TechRebornConfig.redCellBatteryIORate, "red_cell_battery"), "red_cell_battery"));
@@ -279,6 +272,6 @@ public class ModRegistry {
 		TransferCapabilities.registerEnergy(event,
 			(blockEntity, side) -> blockEntity instanceof ReactorChamberBlockEntity chamber ? chamber.getSideEnergyStorage(side) : null,
 			TRContent.Machine.REACTOR_CHAMBER.block);
-		event.registerItem(Capabilities.Fluid.ITEM, (stack, access) -> new CellItem.CellStorage(access), TRContent.Cells.values());
+		event.registerItem(Capabilities.FluidHandler.ITEM, (stack, context) -> new CellItem.CellStorage(stack), TRContent.Cells.values());
 	}
 }

@@ -6,10 +6,10 @@
         "GCG"
     ],
     "key": {
-        "C": "techreborn:electronic_circuit",
-        "T": "techreborn:mv_transformer",
-        "G": "minecraft:glass",
-        "W": "techreborn:insulated_gold_cable"
+        "C": { "item": "techreborn:electronic_circuit" },
+        "T": { "item": "techreborn:mv_transformer" },
+        "G": { "item": "minecraft:glass" },
+        "W": { "item": "techreborn:insulated_gold_cable" }
     },
     "result": {
         "id": "techreborn:transformer_upgrade"

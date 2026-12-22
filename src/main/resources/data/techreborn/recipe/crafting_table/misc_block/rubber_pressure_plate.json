@@ -5,7 +5,7 @@
         "##"
     ],
     "key": {
-        "#": "techreborn:rubber_planks"
+        "#": { "item": "techreborn:rubber_planks" }
     },
     "result": {
         "id": "techreborn:rubber_pressure_plate"

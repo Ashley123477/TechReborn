@@ -31,7 +31,6 @@ import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
 import reborncore.common.powerSystem.RcEnergyItem;
 import reborncore.common.recipes.IRecipeInput;
 import reborncore.api.energy.EnergyStorage;
@@ -152,8 +151,10 @@ public class ItemUtils {
 		}
 		ItemStack stack1Copy = stack1.copy();
 		stack1Copy.remove(EnergyStorage.ENERGY_COMPONENT);
+		stack1Copy.remove(EnergyStorage.REMAINDER_COMPONENT);
 		ItemStack stack2Copy = stack2.copy();
 		stack2Copy.remove(EnergyStorage.ENERGY_COMPONENT);
+		stack2Copy.remove(EnergyStorage.REMAINDER_COMPONENT);
 
 		return ItemStack.isSameItemSameComponents(stack1Copy, stack2Copy);
 	}
@@ -225,7 +226,7 @@ public class ItemUtils {
 			throw new IllegalArgumentException("Failed to locate current stack in the player inventory.");
 		}
 
-		EnergyStorage sourceStorage = EnergyStorage.find(ItemAccess.forPlayerSlot(player, sourceSlot));
+		EnergyStorage sourceStorage = EnergyStorage.find(itemStack);
 
 		if (sourceStorage == null) {
 			return;
@@ -240,9 +241,8 @@ public class ItemUtils {
 
 			EnergyStorage.move(
 					sourceStorage,
-					EnergyStorage.find(ItemAccess.forPlayerSlot(player, i)),
-					maxOutput,
-					null
+					EnergyStorage.find(invStack),
+					maxOutput
 			);
 		}
 	}

@@ -24,10 +24,10 @@
 
 package techreborn.client.gui;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
-import org.joml.Matrix3x2fStack;
 import reborncore.client.gui.GuiBase;
 import reborncore.common.powerSystem.PowerSystem;
 import reborncore.common.screen.BuiltScreenHandler;
@@ -43,8 +43,8 @@ public class GuiIDSU extends GuiBase<BuiltScreenHandler> {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor drawContext, final int mouseX, final int mouseY, final float f) {
-		super.extractBackground(drawContext, mouseX, mouseY, f);
+	protected void renderBg(GuiGraphics drawContext, final float f, final int mouseX, final int mouseY) {
+		super.renderBg(drawContext, f, mouseX, mouseY);
 		final Layer layer = Layer.BACKGROUND;
 
 		drawSlot(drawContext, 62, 45, layer);
@@ -53,14 +53,14 @@ public class GuiIDSU extends GuiBase<BuiltScreenHandler> {
 	}
 
 	@Override
-	protected void extractLabels(GuiGraphicsExtractor drawContext, final int mouseX, final int mouseY) {
-		super.extractLabels(drawContext, mouseX, mouseY);
+	protected void renderLabels(GuiGraphics drawContext, final int mouseX, final int mouseY) {
+		super.renderLabels(drawContext, mouseX, mouseY);
 		final Layer layer = Layer.FOREGROUND;
 
-		Matrix3x2fStack matrices = drawContext.pose();
+		PoseStack matrices = drawContext.pose();
 
-		matrices.pushMatrix();
-		matrices.scale(0.6f, 0.6f);
+		matrices.pushPose();
+		matrices.scale(0.6f, 0.6f, 1f);
 
 		Component text = Component.literal(PowerSystem.getLocalizedPowerNoSuffix(idsu.getEnergy()))
 				.append("/")
@@ -70,7 +70,7 @@ public class GuiIDSU extends GuiBase<BuiltScreenHandler> {
 
 		drawCentredText(drawContext, text, 35, 0xff000000, 58, layer);
 
-		matrices.popMatrix();
+		matrices.popPose();
 
 		builder.drawMultiEnergyBar(drawContext, this, 81, 28, (int) idsu.getEnergy(), (int) idsu.getMaxStoredPower(), mouseX, mouseY, 0, layer);
 	}

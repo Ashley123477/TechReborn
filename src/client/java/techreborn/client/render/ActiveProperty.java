@@ -24,15 +24,12 @@
 
 package techreborn.client.render;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.MapCodec;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.item.properties.select.SelectItemModelProperty;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 import reborncore.api.energy.SimpleEnergyItem;
 import techreborn.TechReborn;
 import techreborn.component.TRDataComponentTypes;
@@ -42,17 +39,17 @@ import techreborn.items.armor.BatpackItem;
 import techreborn.items.tool.ChainsawItem;
 import techreborn.items.tool.industrial.NanosaberItem;
 
-public record ActiveProperty() implements SelectItemModelProperty<PowerType> {
-	public static Identifier ID = Identifier.fromNamespaceAndPath(TechReborn.MOD_ID, "active");
-	public static Codec<PowerType> VALUE_CODEC = PowerType.CODEC;
-	public static final SelectItemModelProperty.Type<ActiveProperty, PowerType> TYPE = SelectItemModelProperty.Type.create(
-		MapCodec.unit(new ActiveProperty()), PowerType.CODEC
-	);
+public class ActiveProperty {
+	public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(TechReborn.MOD_ID, "active");
 
-	@Override
-	public PowerType get(
-		ItemStack stack, ClientLevel world, LivingEntity entity, int seed, ItemDisplayContext mode
-	) {
+	private ActiveProperty() {
+	}
+
+	public static void register() {
+		ItemProperties.registerGeneric(ID, (stack, level, entity, seed) -> get(stack, entity).getPredicateValue());
+	}
+
+	private static PowerType get(ItemStack stack, @Nullable LivingEntity entity) {
 		Item item = stack.getItem();
 		if (item instanceof NanosaberItem nanosaber) {
 			if (stack.get(TRDataComponentTypes.IS_ACTIVE) != Boolean.TRUE) return PowerType.OFF;
@@ -68,15 +65,5 @@ public record ActiveProperty() implements SelectItemModelProperty<PowerType> {
 			return stack.get(TRDataComponentTypes.FREQUENCY_TRANSMITTER) == null ? PowerType.OFF : PowerType.ON;
 		}
 		return PowerType.OFF;
-	}
-
-	@Override
-	public SelectItemModelProperty.Type<ActiveProperty, PowerType> type() {
-		return TYPE;
-	}
-
-	@Override
-	public Codec<PowerType> valueCodec() {
-		return VALUE_CODEC;
 	}
 }

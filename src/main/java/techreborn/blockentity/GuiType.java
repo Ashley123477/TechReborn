@@ -30,7 +30,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -100,7 +100,7 @@ import techreborn.blockentity.storage.fluid.TankUnitBaseBlockEntity;
 import techreborn.blockentity.storage.item.StorageUnitBaseBlockEntity;
 
 
-public record GuiType<T extends BlockEntity>(Identifier identifier, MenuType<BuiltScreenHandler> screenHandlerType) implements IMachineGuiHandler {
+public record GuiType<T extends BlockEntity>(ResourceLocation identifier, MenuType<BuiltScreenHandler> screenHandlerType) implements IMachineGuiHandler {
 	public static final GuiType<AdjustableSUBlockEntity> AESU = register("aesu");
 	public static final GuiType<IronAlloyFurnaceBlockEntity> ALLOY_FURNACE = register("alloy_furnace");
 	public static final GuiType<AlloySmelterBlockEntity> ALLOY_SMELTER = register("alloy_smelter");
@@ -156,12 +156,12 @@ public record GuiType<T extends BlockEntity>(Identifier identifier, MenuType<Bui
 
 
 	private static <T extends BlockEntity> GuiType<T> register(String path) {
-		var id = Identifier.fromNamespaceAndPath("techreborn", path);
+		var id = ResourceLocation.fromNamespaceAndPath("techreborn", path);
 		var screenHandlerType = Registry.register(BuiltInRegistries.MENU, id, IMenuTypeExtension.create(getScreenHandlerFactory(id)));
 		return new GuiType<>(id, screenHandlerType);
 	}
 
-	private static IContainerFactory<BuiltScreenHandler> getScreenHandlerFactory(Identifier identifier) {
+	private static IContainerFactory<BuiltScreenHandler> getScreenHandlerFactory(ResourceLocation identifier) {
 		return (syncId, playerInventory, buf) -> {
 			ScreenHandlerData payload = ScreenHandlerData.PACKET_CODEC.decode(buf);
 			if (!payload.isWithinDistance(playerInventory.player, 16)) {
@@ -172,7 +172,7 @@ public record GuiType<T extends BlockEntity>(Identifier identifier, MenuType<Bui
 			BuiltScreenHandler screenHandler = ((BuiltScreenHandlerProvider) blockEntity).createScreenHandler(syncId, playerInventory.player);
 
 			//noinspection unchecked
-			screenHandler.setType((MenuType<BuiltScreenHandler>) BuiltInRegistries.MENU.getValue(identifier));
+			screenHandler.setType((MenuType<BuiltScreenHandler>) BuiltInRegistries.MENU.get(identifier));
 			return screenHandler;
 		};
 	}
@@ -213,7 +213,7 @@ public record GuiType<T extends BlockEntity>(Identifier identifier, MenuType<Bui
 		);
 	}
 
-	public Identifier getIdentifier() {
+	public ResourceLocation getIdentifier() {
 		return identifier;
 	}
 

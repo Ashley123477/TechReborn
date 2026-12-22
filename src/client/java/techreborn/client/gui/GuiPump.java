@@ -24,10 +24,10 @@
 
 package techreborn.client.gui;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 import reborncore.client.gui.GuiBase;
 import reborncore.client.gui.widget.GuiButtonUpDown;
 import reborncore.common.screen.BuiltScreenHandler;
@@ -60,16 +60,16 @@ public class GuiPump extends GuiBase<BuiltScreenHandler> {
 	}
 
 	private void onClickDepth(int amount) {
-		ClientPacketDistributor.sendToServer(new PumpDepthPayload(blockEntity.getBlockPos(), amount));
+		PacketDistributor.sendToServer(new PumpDepthPayload(blockEntity.getBlockPos(), amount));
 	}
 
 	private void onClick(int amount) {
-		ClientPacketDistributor.sendToServer(new PumpRangePayload(blockEntity.getBlockPos(), amount));
+		PacketDistributor.sendToServer(new PumpRangePayload(blockEntity.getBlockPos(), amount));
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor drawContext, final int mouseX, final int mouseY, final float partialTicks) {
-		super.extractBackground(drawContext, mouseX, mouseY, partialTicks);
+	protected void renderBg(GuiGraphics drawContext, final float partialTicks, final int mouseX, final int mouseY) {
+		super.renderBg(drawContext, partialTicks, mouseX, mouseY);
 		final Layer layer = Layer.BACKGROUND;
 
 		if (hideGuiElements()) return;
@@ -91,8 +91,8 @@ public class GuiPump extends GuiBase<BuiltScreenHandler> {
 	}
 
 	@Override
-	protected void extractLabels(GuiGraphicsExtractor drawContext, final int mouseX, final int mouseY) {
-		super.extractLabels(drawContext, mouseX, mouseY);
+	protected void renderLabels(GuiGraphics drawContext, final int mouseX, final int mouseY) {
+		super.renderLabels(drawContext, mouseX, mouseY);
 		final Layer layer = Layer.FOREGROUND;
 
 		builder.drawTank(drawContext, this, 33, 25, mouseX, mouseY, blockEntity.getTank().getFluidInstance(), blockEntity.getTank().getFluidValueCapacity(), blockEntity.getTank().isEmpty(), layer);

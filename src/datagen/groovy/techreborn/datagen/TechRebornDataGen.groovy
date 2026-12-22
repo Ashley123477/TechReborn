@@ -35,10 +35,12 @@ import net.neoforged.fml.common.Mod
 import net.neoforged.neoforge.data.event.GatherDataEvent
 import net.neoforged.neoforge.registries.RegisterEvent
 import techreborn.TechReborn
+import org.codehaus.groovy.runtime.InvokerHelper
 import techreborn.datagen.advancement.TRAdvancementProvider
 import techreborn.datagen.compat.Ae2
 import techreborn.datagen.loottables.BlockLootTableProvider
 import techreborn.datagen.models.ModelProvider
+import techreborn.datagen.recipes.TechRebornRecipesProvider
 import techreborn.datagen.recipes.crafting.CraftingRecipesProvider
 import techreborn.datagen.recipes.machine.alloy_smelter.AlloySmelterRecipesProvider
 import techreborn.datagen.recipes.machine.assembling_machine.AssemblingMachineRecipesProvider
@@ -71,6 +73,13 @@ import techreborn.datagen.dynamic.TRDynamicProvider
 
 @Mod("techreborn_datagen")
 class TechRebornDataGen {
+	static {
+		// Groovy is loaded outside of the mod layer, it has to be told about the mods before it can access their fields.
+		TechRebornDataGen.module.layer.modules().each {
+			InvokerHelper.invokeMethod(GroovyObject.module, "addReads", it)
+		}
+	}
+
 	TechRebornDataGen(IEventBus modBus) {
 		modBus.register(this)
 	}
@@ -83,41 +92,44 @@ class TechRebornDataGen {
 	}
 
 	@SubscribeEvent
-	void onInitializeDataGenerator(GatherDataEvent.Client event) {
+	void onInitializeDataGenerator(GatherDataEvent event) {
 		def add = { GatherDataEvent.DataProviderFromOutputLookup factory ->
 			event.createProvider factory
 		}
+		def addRecipes = { GatherDataEvent.DataProviderFromOutputLookup<TechRebornRecipesProvider> factory ->
+			event.createProvider { output, lookup -> factory.create(output, lookup).named() }
+		}
 
-		add TRItemTagProvider::new
-		add TRPointOfInterestTagProvider::new
-
-		add TRBlockTagProvider::new
+		def fileHelper = event.getExistingFileHelper()
+		def blockTags = event.createProvider { output, lookup -> new TRBlockTagProvider(output, lookup, fileHelper) }
+		add { output, lookup -> new TRItemTagProvider(output, lookup, blockTags.contentsGetter(), fileHelper) }
+		add { output, lookup -> new TRPointOfInterestTagProvider(output, lookup, fileHelper) }
 		// tags before all else, very important!!
-		add SmeltingRecipesProvider::new
-		add CraftingRecipesProvider::new
+		addRecipes SmeltingRecipesProvider::new
+		addRecipes CraftingRecipesProvider::new
 
-		add GrinderRecipesProvider::new
-		add CompressorRecipesProvider::new
-		add ExtractorRecipesProvider::new
-		add FluidReplicatorRecipesProvider::new
-		add ChemicalReactorRecipesProvider::new
-		add AssemblingMachineRecipesProvider::new
-		add BlastFurnaceRecipesProvider::new
-		add CentrifugeRecipesProvider::new
-		add IndustrialGrinderRecipesProvider::new
-		add IndustrialSawmillRecipesProvider::new
-		add ImplosionCompressorRecipesProvider::new
-		add IndustrialElectrolyzerRecipesProvider::new
-		add AlloySmelterRecipesProvider::new
-		add RecyclerRecipesProvider::new
-		add ScrapboxRecipesProvider::new
-		add SolidCanningMachineRecipesProvider::new
-		add VacuumFreezerRecipesProvider::new
-		add WireMillRecipesProvider::new
-		add RollingMachineRecipesProvider::new
-		add DistillationTowerRecipesProvider::new
-		add FusionReactorRecipesProvider::new
-		add FluidGeneratorRecipeProvider::new
+		addRecipes GrinderRecipesProvider::new
+		addRecipes CompressorRecipesProvider::new
+		addRecipes ExtractorRecipesProvider::new
+		addRecipes FluidReplicatorRecipesProvider::new
+		addRecipes ChemicalReactorRecipesProvider::new
+		addRecipes AssemblingMachineRecipesProvider::new
+		addRecipes BlastFurnaceRecipesProvider::new
+		addRecipes CentrifugeRecipesProvider::new
+		addRecipes IndustrialGrinderRecipesProvider::new
+		addRecipes IndustrialSawmillRecipesProvider::new
+		addRecipes ImplosionCompressorRecipesProvider::new
+		addRecipes IndustrialElectrolyzerRecipesProvider::new
+		addRecipes AlloySmelterRecipesProvider::new
+		addRecipes RecyclerRecipesProvider::new
+		addRecipes ScrapboxRecipesProvider::new
+		addRecipes SolidCanningMachineRecipesProvider::new
+		addRecipes VacuumFreezerRecipesProvider::new
+		addRecipes WireMillRecipesProvider::new
+		addRecipes RollingMachineRecipesProvider::new
+		addRecipes DistillationTowerRecipesProvider::new
+		addRecipes FusionReactorRecipesProvider::new
+		addRecipes FluidGeneratorRecipeProvider::new
 
 		event.createProvider { output -> new ModelProvider(output) }
 

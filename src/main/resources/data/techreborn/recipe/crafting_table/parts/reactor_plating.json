@@ -1,8 +1,8 @@
 {
     "type": "minecraft:crafting_shapeless",
     "ingredients": [
-        "techreborn:industrial_alloy_plate",
-        "techreborn:advanced_alloy_plate"
+        { "item": "techreborn:industrial_alloy_plate" },
+        { "item": "techreborn:advanced_alloy_plate" }
     ],
     "result": {
         "id": "techreborn:reactor_plating"

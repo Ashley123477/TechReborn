@@ -1,6 +1,6 @@
 {
   "type": "minecraft:blasting",
-  "ingredient": "techreborn:raw_tin_storage_block",
+  "ingredient": { "item": "techreborn:raw_tin_storage_block" },
   "result": {
 	  "id": "techreborn:tin_storage_block"
   },

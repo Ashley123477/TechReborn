@@ -33,13 +33,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.item.VanillaContainerWrapper;
-import net.neoforged.neoforge.transfer.item.WorldlyContainerWrapper;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.items.wrapper.InvWrapper;
+import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
 import org.jspecify.annotations.Nullable;
 import reborncore.api.energy.EnergyStorage;
 import reborncore.api.energy.ForgeEnergy;
@@ -60,36 +59,32 @@ public final class TransferCapabilities {
 		for (Block block : BuiltInRegistries.BLOCK) {
 			if (block instanceof BaseBlockEntityProvider) {
 				registerEnergy(event, TransferCapabilities::getEnergy, block);
-				event.registerBlock(Capabilities.Fluid.BLOCK, (level, pos, state, blockEntity, side) -> getFluids(blockEntity), block);
-				event.registerBlock(Capabilities.Item.BLOCK, (level, pos, state, blockEntity, side) -> getItems(blockEntity, side), block);
+				event.registerBlock(Capabilities.FluidHandler.BLOCK, (level, pos, state, blockEntity, side) -> getFluids(blockEntity), block);
+				event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, blockEntity, side) -> getItems(blockEntity, side), block);
 			}
 		}
 		for (Item item : BuiltInRegistries.ITEM) {
 			if (item instanceof SimpleEnergyItem) {
-				event.registerItem(EnergyStorage.ITEM, (stack, access) -> getItemEnergy(access), item);
-				event.registerItem(Capabilities.Energy.ITEM, (stack, access) -> toHandler(getItemEnergy(access)), item);
+				event.registerItem(EnergyStorage.ITEM, (stack, context) -> ItemEnergyStorage.of(stack), item);
+				event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, context) -> toHandler(ItemEnergyStorage.of(stack)), item);
 			}
 		}
 	}
 
 	public static void registerEnergy(RegisterCapabilitiesEvent event, BiFunction<@Nullable BlockEntity, @Nullable Direction, @Nullable EnergyStorage> provider, Block... blocks) {
 		event.registerBlock(EnergyStorage.BLOCK, (level, pos, state, blockEntity, side) -> provider.apply(blockEntity, side), blocks);
-		event.registerBlock(Capabilities.Energy.BLOCK, (level, pos, state, blockEntity, side) -> toHandler(provider.apply(blockEntity, side)), blocks);
+		event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, state, blockEntity, side) -> toHandler(provider.apply(blockEntity, side)), blocks);
 	}
 
-	private static @Nullable EnergyHandler toHandler(@Nullable EnergyStorage storage) {
+	private static @Nullable IEnergyStorage toHandler(@Nullable EnergyStorage storage) {
 		return storage == null ? null : ForgeEnergy.toHandler(storage);
-	}
-
-	private static @Nullable EnergyStorage getItemEnergy(ItemAccess access) {
-		return ItemEnergyStorage.of(access.getResource().toStack(), access);
 	}
 
 	private static @Nullable EnergyStorage getEnergy(@Nullable BlockEntity blockEntity, @Nullable Direction side) {
 		return blockEntity instanceof PowerAcceptorBlockEntity powerAcceptor ? powerAcceptor.getSideEnergyStorage(side) : null;
 	}
 
-	private static @Nullable ResourceHandler<FluidResource> getFluids(@Nullable BlockEntity blockEntity) {
+	private static @Nullable IFluidHandler getFluids(@Nullable BlockEntity blockEntity) {
 		if (blockEntity instanceof MachineBaseBlockEntity machine) {
 			Tank tank = machine.getTank();
 			return tank == null ? null : new TankHandler(tank);
@@ -97,16 +92,16 @@ public final class TransferCapabilities {
 		return null;
 	}
 
-	private static @Nullable ResourceHandler<ItemResource> getItems(@Nullable BlockEntity blockEntity, @Nullable Direction side) {
+	private static @Nullable IItemHandler getItems(@Nullable BlockEntity blockEntity, @Nullable Direction side) {
 		if (blockEntity instanceof ExposedItemsProvider provider) {
 			return provider.getExposedItems(side);
 		}
 		return blockEntity instanceof Container container ? getContainerItems(container, side) : null;
 	}
 
-	public static ResourceHandler<ItemResource> getContainerItems(Container container, @Nullable Direction side) {
+	public static IItemHandlerModifiable getContainerItems(Container container, @Nullable Direction side) {
 		return container instanceof WorldlyContainer worldlyContainer && side != null
-			? new WorldlyContainerWrapper(worldlyContainer, side)
-			: VanillaContainerWrapper.of(container);
+			? new SidedInvWrapper(worldlyContainer, side)
+			: new InvWrapper(container);
 	}
 }

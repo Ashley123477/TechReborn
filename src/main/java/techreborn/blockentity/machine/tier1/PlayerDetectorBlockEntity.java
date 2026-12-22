@@ -33,9 +33,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.redstone.ExperimentalRedstoneUtils;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 import org.jspecify.annotations.Nullable;
 import reborncore.api.IToolDrop;
 import reborncore.common.blockentity.MachineBaseBlockEntity;
@@ -115,7 +114,7 @@ public class PlayerDetectorBlockEntity extends PowerAcceptorBlockEntity implemen
 		}
 		if (lastRedstone != redstone) {
 			WorldUtils.updateBlock(serverLevel, pos);
-			serverLevel.updateNeighborsAt(pos, serverLevel.getBlockState(pos).getBlock(), ExperimentalRedstoneUtils.initialOrientation(serverLevel, null, null));
+			serverLevel.updateNeighborsAt(pos, serverLevel.getBlockState(pos).getBlock());
 		}
 	}
 
@@ -140,15 +139,15 @@ public class PlayerDetectorBlockEntity extends PowerAcceptorBlockEntity implemen
 	}
 
 	@Override
-	public void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
-		ownerUdid = view.getStringOr("ownerID", "");
-		radius = view.getIntOr("radius", 0);
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
+		ownerUdid = view.getString("ownerID");
+		radius = view.getInt("radius");
 	}
 
 	@Override
-	public void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
 		view.putString("ownerID", ownerUdid);
 		view.putInt("radius", radius);
 	}

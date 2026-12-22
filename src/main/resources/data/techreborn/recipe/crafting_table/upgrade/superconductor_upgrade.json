@@ -6,10 +6,10 @@
         "SOS"
     ],
     "key": {
-        "C": "techreborn:superconductor_cable",
-        "S": "techreborn:superconductor",
-        "M": "techreborn:industrial_machine_frame",
-        "O": "techreborn:data_storage_chip"
+        "C": { "item": "techreborn:superconductor_cable" },
+        "S": { "item": "techreborn:superconductor" },
+        "M": { "item": "techreborn:industrial_machine_frame" },
+        "O": { "item": "techreborn:data_storage_chip" }
     },
     "result": {
         "id": "techreborn:superconductor_upgrade"

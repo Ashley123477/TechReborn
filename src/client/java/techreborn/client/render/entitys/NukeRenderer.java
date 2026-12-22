@@ -26,14 +26,13 @@ package techreborn.client.render.entitys;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.block.BlockModelResolver;
-import net.minecraft.client.renderer.block.model.BlockDisplayContext;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.TntMinecartRenderer;
-import net.minecraft.client.renderer.entity.state.TntRenderState;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import techreborn.entities.EntityNukePrimed;
 import techreborn.init.TRContent;
@@ -41,27 +40,27 @@ import techreborn.init.TRContent;
 /**
  * Created by Mark on 13/03/2016.
  */
-public class NukeRenderer extends EntityRenderer<EntityNukePrimed, TntRenderState> {
-	public static final BlockDisplayContext BLOCK_DISPLAY_CONTEXT = BlockDisplayContext.create();
-	private final BlockModelResolver blockModelResolver;
+public class NukeRenderer extends EntityRenderer<EntityNukePrimed> {
+	private final BlockRenderDispatcher blockRenderer;
 
 	public NukeRenderer(EntityRendererProvider.Context ctx) {
 		super(ctx);
 		this.shadowRadius = 0.5F;
-		this.blockModelResolver = ctx.getBlockModelResolver();
+		this.blockRenderer = ctx.getBlockRenderDispatcher();
 	}
 
 	@Override
-	public TntRenderState createRenderState() {
-		return new TntRenderState();
+	public ResourceLocation getTextureLocation(EntityNukePrimed entity) {
+		return TextureAtlas.LOCATION_BLOCKS;
 	}
 
 	@Override
-	public void submit(TntRenderState state, PoseStack matrixStack, SubmitNodeCollector submitNodeCollector, CameraRenderState cameraRenderState) {
+	public void render(EntityNukePrimed entity, float yaw, float tickDelta, PoseStack matrixStack, MultiBufferSource buffers, int light) {
+		final float fuse = (float) entity.getFuse() - tickDelta + 1.0F;
 		matrixStack.pushPose();
 		matrixStack.translate(1D, 0.5D, 0);
-		if (state.fuseRemainingInTicks < 10.0F) {
-			float h = 1.0F - state.fuseRemainingInTicks / 10.0F;
+		if (fuse < 10.0F) {
+			float h = 1.0F - fuse / 10.0F;
 			h = Mth.clamp(h, 0.0F, 1.0F);
 			h *= h;
 			h *= h;
@@ -71,17 +70,8 @@ public class NukeRenderer extends EntityRenderer<EntityNukePrimed, TntRenderStat
 
 		matrixStack.mulPose(Axis.YP.rotationDegrees(-90.0F));
 		matrixStack.translate(-0.5D, -0.5D, 0.5D);
-		if (!state.blockState.isEmpty()) {
-			TntMinecartRenderer.submitWhiteSolidBlock(state.blockState, matrixStack, submitNodeCollector, state.lightCoords, (int) state.fuseRemainingInTicks / 5 % 2 == 0, state.outlineColor);
-		}
+		TntMinecartRenderer.renderWhiteSolidBlock(blockRenderer, TRContent.NUKE.defaultBlockState(), matrixStack, buffers, light, (int) fuse / 5 % 2 == 0);
 		matrixStack.popPose();
-		super.submit(state, matrixStack, submitNodeCollector, cameraRenderState);
-	}
-
-	@Override
-	public void extractRenderState(EntityNukePrimed entity, TntRenderState state, float f) {
-		super.extractRenderState(entity, state, f);
-		state.fuseRemainingInTicks = (float) entity.getFuse() - f + 1.0F;
-		blockModelResolver.update(state.blockState, TRContent.NUKE.defaultBlockState(), BLOCK_DISPLAY_CONTEXT);
+		super.render(entity, yaw, tickDelta, matrixStack, buffers, light);
 	}
 }

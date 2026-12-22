@@ -27,17 +27,18 @@ package techreborn.client.compat.jei.recipe.category;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.recipe.IFocusGroup;
-import mezz.jei.api.recipe.types.IRecipeHolderType;
+import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import techreborn.client.compat.jei.gui.render.EnergyDisplayDrawable;
 import techreborn.client.compat.jei.gui.render.ProgressBarDrawable;
 import techreborn.recipe.recipes.FusionReactorRecipe;
 
 public class FusionReactorRecipeCategory extends TwoItemToItemCenterRecipeCategory<FusionReactorRecipe> {
 
-	public FusionReactorRecipeCategory(IRecipeHolderType<FusionReactorRecipe> recipeType) {
+	public FusionReactorRecipeCategory(RecipeType<RecipeHolder<FusionReactorRecipe>> recipeType) {
 		super(recipeType);
 	}
 
@@ -49,9 +50,9 @@ public class FusionReactorRecipeCategory extends TwoItemToItemCenterRecipeCatego
 	}
 
 	@Override
-	public void draw(FusionReactorRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
+	public void draw(FusionReactorRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
 		Font font = font();
 		Component component = getTimeComponent(recipe);
-		guiGraphics.text(font, component, getWidth() - font.width(component), 0, 0xFF808080, false);
+		guiGraphics.drawString(font, component, getWidth() - font.width(component), 0, 0xFF808080, false);
 	}
 }

@@ -24,10 +24,14 @@
 
 package reborncore.api.energy;
 
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+import org.jspecify.annotations.Nullable;
 import reborncore.common.RebornCoreConfig;
+
+import java.util.List;
 
 // E <-> FE, whole units only
 public final class ForgeEnergy {
@@ -40,87 +44,133 @@ public final class ForgeEnergy {
 		return Math.max(1, RebornCoreConfig.forgeEnergyRate);
 	}
 
-	public static EnergyHandler toHandler(EnergyStorage storage) {
+	public static IEnergyStorage toHandler(EnergyStorage storage) {
 		return new StorageHandler(storage);
 	}
 
-	public static EnergyStorage fromHandler(EnergyHandler handler) {
+	public static EnergyStorage fromHandler(IEnergyStorage handler) {
 		return handler instanceof StorageHandler(EnergyStorage storage) ? storage : new HandlerStorage(handler);
 	}
 
-	private static long toForgeEnergy(long amount) {
+	static @Nullable EnergyStorage fromItem(ItemStack stack) {
+		if (stack.getCount() == 1) {
+			IEnergyStorage handler = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+			return handler == null ? null : fromHandler(handler);
+		}
+		// most items treat a stack as a single item
+		ItemStack single = stack.copyWithCount(1);
+		IEnergyStorage handler = single.getCapability(Capabilities.EnergyStorage.ITEM);
+		return handler == null ? null : fromHandler(new StackHandler(stack, single, handler));
+	}
+
+	public static long toForgeEnergy(long amount) {
 		int rate = rate();
 		return amount > Long.MAX_VALUE / rate ? Long.MAX_VALUE : amount * rate;
 	}
 
-	private record StorageHandler(EnergyStorage storage) implements EnergyHandler {
-		@Override
-		public long getAmountAsLong() {
-			return toForgeEnergy(storage.getAmount());
-		}
+	private static int toInt(long amount) {
+		return (int) Math.min(amount, Integer.MAX_VALUE);
+	}
 
+	private record StorageHandler(EnergyStorage storage) implements IEnergyStorage {
 		@Override
-		public long getCapacityAsLong() {
-			return toForgeEnergy(storage.getCapacity());
-		}
-
-		@Override
-		public int insert(int amount, TransactionContext transaction) {
-			checkNotNegative(amount);
+		public int receiveEnergy(int amount, boolean simulate) {
 			int rate = rate();
 			int offered = amount / rate;
-			return offered == 0 ? 0 : Math.toIntExact(storage.insert(offered, transaction) * rate);
+			return offered <= 0 ? 0 : Math.toIntExact(storage.insert(offered, simulate) * rate);
 		}
 
 		@Override
-		public int extract(int amount, TransactionContext transaction) {
-			checkNotNegative(amount);
+		public int extractEnergy(int amount, boolean simulate) {
 			int rate = rate();
 			int wanted = amount / rate;
-			return wanted == 0 ? 0 : Math.toIntExact(storage.extract(wanted, transaction) * rate);
+			return wanted <= 0 ? 0 : Math.toIntExact(storage.extract(wanted, simulate) * rate);
 		}
 
-		private static void checkNotNegative(int amount) {
-			if (amount < 0) {
-				throw new IllegalArgumentException("Amount can not be negative: " + amount);
-			}
+		@Override
+		public int getEnergyStored() {
+			return toInt(toForgeEnergy(storage.getAmount()));
+		}
+
+		@Override
+		public int getMaxEnergyStored() {
+			return toInt(toForgeEnergy(storage.getCapacity()));
+		}
+
+		@Override
+		public boolean canExtract() {
+			return storage.supportsExtraction();
+		}
+
+		@Override
+		public boolean canReceive() {
+			return storage.supportsInsertion();
 		}
 	}
 
-	private record HandlerStorage(EnergyHandler handler) implements EnergyStorage {
+	public record HandlerStorage(IEnergyStorage handler) implements EnergyStorage {
 		@Override
-		public long insert(long maxAmount, TransactionContext transaction) {
-			return transfer(handler::insert, maxAmount, transaction);
+		public boolean supportsInsertion() {
+			return handler.canReceive();
 		}
 
 		@Override
-		public long extract(long maxAmount, TransactionContext transaction) {
-			return transfer(handler::extract, maxAmount, transaction);
+		public long insert(long maxAmount, boolean simulate) {
+			checkSimulated(simulate);
+			return simulate(handler::receiveEnergy, maxAmount);
+		}
+
+		@Override
+		public boolean supportsExtraction() {
+			return handler.canExtract();
+		}
+
+		@Override
+		public long extract(long maxAmount, boolean simulate) {
+			checkSimulated(simulate);
+			return simulate(handler::extractEnergy, maxAmount);
+		}
+
+		public long push(long forgeEnergy) {
+			int offered = toInt(forgeEnergy);
+			return Math.clamp(handler.receiveEnergy(offered, false), 0, offered);
+		}
+
+		public long pull(long forgeEnergy) {
+			int wanted = toInt(forgeEnergy);
+			return Math.clamp(handler.extractEnergy(wanted, false), 0, wanted);
+		}
+
+		@Override
+		public void addForgeEnergy(long forgeEnergy) {
+			throw new UnsupportedOperationException("Transfers are settled on the side of this mod");
 		}
 
 		@Override
 		public long getAmount() {
-			return handler.getAmountAsLong() / rate();
+			return handler.getEnergyStored() / rate();
 		}
 
 		@Override
 		public long getCapacity() {
-			return handler.getCapacityAsLong() / rate();
+			return handler.getMaxEnergyStored() / rate();
+		}
+
+		private static void checkSimulated(boolean simulate) {
+			if (!simulate) {
+				throw new UnsupportedOperationException("Use push or pull, or EnergyStorage.move");
+			}
 		}
 
 		// can stop partway through a unit, so ask again
-		private static long transfer(Operation operation, long maxAmount, TransactionContext transaction) {
+		private static long simulate(Operation operation, long maxAmount) {
 			int rate = rate();
 			int amount = (int) Math.min(maxAmount, Integer.MAX_VALUE / rate) * rate;
 
 			for (int attempt = 0; attempt < MAX_ATTEMPTS && amount > 0; attempt++) {
-				int moved;
-				try (Transaction nested = Transaction.open(transaction)) {
-					moved = operation.apply(amount, nested);
-					if (moved == amount) {
-						nested.commit();
-						return moved / rate;
-					}
+				int moved = operation.apply(amount, true);
+				if (moved == amount) {
+					return moved / rate;
 				}
 				if (moved > amount) {
 					return 0;
@@ -131,7 +181,53 @@ public final class ForgeEnergy {
 		}
 
 		private interface Operation {
-			int apply(int amount, TransactionContext transaction);
+			int apply(int amount, boolean simulate);
+		}
+	}
+
+	private record StackHandler(ItemStack stack, ItemStack single, IEnergyStorage handler) implements IEnergyStorage {
+		@Override
+		public int receiveEnergy(int amount, boolean simulate) {
+			int received = handler.receiveEnergy(amount / stack.getCount(), simulate) * stack.getCount();
+			return apply(received, simulate);
+		}
+
+		@Override
+		public int extractEnergy(int amount, boolean simulate) {
+			int extracted = handler.extractEnergy(amount / stack.getCount(), simulate) * stack.getCount();
+			return apply(extracted, simulate);
+		}
+
+		private int apply(int moved, boolean simulate) {
+			if (!simulate && moved != 0) {
+				for (DataComponentType<?> type : List.copyOf(stack.getComponents().keySet())) {
+					if (!single.has(type)) {
+						stack.remove(type);
+					}
+				}
+				stack.applyComponents(single.getComponentsPatch());
+			}
+			return moved;
+		}
+
+		@Override
+		public int getEnergyStored() {
+			return toInt((long) handler.getEnergyStored() * stack.getCount());
+		}
+
+		@Override
+		public int getMaxEnergyStored() {
+			return toInt((long) handler.getMaxEnergyStored() * stack.getCount());
+		}
+
+		@Override
+		public boolean canExtract() {
+			return handler.canExtract();
+		}
+
+		@Override
+		public boolean canReceive() {
+			return handler.canReceive();
 		}
 	}
 }

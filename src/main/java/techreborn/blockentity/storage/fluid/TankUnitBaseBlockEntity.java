@@ -25,7 +25,6 @@
 package techreborn.blockentity.storage.fluid;
 
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.component.TypedEntityData;
 import org.apache.commons.lang3.text.WordUtils;
 import org.jspecify.annotations.Nullable;
 import reborncore.api.IListInfoProvider;
@@ -46,19 +45,15 @@ import techreborn.init.TRContent;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.TagValueOutput;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 
-import static techreborn.TechReborn.LOGGER;
 
 public class TankUnitBaseBlockEntity extends MachineBaseBlockEntity implements InventoryProvider, IToolDrop, IListInfoProvider, BuiltScreenHandlerProvider {
 	protected Tank tank;
@@ -134,20 +129,20 @@ public class TankUnitBaseBlockEntity extends MachineBaseBlockEntity implements I
 	}
 
 	@Override
-	public void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
-		view.getString("unitType").ifPresent(name -> {
-			this.type = TRContent.TankUnit.valueOf(name);
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
+		if (view.contains("unitType")) {
+			this.type = TRContent.TankUnit.valueOf(view.getString("unitType"));
 			configureEntity(type);
-			tank.read(view);
-		});
+			tank.read(view, registries);
+		}
 	}
 
 	@Override
-	public void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
 		view.putString("unitType", this.type.name());
-		tank.write(view);
+		tank.write(view, registries);
 	}
 
 	@Override
@@ -167,11 +162,7 @@ public class TankUnitBaseBlockEntity extends MachineBaseBlockEntity implements I
 	public ItemStack getToolDrop(Player playerEntity) {
 		ItemStack dropStack = new ItemStack(getBlockType(), 1);
 		if (level != null){
-			try (ProblemReporter.ScopedCollector logging = new ProblemReporter.ScopedCollector(problemPath(), LOGGER)) {
-				TagValueOutput view = TagValueOutput.createWithContext(logging, level.registryAccess());
-				saveAdditional(view);
-				dropStack.set(DataComponents.BLOCK_ENTITY_DATA, TypedEntityData.of(getType(), view.buildResult()));
-			}
+			saveToItem(dropStack, level.registryAccess());
 		}
 
 		return dropStack;

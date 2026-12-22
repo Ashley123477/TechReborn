@@ -6,10 +6,10 @@
         "DED"
     ],
     "key": {
-        "C": "#c:plates/copper",
-        "D": "#c:plates/diamond",
-        "E": "techreborn:electronic_circuit",
-        "H": "techreborn:heat_exchanger"
+        "C": { "tag": "c:plates/copper" },
+        "D": { "tag": "c:plates/diamond" },
+        "E": { "item": "techreborn:electronic_circuit" },
+        "H": { "item": "techreborn:heat_exchanger" }
     },
     "result": {
         "id": "techreborn:advanced_heat_exchanger"

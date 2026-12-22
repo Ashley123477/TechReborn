@@ -52,7 +52,7 @@ import techreborn.init.TRToolMaterials;
 public class OmniToolItem extends Item implements RcEnergyItem, IToolHandler {
 	// 4M FE max charge with 1k charge rate
 	public OmniToolItem(String name) {
-		super(TRItemSettings.unbreakable(name).tool(TRToolMaterials.OMNI_TOOL, TRContent.BlockTags.OMNI_TOOL_MINEABLE, 3f, 1f, 0.0F));
+		super(TRItemSettings.unbreakableTool(name, TRToolMaterials.OMNI_TOOL, TRContent.BlockTags.OMNI_TOOL_MINEABLE, 3f, 1f));
 	}
 
 	// MiningToolItem
@@ -66,7 +66,7 @@ public class OmniToolItem extends Item implements RcEnergyItem, IToolHandler {
 	@Override
 	public float getDestroySpeed(ItemStack stack, BlockState state) {
 		if (getStoredEnergy(stack) >= TechRebornConfig.omniToolCost) {
-			return TRToolMaterials.OMNI_TOOL.speed();
+			return TRToolMaterials.OMNI_TOOL.getSpeed();
 		}
 		Tool toolComponent = stack.get(DataComponents.TOOL);
 		return toolComponent != null ? toolComponent.defaultMiningSpeed() : 1.0F;
@@ -79,10 +79,11 @@ public class OmniToolItem extends Item implements RcEnergyItem, IToolHandler {
 	}
 
 	@Override
-	public void hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+	public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
 		if (tryUseEnergy(stack, TechRebornConfig.omniToolHitCost) && target.level() instanceof ServerLevel serverWorld) {
-			target.hurtServer(serverWorld, serverWorld.damageSources().playerAttack((Player) attacker), 8F);
+			target.hurt(serverWorld.damageSources().playerAttack((Player) attacker), 8F);
 		}
+		return true;
 	}
 
 	// Item
@@ -98,6 +99,11 @@ public class OmniToolItem extends Item implements RcEnergyItem, IToolHandler {
 		if (tryUse != InteractionResult.PASS) { return tryUse; }
 
 		return TorchHelper.placeTorch(context);
+	}
+
+	@Override
+	public int getEnchantmentValue() {
+		return TRToolMaterials.OMNI_TOOL.getEnchantmentValue();
 	}
 
 	@Override

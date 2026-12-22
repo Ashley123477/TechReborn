@@ -41,6 +41,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import techreborn.init.TRContent;
+import techreborn.items.tool.ChainsawItem;
 
 public class UseBlockHandler {
 
@@ -59,7 +60,7 @@ public class UseBlockHandler {
 	private static InteractionResult interact(Player playerEntity, Level world, InteractionHand hand, BlockHitResult blockHitResult) {
 		ItemStack stack = playerEntity.getItemInHand(hand);
 
-		if (stack.getItem() instanceof AxeItem) {
+		if (stack.getItem() instanceof AxeItem || stack.getItem() instanceof ChainsawItem) {
 			BlockPos pos = blockHitResult.getBlockPos();
 			BlockState hitState = world.getBlockState(pos);
 			Block hitBlock = hitState.getBlock();

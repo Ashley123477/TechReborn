@@ -24,11 +24,12 @@
 
 package techreborn.items.tool;
 
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.item.Tier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import reborncore.common.powerSystem.RcEnergyItem;
@@ -42,13 +43,15 @@ public class JackhammerItem extends Item implements RcEnergyItem {
 	public final int maxCharge;
 	public final RcEnergyTier tier;
 	public final int cost;
+	private final int enchantability;
 	protected final float unpoweredSpeed = 0.5F;
 
-	public JackhammerItem(ToolMaterial material, int energyCapacity, RcEnergyTier tier, int cost, String name) {
-		super(TRItemSettings.unbreakable(name).pickaxe(material, -2f, -2.8f));
+	public JackhammerItem(Tier material, int energyCapacity, RcEnergyTier tier, int cost, String name) {
+		super(TRItemSettings.unbreakableTool(name, material, BlockTags.MINEABLE_WITH_PICKAXE, -2f, -2.8f));
 		this.maxCharge = energyCapacity;
 		this.tier = tier;
 		this.cost = cost;
+		this.enchantability = material.getEnchantmentValue();
 	}
 
 	/**
@@ -79,6 +82,11 @@ public class JackhammerItem extends Item implements RcEnergyItem {
 	public boolean mineBlock(ItemStack stack, Level worldIn, BlockState blockIn, BlockPos pos, LivingEntity entityLiving) {
 		tryUseEnergy(stack, cost);
 		return true;
+	}
+
+	@Override
+	public int getEnchantmentValue() {
+		return enchantability;
 	}
 
 	@Override

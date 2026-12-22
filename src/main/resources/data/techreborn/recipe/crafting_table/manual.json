@@ -1,8 +1,8 @@
 {
     "type": "minecraft:crafting_shapeless",
     "ingredients": [
-        "minecraft:book",
-        "techreborn:refined_iron_ingot"
+        { "item": "minecraft:book" },
+        { "item": "techreborn:refined_iron_ingot" }
     ],
     "result": {
         "id": "techreborn:manual"

@@ -24,9 +24,10 @@
 
 package techreborn.recipe.recipes;
 
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.core.HolderLookup;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.world.item.ItemStackTemplate;
 import reborncore.common.crafting.RebornRecipe;
 import reborncore.common.crafting.RebornRecipeInput;
 import reborncore.common.crafting.SizedIngredient;
@@ -39,7 +40,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 
@@ -47,38 +47,30 @@ public record RollingMachineRecipe(RecipeType<? extends RollingMachineRecipe> ty
 	public static Function<RecipeType<RollingMachineRecipe>, MapCodec<RollingMachineRecipe>> CODEC = type -> RecordCodecBuilder.mapCodec(instance -> instance.group(
 		ExtraCodecs.POSITIVE_INT.fieldOf("power").forGetter(RebornRecipe::power),
 		ExtraCodecs.POSITIVE_INT.fieldOf("time").forGetter(RebornRecipe::time),
-		ShapedRecipe.SERIALIZER.codec().forGetter(RollingMachineRecipe::getShapedRecipe)
+		RecipeSerializer.SHAPED_RECIPE.codec().forGetter(RollingMachineRecipe::getShapedRecipe)
 	).apply(instance, (power, time, shaped) -> new RollingMachineRecipe(type, power, time, shaped)));
 	public static Function<RecipeType<RollingMachineRecipe>, StreamCodec<RegistryFriendlyByteBuf, RollingMachineRecipe>> PACKET_CODEC = type -> StreamCodec.composite(
 		SizedIngredient.PACKET_CODEC.apply(ByteBufCodecs.list()), RebornRecipe::ingredients,
-		ItemStackTemplate.STREAM_CODEC.apply(ByteBufCodecs.list()), RebornRecipe::outputs,
+		ItemStack.STREAM_CODEC.apply(ByteBufCodecs.list()), RebornRecipe::outputs,
 		ByteBufCodecs.INT, RebornRecipe::power,
 		ByteBufCodecs.INT, RebornRecipe::time,
-		ShapedRecipe.SERIALIZER.streamCodec(), RollingMachineRecipe::getShapedRecipe,
+		RecipeSerializer.SHAPED_RECIPE.streamCodec(), RollingMachineRecipe::getShapedRecipe,
 		(ingredients, outputs, power, time, shaped) -> new RollingMachineRecipe(type, power, time, shaped)
 	);
 
 	@Override
-	public List<ItemStackTemplate> outputs() {
-		// Input does not affect the result
-		ItemStack stack = shapedRecipe.assemble(null);
-		return Collections.singletonList(new ItemStackTemplate(stack.getItem().builtInRegistryHolder(), stack.getCount(), stack.getComponentsPatch()));
+	public List<ItemStack> outputs() {
+		return Collections.singletonList(shapedRecipe.getResultItem(null));
 	}
 
 	@Override
-	public ItemStack assemble(RebornRecipeInput inventory) {
-		// Input does not affect the result
-		return shapedRecipe.assemble(null);
+	public ItemStack assemble(RebornRecipeInput inventory, HolderLookup.Provider registries) {
+		return shapedRecipe.getResultItem(registries).copy();
 	}
 
 	@Override
 	public List<SizedIngredient> ingredients() {
 		return List.of();
-	}
-
-	@Override
-	public PlacementInfo placementInfo() {
-		return shapedRecipe.placementInfo();
 	}
 
 	public ShapedRecipe getShapedRecipe() {

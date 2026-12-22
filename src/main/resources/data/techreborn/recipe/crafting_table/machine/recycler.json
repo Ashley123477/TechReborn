@@ -6,10 +6,10 @@
         "GDG"
     ],
     "key": {
-        "C": "techreborn:compressor",
-        "D": "minecraft:dirt",
-        "E": "techreborn:electronic_circuit",
-        "G": "minecraft:glowstone_dust"
+        "C": { "item": "techreborn:compressor" },
+        "D": { "item": "minecraft:dirt" },
+        "E": { "item": "techreborn:electronic_circuit" },
+        "G": { "item": "minecraft:glowstone_dust" }
     },
     "result": {
         "id": "techreborn:recycler"

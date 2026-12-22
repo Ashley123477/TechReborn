@@ -1,11 +1,17 @@
 {
     "type": "minecraft:crafting_shapeless",
     "ingredients": [
-        "#c:dusts/saw",
-        "#c:dusts/saw",
-        "#c:dusts/saw",
         {
-            "neoforge:ingredient_type": "reborncore:fluid_container",
+            "tag": "c:dusts/saw"
+        },
+        {
+            "tag": "c:dusts/saw"
+        },
+        {
+            "tag": "c:dusts/saw"
+        },
+        {
+            "type": "reborncore:fluid_container",
             "fluid": "minecraft:water"
         }
     ],

@@ -6,8 +6,8 @@
         "#W#"
     ],
     "key": {
-        "#": "minecraft:stick",
-        "W": "techreborn:rubber_planks"
+        "#": { "item": "minecraft:stick" },
+        "W": { "item": "techreborn:rubber_planks" }
     },
     "result": {
         "id": "techreborn:rubber_fence_gate"

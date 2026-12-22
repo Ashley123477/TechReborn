@@ -43,7 +43,7 @@ import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.PumpkinBlock;
 import net.minecraft.world.level.block.SugarCaneBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
-import net.minecraft.world.level.block.VegetationBlock;
+import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -99,7 +99,7 @@ public class GreenhouseControllerBlockEntity extends PowerAcceptorBlockEntity
 		Block block = blockState.getBlock();
 
 		if (growthBoost) {
-			if (block instanceof BonemealableBlock || block instanceof VegetationBlock
+			if (block instanceof BonemealableBlock || block instanceof BushBlock
 					|| block instanceof SugarCaneBlock	|| block instanceof CactusBlock
 			) {
 				if (getStored() > TechRebornConfig.greenhouseControllerEnergyPerBonemeal) {

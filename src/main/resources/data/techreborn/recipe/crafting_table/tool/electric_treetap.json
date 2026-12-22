@@ -4,8 +4,8 @@
         "TB"
     ],
     "key": {
-        "T": "techreborn:treetap",
-        "B": "techreborn:red_cell_battery"
+        "T": { "item": "techreborn:treetap" },
+        "B": { "item": "techreborn:red_cell_battery" }
     },
     "result": {
         "id": "techreborn:electric_treetap"

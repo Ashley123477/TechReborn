@@ -26,36 +26,29 @@ package techreborn.datagen.recipes.crafting
 
 import net.minecraft.data.recipes.RecipeProvider
 import net.minecraft.data.recipes.ShapedRecipeBuilder
-import net.minecraft.world.item.Item
-import net.minecraft.world.item.ItemStackTemplate
 import net.minecraft.world.level.ItemLike
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.crafting.Ingredient
 import net.minecraft.data.recipes.RecipeCategory
-import net.minecraft.core.HolderGetter
 import net.minecraft.tags.TagKey
 
 class ShapedRecipeFactory {
-	public RecipeProvider generator
-	public HolderGetter<Item> itemLookup
 	int width
 	int height
 
 	Object[] pattern
-	ItemStackTemplate output
+	ItemStack output
 	RecipeCategory category = RecipeCategory.MISC
 
-	ShapedRecipeFactory(RecipeProvider generator, HolderGetter<Item> itemLookup, int width, int height) {
-		this.generator = generator
-		this.itemLookup = itemLookup
+	ShapedRecipeFactory(int width, int height) {
 		this.width = width
 		this.height = height
 	}
 
 	def _ = null
 
-	def output(ItemStackTemplate output) {
+	def output(ItemStack output) {
 		this.output = output
 	}
 
@@ -85,7 +78,7 @@ class ShapedRecipeFactory {
 		Objects.requireNonNull(output, "Output not set")
 		Objects.requireNonNull(pattern, "Pattern not set")
 
-		ShapedRecipeBuilder builder = ShapedRecipeBuilder.shaped(itemLookup, category, output.item().value(), output.count())
+		ShapedRecipeBuilder builder = ShapedRecipeBuilder.shaped(category, output)
 
 		List<String> rows = []
 		Map<Object, Character> ingredients = makeIngredients()
@@ -107,7 +100,7 @@ class ShapedRecipeFactory {
 		ingredients.each { builder.define(it.value, toIngredient(it.key)) }
 
 		// TODO, this is just to make the validation pass
-		builder.unlockedBy(RecipeProvider.getHasName(Items.AIR), generator.has(Items.AIR))
+		builder.unlockedBy(RecipeProvider.getHasName(Items.AIR), RecipeProvider.has(Items.AIR))
 
 		return builder
 	}
@@ -139,12 +132,12 @@ class ShapedRecipeFactory {
 	private toIngredient(Object object) {
 		if (object instanceof Ingredient) {
 			return object
-		} else if (object instanceof ItemStackTemplate) {
+		} else if (object instanceof ItemStack) {
 			return Ingredient.of(object)
 		} else if (object instanceof ItemLike) {
 			return Ingredient.of(object)
 		} else if (object instanceof TagKey) {
-			return Ingredient.of(itemLookup.getOrThrow(object))
+			return Ingredient.of(object)
 		} else {
 			throw new IllegalArgumentException("Invalid pattern element: $object")
 		}

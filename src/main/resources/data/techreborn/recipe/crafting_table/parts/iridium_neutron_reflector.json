@@ -6,8 +6,8 @@
         "PPP"
     ],
     "key": {
-        "P": "techreborn:thick_neutron_reflector",
-        "I": "#c:ingots/iridium"
+        "P": { "item": "techreborn:thick_neutron_reflector" },
+        "I": { "tag": "c:ingots/iridium" }
     },
     "result": {
         "id": "techreborn:iridium_neutron_reflector"

@@ -35,7 +35,7 @@ import mezz.jei.api.helpers.IJeiHelpers;
 import mezz.jei.api.helpers.IPlatformFluidHelper;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.category.IRecipeCategory;
-import mezz.jei.api.recipe.types.IRecipeType;
+import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.core.component.DataComponentPatch;
@@ -56,21 +56,21 @@ public abstract class AbstractRecipeCategory<R> implements IRecipeCategory<R> {
 	public static final SpriteDrawable TANK_BACKGROUND = new SpriteDrawable(GuiSprites.TANK_BACKGROUND, 22, 56);
 	public static final SpriteDrawable TANK_FOREGROUND = new SpriteDrawable(GuiSprites.TANK_FOREGROUND, 16, 50);
 
-	public final IRecipeType<R> recipeType;
+	public final RecipeType<R> recipeType;
 	public final Component title;
 
-	public AbstractRecipeCategory(IRecipeType<R> recipeType, Component title) {
+	public AbstractRecipeCategory(RecipeType<R> recipeType, Component title) {
 		this.recipeType = recipeType;
 		this.title = title;
 	}
 
-	public AbstractRecipeCategory(IRecipeType<R> recipeType) {
+	public AbstractRecipeCategory(RecipeType<R> recipeType) {
 		this.recipeType = recipeType;
 		this.title = Component.translatable(recipeType.getUid().toString());
 	}
 
 	@Override
-	public IRecipeType<R> getRecipeType() {
+	public RecipeType<R> getRecipeType() {
 		return recipeType;
 	}
 
@@ -115,7 +115,7 @@ public abstract class AbstractRecipeCategory<R> implements IRecipeCategory<R> {
 	}
 
 	public IRecipeSlotBuilder addItem(IRecipeLayoutBuilder builder, RecipeIngredientRole ingredientRole, int x, int y, ItemStack itemStack, IDrawable background) {
-		return addItem(builder, ingredientRole, x, y, background).add(itemStack);
+		return addItem(builder, ingredientRole, x, y, background).addItemStack(itemStack);
 	}
 
 	public IRecipeSlotBuilder addFluid(IRecipeLayoutBuilder builder, RecipeIngredientRole ingredientRole, int x, int y, FluidInstance fluidInstance) {
@@ -129,7 +129,7 @@ public abstract class AbstractRecipeCategory<R> implements IRecipeCategory<R> {
 			.setFluidRenderer(Math.max(amount, 1), false, 16, 50);
 			//.addRichTooltipCallback(JEIDrawables.appendFraction(fraction));
 		if(!fluidInstance.isEmpty()) {
-			slot.add(fluid, amount, data);
+			slot.addFluidStack(fluid, amount, data);
 		}
 		return slot;
 	}

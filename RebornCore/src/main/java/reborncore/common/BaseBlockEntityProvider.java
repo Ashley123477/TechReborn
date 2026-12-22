@@ -24,17 +24,16 @@
 
 package reborncore.common;
 
-import net.minecraft.world.item.component.TypedEntityData;
+import net.minecraft.world.item.component.CustomData;
 import org.jspecify.annotations.Nullable;
+import reborncore.common.blockentity.MachineBaseBlockEntity;
 
-import static reborncore.RebornCore.LOGGER;
 
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -43,7 +42,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.TagValueOutput;
 
 public abstract class BaseBlockEntityProvider extends BaseBlock implements EntityBlock {
 
@@ -59,24 +57,28 @@ public abstract class BaseBlockEntityProvider extends BaseBlock implements Entit
 
 		ItemStack newStack = stack.copy();
 		newStack.applyComponents(blockEntity.collectComponents());
-		try (ProblemReporter.ScopedCollector logging = new ProblemReporter.ScopedCollector(() -> "BaseBlockEntityProvider", LOGGER)) {
-			TagValueOutput view = TagValueOutput.createWithContext(logging, world.registryAccess());
-			blockEntity.saveWithId(view);
-			CompoundTag blockEntityData = view.buildResult();
-			newStack.set(DataComponents.BLOCK_ENTITY_DATA, TypedEntityData.of(blockEntity.getType(), blockEntityData));
-		}
+		newStack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(blockEntity.saveWithId(world.registryAccess())));
 		return Optional.of(newStack);
+	}
+
+	@Override
+	protected void onRemove(BlockState state, Level world, BlockPos pos, BlockState newState, boolean moved) {
+		if (!state.is(newState.getBlock()) && world.getBlockEntity(pos) instanceof MachineBaseBlockEntity machine) {
+			machine.onBlockRemoved(pos, state);
+		}
+		super.onRemove(state, world, pos, newState, moved);
 	}
 
 	@Override
 	public void setPlacedBy(Level world, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack itemStack) {
 		super.setPlacedBy(world, pos, state, placer, itemStack);
 
-		TypedEntityData<BlockEntityType<?>> nbtComponent = itemStack.get(DataComponents.BLOCK_ENTITY_DATA);
-		if (nbtComponent == null) {
+		CustomData nbtComponent = itemStack.get(DataComponents.BLOCK_ENTITY_DATA);
+		BlockEntity blockEntity = world.getBlockEntity(pos);
+		if (nbtComponent == null || blockEntity == null) {
 			return;
 		}
-		nbtComponent.loadInto(world.getBlockEntity(pos), world.registryAccess());
+		nbtComponent.loadInto(blockEntity, world.registryAccess());
 	}
 
 	public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level world, BlockState state, BlockEntityType<T> type) {

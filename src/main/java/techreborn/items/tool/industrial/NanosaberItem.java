@@ -24,7 +24,12 @@
 
 package techreborn.items.tool.industrial;
 
-import org.jspecify.annotations.Nullable;
+import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.common.ItemAbility;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionResultHolder;
+import java.util.List;
 import reborncore.common.powerSystem.RcEnergyItem;
 import reborncore.common.powerSystem.RcEnergyTier;
 import reborncore.common.util.ItemUtils;
@@ -34,15 +39,11 @@ import techreborn.init.TRItemSettings;
 import techreborn.init.TRToolMaterials;
 import techreborn.utils.TRItemUtils;
 
-import java.util.function.Consumer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -52,29 +53,42 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
 public class NanosaberItem extends Item implements RcEnergyItem {
-	private static final AttributeModifier ENABLED_ATTACK_DAMAGE_MODIFIER = new AttributeModifier(Identifier.fromNamespaceAndPath("techreborn", "nano_saber_attack_damage"), TechRebornConfig.nanosaberDamage, AttributeModifier.Operation.ADD_VALUE);
-	private static final AttributeModifier ENABLED_ATTACK_SPEED_MODIFIER = new AttributeModifier(Identifier.fromNamespaceAndPath("techreborn", "nano_saber_attack_speed"), 3, AttributeModifier.Operation.ADD_VALUE);
-	private static final AttributeModifier DISABLED_ATTACK_DAMAGE_MODIFIER = new AttributeModifier(Identifier.fromNamespaceAndPath("techreborn", "nano_saber_attack_damage"), 0, AttributeModifier.Operation.ADD_VALUE);
-	private static final AttributeModifier DISABLED_ATTACK_SPEED_MODIFIER = new AttributeModifier(Identifier.fromNamespaceAndPath("techreborn", "nano_saber_attack_speed"), 0, AttributeModifier.Operation.ADD_VALUE);
+	private static final AttributeModifier ENABLED_ATTACK_DAMAGE_MODIFIER = new AttributeModifier(ResourceLocation.fromNamespaceAndPath("techreborn", "nano_saber_attack_damage"), TechRebornConfig.nanosaberDamage, AttributeModifier.Operation.ADD_VALUE);
+	private static final AttributeModifier ENABLED_ATTACK_SPEED_MODIFIER = new AttributeModifier(ResourceLocation.fromNamespaceAndPath("techreborn", "nano_saber_attack_speed"), 3, AttributeModifier.Operation.ADD_VALUE);
+	private static final AttributeModifier DISABLED_ATTACK_DAMAGE_MODIFIER = new AttributeModifier(ResourceLocation.fromNamespaceAndPath("techreborn", "nano_saber_attack_damage"), 0, AttributeModifier.Operation.ADD_VALUE);
+	private static final AttributeModifier DISABLED_ATTACK_SPEED_MODIFIER = new AttributeModifier(ResourceLocation.fromNamespaceAndPath("techreborn", "nano_saber_attack_speed"), 0, AttributeModifier.Operation.ADD_VALUE);
 
 	// 1ME max charge with 2k charge rate
 	public NanosaberItem(String name) {
-		super(TRItemSettings.unbreakable(name).sword(TRToolMaterials.NANOSABER, 1f, 1f));
+		super(TRItemSettings.unbreakableSword(name, TRToolMaterials.NANOSABER, 1f, 1f));
 	}
 
 	// SwordItem
 	@Override
-	public void hurtEnemy(ItemStack stack, LivingEntity entityHit, LivingEntity entityHitter) {
+	public boolean hurtEnemy(ItemStack stack, LivingEntity entityHit, LivingEntity entityHitter) {
 		tryUseEnergy(stack, TechRebornConfig.nanosaberCost);
+		return true;
+	}
+
+	@Override
+	public boolean canAttackBlock(BlockState state, Level world, BlockPos pos, Player miner) {
+		return !miner.isCreative();
+	}
+
+	@Override
+	public boolean canPerformAction(ItemStack stack, ItemAbility itemAbility) {
+		return ItemAbilities.DEFAULT_SWORD_ACTIONS.contains(itemAbility);
 	}
 
 	// Item
 	@Override
-	public void inventoryTick(ItemStack stack, ServerLevel worldIn, Entity entityIn, @Nullable EquipmentSlot slot) {
+	public void inventoryTick(ItemStack stack, Level worldIn, Entity entityIn, int slot, boolean selected) {
+		if (worldIn.isClientSide()) {
+			return;
+		}
 		TRItemUtils.checkActive(stack, TechRebornConfig.nanosaberCost, entityIn);
 
 		boolean isActive = stack.get(TRDataComponentTypes.IS_ACTIVE) == Boolean.TRUE;
@@ -85,18 +99,23 @@ public class NanosaberItem extends Item implements RcEnergyItem {
 	}
 
 	@Override
-	public InteractionResult use(final Level world, final Player player, final InteractionHand hand) {
+	public InteractionResultHolder<ItemStack> use(final Level world, final Player player, final InteractionHand hand) {
 		final ItemStack stack = player.getItemInHand(hand);
 		if (player.isShiftKeyDown()) {
 			TRItemUtils.switchActive(stack, TechRebornConfig.nanosaberCost, player);
-			return InteractionResult.SUCCESS;
+			return InteractionResultHolder.sidedSuccess(stack, world.isClientSide());
 		}
-		return InteractionResult.PASS;
+		return InteractionResultHolder.pass(stack);
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay displayComponent, Consumer<Component> tooltip, TooltipFlag type) {
+	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag type) {
 		TRItemUtils.buildActiveTooltip(stack, tooltip);
+	}
+
+	@Override
+	public int getEnchantmentValue() {
+		return TRToolMaterials.NANOSABER.getEnchantmentValue();
 	}
 
 	@Override

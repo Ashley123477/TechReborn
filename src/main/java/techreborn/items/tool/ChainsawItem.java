@@ -24,12 +24,17 @@
 
 package techreborn.items.tool;
 
+import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.common.ItemAbility;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Tier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import reborncore.common.powerSystem.RcEnergyItem;
@@ -37,20 +42,22 @@ import reborncore.common.powerSystem.RcEnergyTier;
 import reborncore.common.util.ItemUtils;
 import techreborn.init.TRItemSettings;
 
-public class ChainsawItem extends AxeItem implements RcEnergyItem {
+public class ChainsawItem extends Item implements RcEnergyItem {
 
 	public final int maxCharge;
 	public final RcEnergyTier tier;
 	public final int cost;
+	private final int enchantability;
 	public final float poweredSpeed;
 	protected final float unpoweredSpeed = 0.5f;
 
 
-	public ChainsawItem(ToolMaterial material, int energyCapacity, RcEnergyTier tier, int cost, float poweredSpeed, String name) {
-		super(material, 3f, -2.9f, TRItemSettings.unbreakable(name));
+	public ChainsawItem(Tier material, int energyCapacity, RcEnergyTier tier, int cost, float poweredSpeed, String name) {
+		super(TRItemSettings.unbreakableTool(name, material, BlockTags.MINEABLE_WITH_AXE, 3f, -2.9f));
 		this.maxCharge = energyCapacity;
 		this.tier = tier;
 		this.cost = cost;
+		this.enchantability = material.getEnchantmentValue();
 		this.poweredSpeed = poweredSpeed;
 	}
 
@@ -74,6 +81,26 @@ public class ChainsawItem extends AxeItem implements RcEnergyItem {
 	@Override
 	public boolean mineBlock(ItemStack stack, Level worldIn, BlockState blockIn, BlockPos pos, LivingEntity entityLiving) {
 		tryUseEnergy(stack, cost);
+		return true;
+	}
+
+	@Override
+	public int getEnchantmentValue() {
+		return enchantability;
+	}
+
+	@Override
+	public InteractionResult useOn(UseOnContext context) {
+		return Items.IRON_AXE.useOn(context);
+	}
+
+	@Override
+	public boolean canPerformAction(ItemStack stack, ItemAbility itemAbility) {
+		return ItemAbilities.DEFAULT_AXE_ACTIONS.contains(itemAbility);
+	}
+
+	@Override
+	public boolean canDisableShield(ItemStack stack, ItemStack shield, LivingEntity entity, LivingEntity attacker) {
 		return true;
 	}
 

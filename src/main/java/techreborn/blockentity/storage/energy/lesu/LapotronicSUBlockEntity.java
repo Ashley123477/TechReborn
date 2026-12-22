@@ -43,8 +43,8 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 
 public class LapotronicSUBlockEntity extends EnergyStorageBlockEntity implements BuiltScreenHandlerProvider {
 
@@ -151,9 +151,9 @@ public class LapotronicSUBlockEntity extends EnergyStorageBlockEntity implements
 	}
 
 	@Override
-	public void preRemoveSideEffects(BlockPos pos, BlockState oldState) {
+	public void onBlockRemoved(BlockPos pos, BlockState oldState) {
 		disconnectNetwork();
-		super.preRemoveSideEffects(pos, oldState);
+		super.onBlockRemoved(pos, oldState);
 	}
 
 	public void disconnectNetwork() {
@@ -220,14 +220,14 @@ public class LapotronicSUBlockEntity extends EnergyStorageBlockEntity implements
 	}
 
 	@Override
-	public void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
 		view.putByte("neighbors", neighbors);
 	}
 
 	@Override
-	public void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
-		neighbors = view.getByteOr("neighbors", (byte) 0b111111);
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
+		neighbors = view.contains("neighbors") ? view.getByte("neighbors") : (byte) 0b111111;
 	}
 }

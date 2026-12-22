@@ -11,10 +11,6 @@ sourceSets {
 	}
 }
 
-dependencies {
-	datagenImplementation 'org.apache.groovy:groovy:5.0.3'
-}
-
 neoForge {
 	mods {
 		techreborn_datagen {
@@ -23,7 +19,7 @@ neoForge {
 	}
 	runs {
 		datagen {
-			clientData()
+			data()
 			sourceSet.set(sourceSets.datagen)
 			gameDirectory.set(project.file('run/datagen'))
 			programArgument '--mod'
@@ -33,4 +29,9 @@ neoForge {
 			programArgument project.file(datagenOutput).absolutePath
 		}
 	}
+}
+
+dependencies {
+	datagenImplementation 'org.apache.groovy:groovy:5.0.3'
+	datagenAdditionalRuntimeClasspath 'org.apache.groovy:groovy:5.0.3'
 }

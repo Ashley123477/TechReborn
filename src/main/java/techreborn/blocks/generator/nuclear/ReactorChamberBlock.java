@@ -30,7 +30,6 @@ import techreborn.init.TRBlockSettings;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -76,9 +75,11 @@ public class ReactorChamberBlock extends Block implements EntityBlock {
 	}
 
 	@Override
-	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel world, BlockPos pos, boolean isMoving) {
-		unlinkFromReactor(world, pos);
-		super.affectNeighborsAfterRemoval(state, world, pos, isMoving);
+	protected void onRemove(BlockState state, Level world, BlockPos pos, BlockState newState, boolean isMoving) {
+		if (!state.is(newState.getBlock())) {
+			unlinkFromReactor(world, pos);
+		}
+		super.onRemove(state, world, pos, newState, isMoving);
 	}
 
 	@Override
@@ -128,7 +129,7 @@ public class ReactorChamberBlock extends Block implements EntityBlock {
 	/**
 	 * Unlink this chamber from its connected reactor.
 	 */
-	private void unlinkFromReactor(ServerLevel world, BlockPos chamberPos) {
+	private void unlinkFromReactor(Level world, BlockPos chamberPos) {
 		BlockEntity chamberBe = world.getBlockEntity(chamberPos);
 		if (chamberBe instanceof ReactorChamberBlockEntity chamber) {
 			BlockPos reactorPos = chamber.getLinkedReactorPos();

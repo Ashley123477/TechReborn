@@ -24,60 +24,66 @@
 
 package reborncore.api.transfer;
 
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.TransferPreconditions;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import reborncore.common.fluid.FluidValue;
 import reborncore.common.util.Tank;
 
-import java.util.Objects;
-
-public record TankHandler(Tank tank) implements ResourceHandler<FluidResource> {
+public record TankHandler(Tank tank) implements IFluidHandler {
 	private static final long UNITS = FluidValue.UNITS_PER_MILLIBUCKET;
 
+	private static int toInt(long units) {
+		return (int) Math.min(units / UNITS, Integer.MAX_VALUE);
+	}
+
 	@Override
-	public int size() {
+	public int getTanks() {
 		return 1;
 	}
 
 	@Override
-	public FluidResource getResource(int index) {
-		Objects.checkIndex(index, 1);
-		return tank.getResource().toResource();
+	public FluidStack getFluidInTank(int index) {
+		return tank.getResource().toStack(toInt(tank.getAmount()));
 	}
 
 	@Override
-	public long getAmountAsLong(int index) {
-		Objects.checkIndex(index, 1);
-		return tank.getAmount() / UNITS;
+	public int getTankCapacity(int index) {
+		return toInt(tank.getCapacity());
 	}
 
 	@Override
-	public long getCapacityAsLong(int index, FluidResource resource) {
-		Objects.checkIndex(index, 1);
-		return tank.getCapacity() / UNITS;
-	}
-
-	@Override
-	public boolean isValid(int index, FluidResource resource) {
-		Objects.checkIndex(index, 1);
+	public boolean isFluidValid(int index, FluidStack stack) {
 		return true;
 	}
 
 	@Override
-	public int insert(int index, FluidResource resource, int amount, TransactionContext transaction) {
-		Objects.checkIndex(index, 1);
-		TransferPreconditions.checkNonEmptyNonNegative(resource, amount);
-		long accepted = Math.min(amount, (tank.getCapacity() - tank.getAmount()) / UNITS);
-		return accepted <= 0 ? 0 : (int) (tank.insert(FluidVariant.of(resource), accepted * UNITS, transaction) / UNITS);
+	public int fill(FluidStack resource, FluidAction action) {
+		if (resource.isEmpty()) {
+			return 0;
+		}
+		int accepted = Math.min(resource.getAmount(), toInt(tank.getCapacity() - tank.getAmount()));
+		return accepted <= 0 ? 0 : toInt(tank.insert(FluidVariant.of(resource), accepted * UNITS, action.simulate()));
 	}
 
 	@Override
-	public int extract(int index, FluidResource resource, int amount, TransactionContext transaction) {
-		Objects.checkIndex(index, 1);
-		TransferPreconditions.checkNonEmptyNonNegative(resource, amount);
-		long available = Math.min(amount, tank.getAmount() / UNITS);
-		return available <= 0 ? 0 : (int) (tank.extract(FluidVariant.of(resource), available * UNITS, transaction) / UNITS);
+	public FluidStack drain(FluidStack resource, FluidAction action) {
+		if (resource.isEmpty()) {
+			return FluidStack.EMPTY;
+		}
+		int available = Math.min(resource.getAmount(), toInt(tank.getAmount()));
+		if (available <= 0) {
+			return FluidStack.EMPTY;
+		}
+		return resource.copyWithAmount(toInt(tank.extract(FluidVariant.of(resource), available * UNITS, action.simulate())));
+	}
+
+	@Override
+	public FluidStack drain(int maxDrain, FluidAction action) {
+		FluidStack stored = getFluidInTank(0);
+		return stored.isEmpty() || maxDrain <= 0 ? FluidStack.EMPTY : drain(stored.copyWithAmount(maxDrain), action);
+	}
+
+	boolean restore(FluidStack stack) {
+		return tank.restore(FluidVariant.of(stack), stack.getAmount() * UNITS);
 	}
 }

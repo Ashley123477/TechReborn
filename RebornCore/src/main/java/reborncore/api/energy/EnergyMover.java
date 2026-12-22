@@ -24,33 +24,69 @@
 
 package reborncore.api.energy;
 
-import net.neoforged.neoforge.transfer.transaction.Transaction;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jspecify.annotations.Nullable;
 
 final class EnergyMover {
 	private EnergyMover() {
 	}
 
-	static long move(@Nullable EnergyStorage from, @Nullable EnergyStorage to, long maxAmount, @Nullable TransactionContext transaction) {
+	static long move(@Nullable EnergyStorage from, @Nullable EnergyStorage to, long maxAmount) {
 		if (from == null || to == null || maxAmount <= 0 || !from.supportsExtraction() || !to.supportsInsertion()) {
 			return 0;
 		}
 
-		long extractable;
-		try (Transaction simulation = Transaction.open(transaction)) {
-			extractable = from.extract(maxAmount, simulation);
-		}
-		if (extractable <= 0) {
+		long amount = to.insert(from.extract(maxAmount, true), true);
+		// stacks only take what splits evenly
+		if (amount <= 0 || from.extract(amount, true) != amount) {
 			return 0;
 		}
 
-		try (Transaction move = Transaction.open(transaction)) {
-			long inserted = to.insert(extractable, move);
-			if (inserted > 0 && from.extract(inserted, move) == inserted) {
-				move.commit();
-				return inserted;
+		if (to instanceof ForgeEnergy.HandlerStorage target) {
+			return push(from, target, amount);
+		}
+		if (from instanceof ForgeEnergy.HandlerStorage source) {
+			return pull(source, to, amount);
+		}
+		long extracted = from.extract(amount, false);
+		long inserted = to.insert(extracted, false);
+		if (inserted < extracted) {
+			from.addForgeEnergy(ForgeEnergy.toForgeEnergy(extracted - inserted));
+		}
+		return inserted;
+	}
+
+	private static long push(EnergyStorage from, ForgeEnergy.HandlerStorage target, long amount) {
+		if (from instanceof ForgeEnergy.HandlerStorage || !from.canAddForgeEnergy()) {
+			return 0;
+		}
+		long before = from.getAmount();
+		from.extract(amount, false);
+		long offered = ForgeEnergy.toForgeEnergy(amount);
+		long left = offered - target.push(offered);
+		if (left > 0) {
+			from.addForgeEnergy(left);
+			return Math.clamp(before - from.getAmount(), 0, amount);
+		}
+		return amount;
+	}
+
+	private static long pull(ForgeEnergy.HandlerStorage source, EnergyStorage to, long amount) {
+		if (!to.canAddForgeEnergy()) {
+			return 0;
+		}
+		long wanted = ForgeEnergy.toForgeEnergy(amount);
+		long received = source.pull(wanted);
+		if (received == wanted) {
+			long missing = amount - to.insert(amount, false);
+			if (missing > 0) {
+				to.addForgeEnergy(ForgeEnergy.toForgeEnergy(missing));
 			}
+			return amount;
+		}
+		if (received > 0) {
+			long before = to.getAmount();
+			to.addForgeEnergy(received);
+			return Math.clamp(to.getAmount() - before, 0, amount);
 		}
 		return 0;
 	}

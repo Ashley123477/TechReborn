@@ -6,9 +6,11 @@
         " T "
     ],
     "key": {
-        "T": "#c:ingots/tin",
+        "T": {
+            "tag": "c:ingots/tin"
+        },
         "C": {
-            "neoforge:ingredient_type": "reborncore:fluid_container",
+            "type": "reborncore:fluid_container",
             "fluid": "techreborn:helium"
         }
     },

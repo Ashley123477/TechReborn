@@ -24,23 +24,23 @@
 
 package reborncore.client.gui;
 
+import reborncore.client.RenderUtil;
+import net.minecraft.util.FastColor;
+import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.neoforged.neoforge.fluids.FluidStack;
 import com.google.common.collect.Lists;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.sprite.SpriteId;
+import net.minecraft.client.resources.model.Material;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.client.renderer.block.FluidModel;
-import net.minecraft.util.ARGB;
-import net.neoforged.neoforge.client.fluid.FluidTintSource;
 import reborncore.api.IListInfoProvider;
 import reborncore.client.gui.config.GuiTab;
 import reborncore.common.fluid.FluidUtils;
@@ -61,17 +61,24 @@ public class GuiBuilder {
 
 	private static final Component SPACE_TEXT = Component.literal(" ");
 	@Deprecated
-	public static final Identifier GUI_ELEMENTS = Identifier.fromNamespaceAndPath("reborncore", "textures/gui/guielements.png");
+	public static final ResourceLocation GUI_ELEMENTS = ResourceLocation.fromNamespaceAndPath("reborncore", "textures/gui/guielements.png");
 	private static final boolean EXPERIMENTAL_PROGRESS_BAR = false;
 
 	private GuiBuilder() {
 	}
 
-	public void drawDefaultBackground(GuiGraphicsExtractor drawContext, int x, int y, int width, int height) {
-		drawContext.blitSprite(RenderPipelines.GUI_TEXTURED, GuiSprites.BACKGROUND.texture(), x, y, width, height);
+	public static void drawTooltip(List<Component> lines) {
+		final Screen screen = Minecraft.getInstance().screen;
+		if (screen != null) {
+			screen.setTooltipForNextRenderPass(lines.stream().map(Component::getVisualOrderText).toList());
+		}
 	}
 
-	public void drawPlayerSlots(GuiGraphicsExtractor drawContext, Screen gui, int posX, int posY, boolean center) {
+	public void drawDefaultBackground(GuiGraphics drawContext, int x, int y, int width, int height) {
+		drawContext.blitSprite(GuiSprites.BACKGROUND.texture(), x, y, width, height);
+	}
+
+	public void drawPlayerSlots(GuiGraphics drawContext, Screen gui, int posX, int posY, boolean center) {
 		if (center) {
 			posX -= 81;
 		}
@@ -87,23 +94,23 @@ public class GuiBuilder {
 		}
 	}
 
-	public void drawSlot(GuiGraphicsExtractor drawContext,int posX, int posY) {
+	public void drawSlot(GuiGraphics drawContext,int posX, int posY) {
 		drawSpriteStretched(drawContext, GuiSprites.SLOT, posX, posY, 18, 18);
 	}
 
-	public void drawText(GuiGraphicsExtractor drawContext, RenderTarget gui, Component text, int x, int y, int color) {
-		drawContext.text(gui.getFont(), text, x, y, color, false);
+	public void drawText(GuiGraphics drawContext, RenderTarget gui, Component text, int x, int y, int color) {
+		drawContext.drawString(gui.getFont(), text, x, y, color, false);
 	}
 
-	public void drawProgressBar(GuiGraphicsExtractor drawContext, RenderTarget gui, double progress, int x, int y) {
-		drawContext.blit(RenderPipelines.GUI_TEXTURED, GUI_ELEMENTS, x, y, 150, 18, 22, 15, 256, 256);
+	public void drawProgressBar(GuiGraphics drawContext, RenderTarget gui, double progress, int x, int y) {
+		drawContext.blit(GUI_ELEMENTS, x, y, 150, 18, 22, 15, 256, 256);
 		int j = (int) (progress);
 		if (j > 0) {
-			drawContext.blit(RenderPipelines.GUI_TEXTURED, GUI_ELEMENTS, x, y, 150, 34, j + 1, 15, 256, 256);
+			drawContext.blit(GUI_ELEMENTS, x, y, 150, 34, j + 1, 15, 256, 256);
 		}
 	}
 
-	public void drawOutputSlot(GuiGraphicsExtractor drawContext, int x, int y) {
+	public void drawOutputSlot(GuiGraphics drawContext, int x, int y) {
 		drawSpriteStretched(drawContext, GuiSprites.OUTPUT_SLOT, x, y, 26, 26);
 	}
 
@@ -118,7 +125,7 @@ public class GuiBuilder {
 	 * @param layer  {@link GuiBase.Layer} The layer to draw on
 	 * @param locked {@code boolean} Set to true if it is in locked state
 	 */
-	public void drawLockButton(GuiGraphicsExtractor drawContext, RenderTarget gui, int x, int y, int mouseX, int mouseY, GuiBase.Layer layer, boolean locked) {
+	public void drawLockButton(GuiGraphics drawContext, RenderTarget gui, int x, int y, int mouseX, int mouseY, GuiBase.Layer layer, boolean locked) {
 		if (gui.hideGuiElements()) return;
 		int x2 = x, y2 = y;
 		if (layer == GuiBase.Layer.BACKGROUND) {
@@ -134,7 +141,7 @@ public class GuiBuilder {
 			} else {
 				list.add(Component.translatable("reborncore.gui.tooltip.lock_items"));
 			}
-			drawContext.setComponentTooltipForNextFrame(gui.getFont(), list, mouseX, mouseY);
+			drawTooltip(list);
 		}
 	}
 
@@ -148,7 +155,7 @@ public class GuiBuilder {
 	 * @param mouseY {@code int} Mouse cursor position to check for tooltip
 	 * @param layer  {@link GuiBase.Layer} The layer to draw on
 	 */
-	public void drawHologramButton(GuiGraphicsExtractor drawContext, RenderTarget gui, int x, int y, int mouseX, int mouseY, GuiBase.Layer layer) {
+	public void drawHologramButton(GuiGraphics drawContext, RenderTarget gui, int x, int y, int mouseX, int mouseY, GuiBase.Layer layer) {
 		if (gui instanceof GuiBase<?> guiBase && guiBase.isTabOpen()) return;
 		boolean hasTooltip = gui.isPointInRect(x, y, 20, 12, mouseX, mouseY);
 		if (layer == GuiBase.Layer.BACKGROUND) {
@@ -163,7 +170,7 @@ public class GuiBuilder {
 		if (hasTooltip) {
 			List<Component> list = new ArrayList<>();
 			list.add(Component.translatable("reborncore.gui.tooltip.hologram"));
-			drawContext.setComponentTooltipForNextFrame(gui.getFont(), list, mouseX, mouseY);
+			drawTooltip(list);
 		}
 	}
 
@@ -177,24 +184,24 @@ public class GuiBuilder {
 	 * @param max   {@code int} Maximum heat value
 	 * @param layer {@link GuiBase.Layer} The layer to draw on
 	 */
-	public void drawBigHeatBar(GuiGraphicsExtractor drawContext, RenderTarget gui, int x, int y, int value, int max, GuiBase.Layer layer) {
+	public void drawBigHeatBar(GuiGraphics drawContext, RenderTarget gui, int x, int y, int value, int max, GuiBase.Layer layer) {
 		if (gui.hideGuiElements()) return;
 		if (layer == GuiBase.Layer.BACKGROUND) {
 			x += gui.getGuiLeft();
 			y += gui.getGuiTop();
 		}
-		drawContext.blit(RenderPipelines.GUI_TEXTURED, GUI_ELEMENTS, x, y, 26, 218, 114, 18, 256, 256);
+		drawContext.blit(GUI_ELEMENTS, x, y, 26, 218, 114, 18, 256, 256);
 		if (value != 0) {
 			int j = (int) ((double) value / (double) max * 106);
 			if (j < 0) {
 				j = 0;
 			}
-			drawContext.blit(RenderPipelines.GUI_TEXTURED, GUI_ELEMENTS, x + 4, y + 4, 26, 246, j, 10, 256, 256);
+			drawContext.blit(GUI_ELEMENTS, x + 4, y + 4, 26, 246, j, 10, 256, 256);
 
 			Component text = Component.literal(String.valueOf(value))
 					.append(Component.translatable("reborncore.gui.heat"));
 
-			drawContext.centeredText(gui.getFont(), text, x + 57, y + 5, 0xFFFFFFFF);
+			drawContext.drawCenteredString(gui.getFont(), text, x + 57, y + 5, 0xFFFFFFFF);
 		}
 	}
 
@@ -213,7 +220,7 @@ public class GuiBuilder {
 	 * @param format {@link String} Formatted value to put on the bar
 	 * @param layer  {@link GuiBase.Layer} The layer to draw on
 	 */
-	public void drawBigBlueBar(GuiGraphicsExtractor drawContext, RenderTarget gui, int x, int y, int value, int max, int mouseX, int mouseY, String suffix, Component line2, String format, GuiBase.Layer layer) {
+	public void drawBigBlueBar(GuiGraphics drawContext, RenderTarget gui, int x, int y, int value, int max, int mouseX, int mouseY, String suffix, Component line2, String format, GuiBase.Layer layer) {
 		if (gui.hideGuiElements()) return;
 		if (layer == GuiBase.Layer.BACKGROUND) {
 			x += gui.getGuiLeft();
@@ -223,11 +230,11 @@ public class GuiBuilder {
 		if (j < 0) {
 			j = 0;
 		}
-		drawContext.blit(RenderPipelines.GUI_TEXTURED, GUI_ELEMENTS, x + 4, y + 4, 0, 236, j, 10, 256, 256);
+		drawContext.blit(GUI_ELEMENTS, x + 4, y + 4, 0, 236, j, 10, 256, 256);
 		if (!suffix.equals("")) {
 			suffix = " " + suffix;
 		}
-		drawContext.centeredText(gui.getFont(), Component.literal(format).append(suffix), x + 57, y + 5, 0xFFFFFFFF);
+		drawContext.drawCenteredString(gui.getFont(), Component.literal(format).append(suffix), x + 57, y + 5, 0xFFFFFFFF);
 		if (gui.isPointInRect(x, y, 114, 18, mouseX, mouseY)) {
 			int percentage = percentage(max, value);
 			List<Component> list = new ArrayList<>();
@@ -266,20 +273,16 @@ public class GuiBuilder {
 								.withStyle(ChatFormatting.GRAY)
 				);
 			}
-			if (layer == GuiBase.Layer.FOREGROUND) {
-				mouseX -= gui.getGuiLeft();
-				mouseY -= gui.getGuiTop();
-			}
-			drawContext.setComponentTooltipForNextFrame(gui.getFont(), list, mouseX, mouseY);
+			drawTooltip(list);
 		}
 	}
 
-	public void drawBigBlueBar(GuiGraphicsExtractor drawContext, RenderTarget gui, int x, int y, int value, int max, int mouseX, int mouseY, String suffix, GuiBase.Layer layer) {
+	public void drawBigBlueBar(GuiGraphics drawContext, RenderTarget gui, int x, int y, int value, int max, int mouseX, int mouseY, String suffix, GuiBase.Layer layer) {
 		drawBigBlueBar(drawContext, gui, x, y, value, max, mouseX, mouseY, suffix, Component.empty(), Integer.toString(value), layer);
 
 	}
 
-	public void drawBigBlueBar(GuiGraphicsExtractor drawContext, RenderTarget gui, int x, int y, int value, int max, int mouseX, int mouseY, GuiBase.Layer layer) {
+	public void drawBigBlueBar(GuiGraphics drawContext, RenderTarget gui, int x, int y, int value, int max, int mouseX, int mouseY, GuiBase.Layer layer) {
 		drawBigBlueBar(drawContext, gui, x, y, value, max, mouseX, mouseY, "", Component.empty(), "", layer);
 	}
 
@@ -289,7 +292,7 @@ public class GuiBuilder {
 	 * @param gui   {@link GuiBase} The GUI to draw on
 	 * @param layer {@link GuiBase.Layer} The layer to draw on
 	 */
-	public void drawMultiblockMissingBar(GuiGraphicsExtractor drawContext, RenderTarget gui, GuiBase.Layer layer) {
+	public void drawMultiblockMissingBar(GuiGraphics drawContext, RenderTarget gui, GuiBase.Layer layer) {
 		if (gui.hideGuiElements()) return;
 		int x = 0;
 		int y = 4;
@@ -302,7 +305,7 @@ public class GuiBuilder {
 		drawContext.fillGradient(x, y + 20, x + 176, y + 20 + 48, 0xC0000000, 0xC0000000);
 		drawContext.fillGradient(x, y + 68, x + 176, y + 70 + 20, 0xC0000000, 0x00000000);
 
-		drawContext.centeredText(gui.getFont(), Component.translatable("reborncore.gui.missingmultiblock"), x + 88, y + 10, 0xFFFFFFFF);
+		drawContext.drawCenteredString(gui.getFont(), Component.translatable("reborncore.gui.missingmultiblock"), x + 88, y + 10, 0xFFFFFFFF);
 	}
 
 	/**
@@ -313,7 +316,7 @@ public class GuiBuilder {
 	 * @param x   {@code int} Top left corner where to place slots
 	 * @param y   {@code int} Top left corner where to place slots
 	 */
-	public void drawUpgrades(GuiGraphicsExtractor drawContext, RenderTarget gui, int x, int y) {
+	public void drawUpgrades(GuiGraphics drawContext, RenderTarget gui, int x, int y) {
 		drawSpriteStretched(drawContext, GuiSprites.UPGRADES, x, y, 24, 81);
 	}
 
@@ -325,9 +328,9 @@ public class GuiBuilder {
 	 * @param y     {@code int} Top left corner where to place tab
 	 * @param stack {@link ItemStack} Item to show as tab icon
 	 */
-	public void drawSlotTab(GuiGraphicsExtractor drawContext, RenderTarget gui, int x, int y, ItemStack stack) {
+	public void drawSlotTab(GuiGraphics drawContext, RenderTarget gui, int x, int y, ItemStack stack) {
 		drawSpriteStretched(drawContext, GuiSprites.SLOT_TAB, x, y, 24, 24);
-		drawContext.item(stack, x + 5, y + 4);
+		drawContext.renderItem(stack, x + 5, y + 4);
 	}
 
 
@@ -340,7 +343,7 @@ public class GuiBuilder {
 	 * @param mouseX {@code int} Mouse cursor position
 	 * @param mouseY {@code int} Mouse cursor position
 	 */
-	public void drawSlotConfigTips(GuiGraphicsExtractor drawContext, GuiBase<?> gui, int x, int y, int mouseX, int mouseY, GuiTab guiTab) {
+	public void drawSlotConfigTips(GuiGraphics drawContext, GuiBase<?> gui, int x, int y, int mouseX, int mouseY, GuiTab guiTab) {
 		List<Component> tips = guiTab.getTips().stream()
 				.map(Component::translatable)
 				.collect(Collectors.toList());
@@ -348,7 +351,7 @@ public class GuiBuilder {
 		TipsListWidget explanation = new TipsListWidget(gui, gui.getScreenWidth() - 14, 76, y, 9 + 2, tips);
 		explanation.setX(x - 81);
 		explanation.setScrollAmount(0);
-		explanation.extractRenderState(drawContext, mouseX, mouseY, 1.0f);
+		explanation.render(drawContext, mouseX, mouseY, 1.0f);
 	}
 
 	private static class TipsListWidget extends AbstractSelectionList<TipsListWidget.TipsListEntry> {
@@ -368,9 +371,9 @@ public class GuiBuilder {
 		}
 
 		@Override
-		public void extractListItems(GuiGraphicsExtractor drawContext, int mouseX, int mouseY, float delta) {
+		public void renderListItems(GuiGraphics drawContext, int mouseX, int mouseY, float delta) {
 			drawContext.fill(this.getX(), this.getY(), this.getX() + this.getWidth(), this.getY() + this.getHeight(), 0xff202020);
-			super.extractListItems(drawContext, mouseX, mouseY, delta);
+			super.renderListItems(drawContext, mouseX, mouseY, delta);
 		}
 
 		@Override
@@ -385,8 +388,8 @@ public class GuiBuilder {
 			}
 
 			@Override
-			public void extractContent(GuiGraphicsExtractor drawContext, int mouseX, int mouseY, boolean hovered, float deltaTicks) {
-				drawContext.textWithWordWrap(Minecraft.getInstance().font, tip, getContentX(), getContentY(), getWidth(), theme.subtitleColor().rgba());
+			public void render(GuiGraphics drawContext, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovered, float deltaTicks) {
+				drawContext.drawWordWrap(Minecraft.getInstance().font, tip, left, top, width, theme.subtitleColor().rgba());
 			}
 		}
 	}
@@ -402,7 +405,7 @@ public class GuiBuilder {
 	 * @param maxOutput {@code int} Energy output value
 	 * @param layer     {@link GuiBase.Layer} The layer to draw on
 	 */
-	public void drawEnergyOutput(GuiGraphicsExtractor drawContext, RenderTarget gui, int x, int y, int maxOutput, GuiBase.Layer layer) {
+	public void drawEnergyOutput(GuiGraphics drawContext, RenderTarget gui, int x, int y, int maxOutput, GuiBase.Layer layer) {
 		if (gui.hideGuiElements()) return;
 		Component text = Component.literal(PowerSystem.getLocalizedPowerNoSuffix(maxOutput))
 				.append(SPACE_TEXT)
@@ -410,12 +413,12 @@ public class GuiBuilder {
 				.append(" ");
 
 		int width = gui.getFont().width(text);
-		drawContext.text(gui.getFont(), text, x - width - 2, y + 5, 0xFFFFFFFF, false);
+		drawContext.drawString(gui.getFont(), text, x - width - 2, y + 5, 0xFFFFFFFF, false);
 		if (layer == GuiBase.Layer.BACKGROUND) {
 			x += gui.getGuiLeft();
 			y += gui.getGuiTop();
 		}
-		drawContext.blit(RenderPipelines.GUI_TEXTURED, GUI_ELEMENTS, x, y, 150, 91, 16, 16, 256, 256);
+		drawContext.blit(GUI_ELEMENTS, x, y, 150, 91, 16, 16, 256, 256);
 	}
 
 	/**
@@ -431,7 +434,7 @@ public class GuiBuilder {
 	 * @param direction   {@link ProgressDirection} Direction of the progress arrow
 	 * @param layer       {@link GuiBase.Layer} The layer to draw on
 	 */
-	public void drawProgressBar(GuiGraphicsExtractor drawContext, RenderTarget gui, int progress, int maxProgress, int x, int y, int mouseX, int mouseY, ProgressDirection direction, GuiBase.Layer layer) {
+	public void drawProgressBar(GuiGraphics drawContext, RenderTarget gui, int progress, int maxProgress, int x, int y, int mouseX, int mouseY, ProgressDirection direction, GuiBase.Layer layer) {
 		if (gui.hideGuiElements()) return;
 		if (layer == GuiBase.Layer.BACKGROUND) {
 			x += gui.getGuiLeft();
@@ -451,10 +454,10 @@ public class GuiBuilder {
 			}
 		} else {
 			switch (direction) {
-				case RIGHT -> drawContext.blit(RenderPipelines.GUI_TEXTURED, GUI_ELEMENTS, x, y, direction.xActive, direction.yActive, j, 10, 256, 256);
-				case LEFT -> drawContext.blit(RenderPipelines.GUI_TEXTURED, GUI_ELEMENTS, x + 16 - j, y, direction.xActive + 16 - j, direction.yActive, j, 10, 256, 256);
-				case UP -> drawContext.blit(RenderPipelines.GUI_TEXTURED, GUI_ELEMENTS, x, y + 16 - j, direction.xActive, direction.yActive + 16 - j, 10, j, 256, 256);
-				case DOWN -> drawContext.blit(RenderPipelines.GUI_TEXTURED, GUI_ELEMENTS, x, y, direction.xActive, direction.yActive, 10, j, 256, 256);
+				case RIGHT -> drawContext.blit(GUI_ELEMENTS, x, y, direction.xActive, direction.yActive, j, 10, 256, 256);
+				case LEFT -> drawContext.blit(GUI_ELEMENTS, x + 16 - j, y, direction.xActive + 16 - j, direction.yActive, j, 10, 256, 256);
+				case UP -> drawContext.blit(GUI_ELEMENTS, x, y + 16 - j, direction.xActive, direction.yActive + 16 - j, 10, j, 256, 256);
+				case DOWN -> drawContext.blit(GUI_ELEMENTS, x, y, direction.xActive, direction.yActive, 10, j, 256, 256);
 			}
 		}
 
@@ -468,7 +471,7 @@ public class GuiBuilder {
 							.withStyle(StringUtils.getPercentageColour(percentage))
 							.append("%")
 			);
-			drawContext.setComponentTooltipForNextFrame(gui.getFont(), list, mouseX, mouseY);
+			drawTooltip(list);
 		}
 	}
 
@@ -485,7 +488,7 @@ public class GuiBuilder {
 	 * @param buttonID        {@code int} Button ID used to switch energy systems
 	 * @param layer           {@link GuiBase.Layer} The layer to draw on
 	 */
-	public void drawMultiEnergyBar(GuiGraphicsExtractor drawContext, RenderTarget gui, int x, int y, long energyStored, long maxEnergyStored, int mouseX,
+	public void drawMultiEnergyBar(GuiGraphics drawContext, RenderTarget gui, int x, int y, long energyStored, long maxEnergyStored, int mouseX,
 								int mouseY, int buttonID, GuiBase.Layer layer) {
 		if (gui.hideGuiElements()) return;
 		if (layer == GuiBase.Layer.BACKGROUND) {
@@ -505,7 +508,7 @@ public class GuiBuilder {
 		int percentage = percentage(maxEnergyStored, energyStored);
 		if (gui.isPointInRect(x + 1, y + 1, 11, 48, mouseX, mouseY)) {
 			List<Component> list = Lists.newArrayList();
-			boolean hasShift = Minecraft.getInstance().hasShiftDown();
+			boolean hasShift = Screen.hasShiftDown();
 			if (hasShift) {
 				list.add(
 						Component.literal(PowerSystem.getLocalizedPowerFullNoSuffix(energyStored))
@@ -545,7 +548,7 @@ public class GuiBuilder {
 					);
 				}
 			}
-			drawContext.setComponentTooltipForNextFrame(gui.getFont(), list, mouseX, mouseY);
+			drawTooltip(list);
 		}
 	}
 
@@ -562,7 +565,7 @@ public class GuiBuilder {
 	 * @param isTankEmpty {@code boolean} True if tank is empty
 	 * @param layer       {@link GuiBase.Layer} The layer to draw on
 	 */
-	public void drawTank(GuiGraphicsExtractor drawContext, RenderTarget gui, int x, int y, int mouseX, int mouseY, FluidInstance fluid, FluidValue maxCapacity, boolean isTankEmpty, GuiBase.Layer layer) {
+	public void drawTank(GuiGraphics drawContext, RenderTarget gui, int x, int y, int mouseX, int mouseY, FluidInstance fluid, FluidValue maxCapacity, boolean isTankEmpty, GuiBase.Layer layer) {
 		if (gui.hideGuiElements()) return;
 		if (layer == GuiBase.Layer.BACKGROUND) {
 			x += gui.getGuiLeft();
@@ -601,7 +604,7 @@ public class GuiBuilder {
 							.append(Component.translatable("reborncore.gui.tooltip.tank_fullness"))
 			);
 
-			drawContext.setComponentTooltipForNextFrame(gui.getFont(), list, mouseX, mouseY);
+			drawTooltip(list);
 		}
 	}
 
@@ -616,29 +619,29 @@ public class GuiBuilder {
 	 * @param height      {@code int} Height of fluid to draw
 	 * @param maxCapacity {@code int} Maximum capacity of tank
 	 */
-	public void drawFluid(GuiGraphicsExtractor drawContext, RenderTarget gui, FluidInstance fluid, int x, int y, int width, int height, long maxCapacity) {
+	public void drawFluid(GuiGraphics drawContext, RenderTarget gui, FluidInstance fluid, int x, int y, int width, int height, long maxCapacity) {
 		if (fluid.fluid() == Fluids.EMPTY) {
 			return;
 		}
-		final FluidModel model = Minecraft.getInstance()
-			.getModelManager()
-			.getFluidStateModelSet()
-			.get(fluid.fluid().defaultFluidState());
-		final TextureAtlasSprite sprite = model.stillMaterial().sprite();
-		final FluidTintSource tint = model.fluidTintSource();
-		int color = tint == null ? -1 : ARGB.opaque(tint.colorAsStack(fluid.fluidVariant().toResource().toStack(1)));
+		final FluidStack stack = fluid.fluidVariant().toStack(1);
+		final IClientFluidTypeExtensions extensions = IClientFluidTypeExtensions.of(fluid.fluid());
+		final TextureAtlasSprite sprite = RenderUtil.getSprite(extensions.getStillTexture(stack));
+		final int color = extensions.getTintColor(stack);
+		final float red = FastColor.ARGB32.red(color) / 255F;
+		final float green = FastColor.ARGB32.green(color) / 255F;
+		final float blue = FastColor.ARGB32.blue(color) / 255F;
 
 		final int drawHeight = (int) (fluid.getAmount().getRawValue() / (maxCapacity * 1F) * height);
 		y += height - drawHeight;
 		int count = drawHeight / width;
 		int remainder = drawHeight % width;
 		for (int i = 0; i < count; i++) {
-			drawContext.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, width, width, color);
+			drawContext.blit(x, y, 0, width, width, sprite, red, green, blue, 1F);
 			y += width;
 		}
 		if (remainder != 0) {
-			drawContext.enableScissor(x, y, x + width, y + remainder);
-			drawContext.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, width, width, color);
+			GuiSprites.enableScissor(drawContext, x, y, x + width, y + remainder);
+			drawContext.blit(x, y, 0, width, width, sprite, red, green, blue, 1F);
 			drawContext.disableScissor();
 		}
 	}
@@ -655,23 +658,23 @@ public class GuiBuilder {
 	 * @param mouseY      {@code int} Mouse cursor position to check for tooltip
 	 * @param layer       {@link GuiBase.Layer} The layer to draw on
 	 */
-	public void drawBurnBar(GuiGraphicsExtractor drawContext, RenderTarget gui, int progress, int maxProgress, int x, int y, int mouseX, int mouseY, GuiBase.Layer layer) {
+	public void drawBurnBar(GuiGraphics drawContext, RenderTarget gui, int progress, int maxProgress, int x, int y, int mouseX, int mouseY, GuiBase.Layer layer) {
 		if (gui.hideGuiElements()) return;
 		if (layer == GuiBase.Layer.BACKGROUND) {
 			x += gui.getGuiLeft();
 			y += gui.getGuiTop();
 		}
-		drawContext.blit(RenderPipelines.GUI_TEXTURED, GUI_ELEMENTS, x, y, 150, 64, 13, 13, 256, 256);
+		drawContext.blit(GUI_ELEMENTS, x, y, 150, 64, 13, 13, 256, 256);
 		int j = 13 - (int) ((double) progress / (double) maxProgress * 13);
 		if (j > 0) {
-			drawContext.blit(RenderPipelines.GUI_TEXTURED, GUI_ELEMENTS, x, y + j, 150, 51 + j, 13, 13 - j, 256, 256);
+			drawContext.blit(GUI_ELEMENTS, x, y + j, 150, 51 + j, 13, 13 - j, 256, 256);
 
 		}
 		if (gui.isPointInRect(x, y, 12, 12, mouseX, mouseY)) {
 			int percentage = percentage(maxProgress, progress);
 			List<Component> list = new ArrayList<>();
 			list.add(StringUtils.getPercentageText(percentage));
-			drawContext.setComponentTooltipForNextFrame(gui.getFont(), list, mouseX, mouseY);
+			drawTooltip(list);
 		}
 	}
 
@@ -682,7 +685,7 @@ public class GuiBuilder {
 	 * @param y     {@code int} Top left corner where to place slots bar
 	 * @param count {@code int} Number of output slots
 	 */
-	public void drawOutputSlotBar(GuiGraphicsExtractor drawContext, int x, int y, int count) {
+	public void drawOutputSlotBar(GuiGraphics drawContext, int x, int y, int count) {
 		drawSpriteStretched(drawContext, GuiSprites.SLOT_BAR_RIGHT, x, y, 3, 26);
 		x += 3;
 		for (int i = 1; i <= count; i++) {
@@ -704,8 +707,8 @@ public class GuiBuilder {
 		LEFT(74, 160, 58, 160, 16, 10),
 		DOWN(78, 170, 88, 170, 10, 16),
 		UP(58, 170, 68, 170, 10, 16);
-		public final SpriteId baseSprite;
-		public final SpriteId overlaySprite;
+		public final Material baseSprite;
+		public final Material overlaySprite;
 		public final int x;
 		public final int y;
 		public final int xActive;

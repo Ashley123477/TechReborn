@@ -25,10 +25,9 @@
 package reborncore.api.transfer;
 
 import net.minecraft.core.Direction;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.items.IItemHandler;
 import org.jspecify.annotations.Nullable;
 
 public interface ExposedItemsProvider {
-	ResourceHandler<ItemResource> getExposedItems(@Nullable Direction side);
+	IItemHandler getExposedItems(@Nullable Direction side);
 }

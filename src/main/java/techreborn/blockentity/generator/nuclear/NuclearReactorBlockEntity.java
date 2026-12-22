@@ -32,8 +32,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 
 import org.jspecify.annotations.Nullable;
 
@@ -359,17 +359,17 @@ public class NuclearReactorBlockEntity extends PowerAcceptorBlockEntity implemen
 	// NBT
 
 	@Override
-	public void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
 		view.putInt("Heat", heat);
 		view.putInt("EuPerTick", euPerTick);
 	}
 
 	@Override
-	public void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
-		heat = view.getIntOr("Heat", 0);
-		euPerTick = view.getIntOr("EuPerTick", 0);
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
+		heat = view.getInt("Heat");
+		euPerTick = view.getInt("EuPerTick");
 	}
 
 	// GUI sync

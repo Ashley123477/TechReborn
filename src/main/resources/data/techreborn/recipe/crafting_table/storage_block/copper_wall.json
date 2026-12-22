@@ -5,7 +5,7 @@
         "###"
     ],
     "key": {
-        "#": "minecraft:copper_block"
+        "#": { "item": "minecraft:copper_block" }
     },
     "result": {
         "id": "techreborn:copper_wall",

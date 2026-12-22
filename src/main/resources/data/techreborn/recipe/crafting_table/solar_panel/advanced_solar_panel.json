@@ -6,10 +6,10 @@
         "CPC"
     ],
     "key": {
-        "P": "techreborn:basic_solar_panel",
-        "C": "techreborn:advanced_circuit",
-        "D": "#c:dusts/coal",
-        "L": "minecraft:glass"
+        "P": { "item": "techreborn:basic_solar_panel" },
+        "C": { "item": "techreborn:advanced_circuit" },
+        "D": { "tag": "c:dusts/coal" },
+        "L": { "item": "minecraft:glass" }
     },
     "result": {
         "id": "techreborn:advanced_solar_panel"

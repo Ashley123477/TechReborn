@@ -6,9 +6,9 @@
         "   "
     ],
     "key": {
-        "R": "minecraft:redstone",
-        "C": "techreborn:electronic_circuit",
-        "F": "techreborn:iron_furnace"
+        "R": { "item": "minecraft:redstone" },
+        "C": { "item": "techreborn:electronic_circuit" },
+        "F": { "item": "techreborn:iron_furnace" }
     },
     "result": {
         "id": "techreborn:electric_furnace"

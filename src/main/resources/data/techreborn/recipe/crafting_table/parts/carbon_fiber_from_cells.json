@@ -8,7 +8,7 @@
     ],
     "key": {
         "C": {
-            "neoforge:ingredient_type": "reborncore:fluid_container",
+            "type": "reborncore:fluid_container",
             "fluid": "techreborn:carbon"
         }
     },

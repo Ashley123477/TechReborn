@@ -27,7 +27,6 @@ package reborncore.common.network;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.redstone.ExperimentalRedstoneUtils;
 import org.apache.commons.lang3.Validate;
 import reborncore.common.blockentity.FluidConfiguration;
 import reborncore.common.blockentity.MachineBaseBlockEntity;
@@ -51,7 +50,7 @@ public class ServerBoundPackets {
 			// connection status if needed
 			Level world = machine.getLevel();
 			BlockState blockState = world.getBlockState(machine.getBlockPos());
-			world.updateNeighborsAt(machine.getBlockPos(), blockState.getBlock(), ExperimentalRedstoneUtils.initialOrientation(world, null, null));
+			world.updateNeighborsAt(machine.getBlockPos(), blockState.getBlock());
 		});
 
 		NetworkManager.registerServerReceiver(SlotConfigSavePayload.ID, (payload, context) -> {

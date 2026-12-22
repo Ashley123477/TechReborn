@@ -25,7 +25,7 @@
 package techreborn.datagen.recipes.machine.industrial_grinder
 
 import net.minecraft.data.PackOutput
-import net.neoforged.neoforge.common.conditions.NeoForgeConditions
+import net.neoforged.neoforge.common.conditions.ModLoadedCondition
 import net.minecraft.world.level.material.Fluids
 import net.minecraft.world.item.Items
 import net.minecraft.core.HolderLookup
@@ -830,7 +830,7 @@ class IndustrialGrinderRecipesProvider extends TechRebornRecipesProvider {
 			fluid Fluids.WATER
 			source "certus_quartz_ore_with_water"
 			criterion getCriterionName(TRConventionalTags.CERTUS_QUARTZ_ORES), getCriterionConditions(TRConventionalTags.CERTUS_QUARTZ_ORES)
-			condition NeoForgeConditions.modLoaded("ae2")
+			condition new ModLoadedCondition("ae2")
 		}
 		offerIndustrialGrinderRecipe {
 			ingredients Items.END_STONE_BRICKS

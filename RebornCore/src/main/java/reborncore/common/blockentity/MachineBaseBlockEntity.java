@@ -28,6 +28,7 @@ import net.minecraft.server.level.ServerLevel;
 import org.apache.commons.lang3.Validate;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+import reborncore.common.util.NbtHelper;
 import reborncore.api.IListInfoProvider;
 import reborncore.api.blockentity.IUpgrade;
 import reborncore.api.blockentity.IUpgradeable;
@@ -45,7 +46,6 @@ import reborncore.common.util.ItemHandlerUtils;
 import reborncore.common.util.RebornInventory;
 import reborncore.common.util.Tank;
 
-import static reborncore.RebornCore.LOGGER;
 
 import java.util.*;
 import net.minecraft.ChatFormatting;
@@ -55,7 +55,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.Containers;
 import net.minecraft.world.Container;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.LivingEntity;
@@ -68,9 +68,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.TagValueOutput;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * Created by modmuss50 on 04/11/2016.
@@ -177,7 +174,7 @@ public class MachineBaseBlockEntity extends BlockEntity implements BlockEntityTi
 
 		assert shape != null;
 		for (BlockPos pos : shape) {
-			spannedChunks.add(ChunkPos.containing(pos));
+			spannedChunks.add(new ChunkPos(pos));
 		}
 
 		return spannedChunks;
@@ -263,13 +260,8 @@ public class MachineBaseBlockEntity extends BlockEntity implements BlockEntityTi
 
 	@Override
 	public CompoundTag getUpdateTag(HolderLookup.Provider registryLookup) {
-		CompoundTag compound;
-		try (ProblemReporter.ScopedCollector logging = new ProblemReporter.ScopedCollector(problemPath(), LOGGER)) {
-			TagValueOutput view = TagValueOutput.createWithContext(logging, registryLookup);
-			super.saveAdditional(view);
-			saveAdditional(view);
-			compound = view.buildResult();
-		}
+		CompoundTag compound = new CompoundTag();
+		saveAdditional(compound, registryLookup);
 		return compound;
 	}
 
@@ -373,51 +365,53 @@ public class MachineBaseBlockEntity extends BlockEntity implements BlockEntityTi
 	}
 
 	@Override
-	public void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
 		if (getOptionalInventory().isPresent()) {
-			getOptionalInventory().get().read(view);
+			getOptionalInventory().get().read(view, registries);
 		}
 		if (getOptionalCrafter().isPresent()) {
 			getOptionalCrafter().get().read(view);
 		}
-		view.child("slotConfig").ifPresentOrElse(config -> {
+		NbtHelper.getChild(view, "slotConfig").ifPresentOrElse(config -> {
 			slotConfiguration = new SlotConfiguration(config);
 		}, () -> {
 			if (getOptionalInventory().isPresent()) {
 				slotConfiguration = new SlotConfiguration(getOptionalInventory().get());
 			}
 		});
-		view.child("fluidConfig").ifPresent(config -> {
+		NbtHelper.getChild(view, "fluidConfig").ifPresent(config -> {
 			fluidConfiguration = new FluidConfiguration(config);
 		});
-		redstoneConfiguration = view.read("redstoneConfig", RedstoneConfiguration.CODEC.codec()).orElseGet(RedstoneConfiguration::new);
-		upgradeInventory.read(view, "Upgrades");
+		redstoneConfiguration = NbtHelper.read(view, "redstoneConfig", RedstoneConfiguration.CODEC.codec(), registries).orElseGet(RedstoneConfiguration::new);
+		upgradeInventory.read(view, "Upgrades", registries);
 	}
 
 	@Override
-	public void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
 		if (getOptionalInventory().isPresent()) {
-			getOptionalInventory().get().write(view);
+			getOptionalInventory().get().write(view, registries);
 		}
 		if (getOptionalCrafter().isPresent()) {
 			getOptionalCrafter().get().write(view);
 		}
 		if (slotConfiguration != null) {
-			slotConfiguration.write(view.child("slotConfig"));
+			slotConfiguration.write(NbtHelper.createChild(view, "slotConfig"));
 		}
 		if (fluidConfiguration != null) {
-			fluidConfiguration.write(view.child("fluidConfig"));
+			fluidConfiguration.write(NbtHelper.createChild(view, "fluidConfig"));
 		}
-		upgradeInventory.write(view, "Upgrades");
-		view.store("redstoneConfig", RedstoneConfiguration.CODEC.codec(), redstoneConfiguration);
+		upgradeInventory.write(view, "Upgrades", registries);
+		NbtHelper.store(view, "redstoneConfig", RedstoneConfiguration.CODEC.codec(), redstoneConfiguration, registries);
 	}
 
-	@Override
-	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-		super.preRemoveSideEffects(pos, state);
+	// server side, right before the block entity is removed
+	public void onBlockRemoved(BlockPos pos, BlockState state) {
 		if (level != null) {
+			if (this instanceof Container container) {
+				Containers.dropContents(level, pos, container);
+			}
 			ItemHandlerUtils.dropItemHandler(level, pos, upgradeInventory);
 		}
 	}

@@ -24,6 +24,7 @@
 
 package techreborn.blocks.generator;
 
+import net.minecraft.world.ItemInteractionResult;
 import reborncore.api.blockentity.IMachineGuiHandler;
 import reborncore.common.blocks.BlockMachineBase;
 import reborncore.common.util.Torus;
@@ -35,9 +36,7 @@ import techreborn.init.TRDamageTypes;
 
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -54,14 +53,14 @@ public class BlockFusionControlComputer extends BlockMachineBase {
 	}
 
 	@Override
-	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+	protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
 		final FusionControlComputerBlockEntity blockEntityFusionControlComputer = (FusionControlComputerBlockEntity) world.getBlockEntity(pos);
 		if (!player.getItemInHand(hand).isEmpty() && (player.getItemInHand(hand).getItem() == TRContent.Machine.FUSION_COIL.asItem())) {
 			List<BlockPos> coils = Torus.generate(blockEntityFusionControlComputer.getBlockPos(), blockEntityFusionControlComputer.size);
 			boolean placed = false;
 			for (BlockPos coil : coils) {
 				if (player.getItemInHand(hand).isEmpty()) {
-					return InteractionResult.SUCCESS;
+					return ItemInteractionResult.SUCCESS;
 				}
 				if (world.getBlockState(coil).canBeReplaced(new BlockPlaceContext(new UseOnContext(player, hand, hit)))
 					&& world.getBlockState(pos).getBlock() != TRContent.Machine.FUSION_COIL.block) {
@@ -73,7 +72,7 @@ public class BlockFusionControlComputer extends BlockMachineBase {
 				}
 			}
 			if (placed) {
-				return InteractionResult.SUCCESS;
+				return ItemInteractionResult.SUCCESS;
 			}
 
 		}
@@ -90,7 +89,7 @@ public class BlockFusionControlComputer extends BlockMachineBase {
 		super.stepOn(worldIn, pos, state, entityIn);
 		if (!worldIn.isClientSide() && worldIn.getBlockEntity(pos) instanceof FusionControlComputerBlockEntity blockEntity) {
 			if (blockEntity.craftingTickTime != 0 && blockEntity.isShapeValid()) {
-				entityIn.hurtServer((ServerLevel) worldIn, TRDamageTypes.create(worldIn, TRDamageTypes.FUSION), 200F);
+				entityIn.hurt(TRDamageTypes.create(worldIn, TRDamageTypes.FUSION), 200F);
 			}
 		}
 	}

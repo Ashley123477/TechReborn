@@ -37,8 +37,8 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 import org.jspecify.annotations.Nullable;
 import reborncore.common.screen.BuiltScreenHandler;
 import reborncore.common.screen.BuiltScreenHandlerProvider;
@@ -94,7 +94,7 @@ public class IronFurnaceBlockEntity extends AbstractIronMachineBlockEntity imple
 			RecipeHolder<SmeltingRecipe> matchingRecipe = server.getRecipeManager().getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(stack), level).orElse(null);
 			if (matchingRecipe != null) {
 				lastRecipe = matchingRecipe;
-				recipeCookingTime = matchingRecipe.value().cookingTime();
+				recipeCookingTime = matchingRecipe.value().getCookingTime();
 			} else {
 				// default value for vanilla smelting recipes is 200
 				recipeCookingTime = 200;
@@ -117,7 +117,7 @@ public class IronFurnaceBlockEntity extends AbstractIronMachineBlockEntity imple
 		RecipeHolder<SmeltingRecipe> matchingRecipe = refreshRecipe(stack);
 
 		if (matchingRecipe != null) {
-			return matchingRecipe.value().assemble(new SingleRecipeInput(stack)).copy();
+			return matchingRecipe.value().assemble(new SingleRecipeInput(stack), level.registryAccess()).copy();
 		}
 
 		return ItemStack.EMPTY;
@@ -128,7 +128,7 @@ public class IronFurnaceBlockEntity extends AbstractIronMachineBlockEntity imple
 		MinecraftServer server = level.getServer();
 		if (server == null) return 0F;
 		Optional<SmeltingRecipe> recipe = server.getRecipeManager().getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(inventory.getItem(0)), level).map(RecipeHolder::value);
-		return recipe.map(AbstractCookingRecipe::experience).orElse(0F);
+		return recipe.map(AbstractCookingRecipe::getExperience).orElse(0F);
 	}
 
 	// AbstractIronMachineBlockEntity
@@ -190,14 +190,14 @@ public class IronFurnaceBlockEntity extends AbstractIronMachineBlockEntity imple
 	}
 
 	@Override
-	public void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
-		experience = view.getFloatOr("Experience", 0);
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
+		experience = view.getFloat("Experience");
 	}
 
 	@Override
-	public void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
 		view.putFloat("Experience", experience);
 	}
 

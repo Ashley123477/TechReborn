@@ -2,7 +2,7 @@
     "type": "minecraft:crafting_shapeless",
     "group": "wooden_button",
     "ingredients": [
-        "techreborn:rubber_planks"
+        { "item": "techreborn:rubber_planks" }
     ],
     "result": {
         "id": "techreborn:rubber_button"

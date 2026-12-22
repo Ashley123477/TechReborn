@@ -92,6 +92,6 @@ public class WorldUtils {
 	}
 
 	public static HolderGetter<Block> getBlockRegistryWrapper(@Nullable Level world) {
-		return world != null ? world.holderLookup(Registries.BLOCK) : BuiltInRegistries.BLOCK;
+		return world != null ? world.holderLookup(Registries.BLOCK) : BuiltInRegistries.BLOCK.asLookup();
 	}
 }

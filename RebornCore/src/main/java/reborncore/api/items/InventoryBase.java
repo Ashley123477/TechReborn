@@ -29,8 +29,9 @@ import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 
 public abstract class InventoryBase implements Container {
 
@@ -42,13 +43,13 @@ public abstract class InventoryBase implements Container {
 		stacks = NonNullList.withSize(size, ItemStack.EMPTY);
 	}
 
-	public void writeData(ValueOutput view) {
-		ContainerHelper.saveAllItems(view, stacks);
+	public void writeData(CompoundTag view, HolderLookup.Provider registries) {
+		ContainerHelper.saveAllItems(view, stacks, registries);
 	}
 
-	public void readData(ValueInput view) {
+	public void readData(CompoundTag view, HolderLookup.Provider registries) {
 		stacks = NonNullList.withSize(size, ItemStack.EMPTY);
-		ContainerHelper.loadAllItems(view, stacks);
+		ContainerHelper.loadAllItems(view, stacks, registries);
 	}
 
 	@Override

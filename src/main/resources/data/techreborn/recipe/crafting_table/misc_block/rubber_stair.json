@@ -6,7 +6,7 @@
         "WWW"
     ],
     "key": {
-        "W": "techreborn:rubber_planks"
+        "W": { "item": "techreborn:rubber_planks" }
     },
     "result": {
         "id": "techreborn:rubber_stair",

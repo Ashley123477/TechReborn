@@ -29,10 +29,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jspecify.annotations.Nullable;
 
 import reborncore.api.energy.EnergyStorage;
@@ -49,13 +48,13 @@ public class ReactorChamberBlockEntity extends BlockEntity {
 	 */
 	private final EnergyStorage energyProxy = new EnergyStorage() {
 		@Override
-		public long insert(long maxAmount, TransactionContext transaction) {
+		public long insert(long maxAmount, boolean simulate) {
 			// Chambers don't accept energy input
 			return 0;
 		}
 
 		@Override
-		public long extract(long maxAmount, TransactionContext transaction) {
+		public long extract(long maxAmount, boolean simulate) {
 			NuclearReactorBlockEntity reactor = getLinkedReactor();
 			if (reactor == null) {
 				return 0;
@@ -63,9 +62,17 @@ public class ReactorChamberBlockEntity extends BlockEntity {
 			// Extract energy from the reactor's storage
 			EnergyStorage reactorStorage = reactor.getSideEnergyStorage(null);
 			if (reactorStorage != null) {
-				return reactorStorage.extract(maxAmount, transaction);
+				return reactorStorage.extract(maxAmount, simulate);
 			}
 			return 0;
+		}
+
+		@Override
+		public void addForgeEnergy(long forgeEnergy) {
+			NuclearReactorBlockEntity reactor = getLinkedReactor();
+			if (reactor != null) {
+				reactor.getSideEnergyStorage(null).addForgeEnergy(forgeEnergy);
+			}
 		}
 
 		@Override
@@ -122,8 +129,7 @@ public class ReactorChamberBlockEntity extends BlockEntity {
 			EnergyStorage.move(
 					source,
 					EnergyStorage.find(level, pos.relative(side), side.getOpposite()),
-					Long.MAX_VALUE,
-					null
+					Long.MAX_VALUE
 			);
 		}
 	}
@@ -158,7 +164,7 @@ public class ReactorChamberBlockEntity extends BlockEntity {
 
 	/**
 	 * Get the energy storage for a specific side.
-	 * Used by the Fabric Energy API to allow cables to connect.
+	 * Allows cables to connect.
 	 */
 	@Nullable
 	public EnergyStorage getSideEnergyStorage(@Nullable Direction side) {
@@ -175,8 +181,8 @@ public class ReactorChamberBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
+	protected void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
 		if (linkedReactorPos != null) {
 			view.putInt("LinkedReactorX", linkedReactorPos.getX());
 			view.putInt("LinkedReactorY", linkedReactorPos.getY());
@@ -185,12 +191,12 @@ public class ReactorChamberBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
-		if (view.getInt("LinkedReactorX").isPresent()) {
-			int x = view.getIntOr("LinkedReactorX", 0);
-			int y = view.getIntOr("LinkedReactorY", 0);
-			int z = view.getIntOr("LinkedReactorZ", 0);
+	protected void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
+		if (view.contains("LinkedReactorX")) {
+			int x = view.getInt("LinkedReactorX");
+			int y = view.getInt("LinkedReactorY");
+			int z = view.getInt("LinkedReactorZ");
 			linkedReactorPos = new BlockPos(x, y, z);
 		} else {
 			linkedReactorPos = null;

@@ -24,11 +24,11 @@
 
 package techreborn.items.tool;
 
+import net.minecraft.world.item.Tier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import reborncore.common.powerSystem.RcEnergyItem;
@@ -41,15 +41,17 @@ public class DrillItem extends Item implements RcEnergyItem {
 	public final int maxCharge;
 	public final RcEnergyTier tier;
 	public final int cost;
+	private final int enchantability;
 	public final float poweredSpeed;
 	protected final float unpoweredSpeed = 0.5f;
 
 
-	public DrillItem(ToolMaterial material, int energyCapacity, RcEnergyTier tier, int cost, float poweredSpeed, String name) {
-		super(TRItemSettings.unbreakable(name).tool(material, TRContent.BlockTags.DRILL_MINEABLE, -2f, -2.8f, 0.0F));
+	public DrillItem(Tier material, int energyCapacity, RcEnergyTier tier, int cost, float poweredSpeed, String name) {
+		super(TRItemSettings.unbreakableTool(name, material, TRContent.BlockTags.DRILL_MINEABLE, -2f, -2.8f));
 		this.maxCharge = energyCapacity;
 		this.tier = tier;
 		this.cost = cost;
+		this.enchantability = material.getEnchantmentValue();
 		this.poweredSpeed = poweredSpeed;
 	}
 
@@ -66,6 +68,11 @@ public class DrillItem extends Item implements RcEnergyItem {
 	public boolean mineBlock(ItemStack stack, Level worldIn, BlockState blockIn, BlockPos pos, LivingEntity entityLiving) {
 		tryUseEnergy(stack, cost);
 		return true;
+	}
+
+	@Override
+	public int getEnchantmentValue() {
+		return enchantability;
 	}
 
 	@Override

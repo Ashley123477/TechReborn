@@ -30,11 +30,12 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.types.IRecipeHolderType;
+import mezz.jei.api.recipe.RecipeType;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import techreborn.client.compat.jei.gui.render.OutputSlotDrawable;
 import techreborn.client.compat.jei.gui.render.ProgressBarDrawable;
@@ -42,11 +43,10 @@ import techreborn.recipe.recipes.RollingMachineRecipe;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 public class RollingMachineRecipeCategory extends AbstractRebornEnergyRecipeCategory<RollingMachineRecipe> {
 
-	public RollingMachineRecipeCategory(IRecipeHolderType<RollingMachineRecipe> recipeType) {
+	public RollingMachineRecipeCategory(RecipeType<RecipeHolder<RollingMachineRecipe>> recipeType) {
 		super(recipeType);
 	}
 
@@ -64,9 +64,9 @@ public class RollingMachineRecipeCategory extends AbstractRebornEnergyRecipeCate
 		for(int y = 0; y < height; ++y) {
 			for(int x = 0; x < width; ++x) {
 				if(y * width + x < shapedRecipe.getIngredients().size()) {
-					Optional<Ingredient> ing = shapedRecipe.getIngredients().get(y * width + x);
-					if(ing.isPresent()) {
-						slots.get(y * 3 + x).add(ing.get());
+					Ingredient ing = shapedRecipe.getIngredients().get(y * width + x);
+					if(!ing.isEmpty()) {
+						slots.get(y * 3 + x).addIngredients(ing);
 					}
 				}
 			}
@@ -81,9 +81,9 @@ public class RollingMachineRecipeCategory extends AbstractRebornEnergyRecipeCate
 	}
 
 	@Override
-	public void draw(RollingMachineRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
+	public void draw(RollingMachineRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
 		Font font = font();
 		Component component = getTimeComponent(recipe);
-		guiGraphics.text(font, component, getWidth() - font.width(component), 0, 0xFF808080, false);
+		guiGraphics.drawString(font, component, getWidth() - font.width(component), 0, 0xFF808080, false);
 	}
 }

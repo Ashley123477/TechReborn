@@ -29,11 +29,10 @@ import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.recipe.IFocusGroup;
-import mezz.jei.api.recipe.types.IRecipeHolderType;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import mezz.jei.api.recipe.RecipeType;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import reborncore.common.crafting.RebornRecipe;
 
@@ -41,11 +40,11 @@ import java.util.List;
 
 public abstract class AbstractRebornRecipeCategory<R extends RebornRecipe> extends AbstractRecipeCategory<RecipeHolder<R>> {
 
-	public AbstractRebornRecipeCategory(IRecipeHolderType<R> recipeType, Component title) {
+	public AbstractRebornRecipeCategory(RecipeType<RecipeHolder<R>> recipeType, Component title) {
 		super(recipeType, title);
 	}
 
-	public AbstractRebornRecipeCategory(IRecipeHolderType<R> recipeType) {
+	public AbstractRebornRecipeCategory(RecipeType<RecipeHolder<R>> recipeType) {
 		super(recipeType);
 	}
 
@@ -57,11 +56,11 @@ public abstract class AbstractRebornRecipeCategory<R extends RebornRecipe> exten
 	public abstract void setRecipe(IRecipeLayoutBuilder builder, R recipe, IFocusGroup focuses);
 
 	@Override
-	public void draw(RecipeHolder<R> recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
+	public void draw(RecipeHolder<R> recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
 		draw(recipe.value(), recipeSlotsView, guiGraphics, mouseX, mouseY);
 	}
 
-	public void draw(R recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {}
+	public void draw(R recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {}
 
 	@Override
 	public void createRecipeExtras(IRecipeExtrasBuilder builder, RecipeHolder<R> recipeHolder, IFocusGroup focuses) {
@@ -79,14 +78,14 @@ public abstract class AbstractRebornRecipeCategory<R extends RebornRecipe> exten
 
 	public List<ItemStack> getInput(RebornRecipe recipe, int index) {
 		if(index >= 0 && index < recipe.ingredients().size()) {
-			return recipe.ingredients().get(index).getPreviewStacks().stream().map(ItemStackTemplate::create).toList();
+			return recipe.ingredients().get(index).getPreviewStacks().stream().map(ItemStack::copy).toList();
 		}
 		return List.of();
 	}
 
 	public ItemStack getOutput(RebornRecipe recipe, int index) {
 		if(index >= 0 && index < recipe.outputs().size()) {
-			return recipe.outputs().get(index).create();
+			return recipe.outputs().get(index).copy();
 		}
 		return ItemStack.EMPTY;
 	}

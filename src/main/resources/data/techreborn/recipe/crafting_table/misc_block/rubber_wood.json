@@ -5,7 +5,7 @@
         "##"
     ],
     "key": {
-        "#": "techreborn:rubber_log"
+        "#": { "item": "techreborn:rubber_log" }
     },
     "result": {
         "id": "techreborn:rubber_wood",

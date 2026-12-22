@@ -6,9 +6,9 @@
         "CTC"
     ],
     "key": {
-        "C": "#c:plates/copper",
-        "E": "techreborn:electronic_circuit",
-        "T": "#c:plates/tin"
+        "C": { "tag": "c:plates/copper" },
+        "E": { "item": "techreborn:electronic_circuit" },
+        "T": { "tag": "c:plates/tin" }
     },
     "result": {
         "id": "techreborn:heat_exchanger"

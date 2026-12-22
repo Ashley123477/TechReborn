@@ -7,9 +7,9 @@
         " C "
     ],
     "key": {
-        "B": "techreborn:advanced_storage_unit",
-        "R": "techreborn:rubber",
-        "C": "techreborn:cell"
+        "B": { "item": "techreborn:advanced_storage_unit" },
+        "R": { "item": "techreborn:rubber" },
+        "C": { "item": "techreborn:cell" }
     },
     "result": {
         "id": "techreborn:advanced_tank_unit"

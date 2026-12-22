@@ -24,11 +24,9 @@
 
 package reborncore.client.gui;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.components.Renderable;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.resources.model.sprite.SpriteId;
-import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.client.resources.model.Material;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import reborncore.api.blockentity.IUpgradeable;
@@ -41,11 +39,10 @@ import reborncore.common.screen.slot.PlayerInventorySlot;
 import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
@@ -58,7 +55,7 @@ import net.minecraft.world.level.material.Fluid;
 
 public class GuiBase<T extends AbstractContainerMenu> extends AbstractContainerScreen<T> implements RenderTarget {
 	public static FluidCellProvider fluidCellProvider = fluid -> ItemStack.EMPTY;
-	public static ItemStackTemplate wrenchStack = null;
+	public static ItemStack wrenchStack = null;
 
 	public GuiBuilder builder = GuiBuilder.INSTANCE;
 	public BlockEntity be;
@@ -79,7 +76,9 @@ public class GuiBase<T extends AbstractContainerMenu> extends AbstractContainerS
 	}
 
 	public GuiBase(Player player, BlockEntity blockEntity, T screenHandler, int imageWidth, int imageHeight) {
-		super(screenHandler, player.getInventory(), Component.literal(I18n.get(blockEntity.getBlockState().getBlock().getDescriptionId())), imageWidth, imageHeight);
+		super(screenHandler, player.getInventory(), Component.literal(I18n.get(blockEntity.getBlockState().getBlock().getDescriptionId())));
+		this.imageWidth = imageWidth;
+		this.imageHeight = imageHeight;
 		this.be = blockEntity;
 		this.builtScreenHandler = (BuiltScreenHandler) screenHandler;
 		tabs = GuiTab.TABS.stream()
@@ -93,7 +92,7 @@ public class GuiBase<T extends AbstractContainerMenu> extends AbstractContainerS
 		return imageWidth;
 	}
 
-	public void drawSlot(GuiGraphicsExtractor drawContext, int x, int y, Layer layer) {
+	public void drawSlot(GuiGraphics drawContext, int x, int y, Layer layer) {
 		if (layer == Layer.BACKGROUND) {
 			x += this.leftPos;
 			y += this.topPos;
@@ -101,7 +100,7 @@ public class GuiBase<T extends AbstractContainerMenu> extends AbstractContainerS
 		builder.drawSlot(drawContext, x - 1, y - 1);
 	}
 
-	public void drawOutputSlotBar(GuiGraphicsExtractor drawContext, int x, int y, int count, Layer layer) {
+	public void drawOutputSlotBar(GuiGraphics drawContext, int x, int y, int count, Layer layer) {
 		if (layer == Layer.BACKGROUND) {
 			x += this.leftPos;
 			y += this.topPos;
@@ -109,7 +108,7 @@ public class GuiBase<T extends AbstractContainerMenu> extends AbstractContainerS
 		builder.drawOutputSlotBar(drawContext, x - 4, y - 4, count);
 	}
 
-	public void drawArmourSlots(GuiGraphicsExtractor drawContext, int x, int y, Layer layer) {
+	public void drawArmourSlots(GuiGraphics drawContext, int x, int y, Layer layer) {
 		if (layer == Layer.BACKGROUND) {
 			x += this.leftPos;
 			y += this.topPos;
@@ -120,7 +119,7 @@ public class GuiBase<T extends AbstractContainerMenu> extends AbstractContainerS
 		builder.drawSlot(drawContext, x - 1, y - 1 + 18 + 18 + 18);
 	}
 
-	public void drawOutputSlot(GuiGraphicsExtractor drawContext, int x, int y, Layer layer) {
+	public void drawOutputSlot(GuiGraphics drawContext, int x, int y, Layer layer) {
 		if (layer == Layer.BACKGROUND) {
 			x += this.leftPos;
 			y += this.topPos;
@@ -137,8 +136,14 @@ public class GuiBase<T extends AbstractContainerMenu> extends AbstractContainerS
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor drawContext, int mouseX, int mouseY, float lastFrameDuration) {
-		drawContext.blit(RenderPipelines.GUI_TEXTURED, INVENTORY_LOCATION, leftPos, topPos, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
+	public void renderBackground(GuiGraphics drawContext, int mouseX, int mouseY, float lastFrameDuration) {
+		renderBg(drawContext, lastFrameDuration, mouseX, mouseY);
+	}
+
+	@Override
+	protected void renderBg(GuiGraphics drawContext, float lastFrameDuration, int mouseX, int mouseY) {
+		RenderSystem.enableBlend();
+		drawContext.blit(INVENTORY_LOCATION, leftPos, topPos, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
 		boolean drawPlayerSlots = selectedTab == null && drawPlayerSlots();
 		updateSlotDraw(drawPlayerSlots);
 		builder.drawDefaultBackground(drawContext, leftPos, topPos, xSize, ySize);
@@ -184,33 +189,34 @@ public class GuiBase<T extends AbstractContainerMenu> extends AbstractContainerS
 	}
 
 	@Override
-	protected void extractLabels(GuiGraphicsExtractor drawContext, int mouseX, int mouseY) {
+	protected void renderLabels(GuiGraphics drawContext, int mouseX, int mouseY) {
 		drawTitle(drawContext);
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor drawContext, int mouseX, int mouseY, float partialTicks) {
-		super.extractRenderState(drawContext, mouseX, mouseY, partialTicks);
-		this.extractTooltip(drawContext, mouseX, mouseY);
+	public void render(GuiGraphics drawContext, int mouseX, int mouseY, float partialTicks) {
+		super.render(drawContext, mouseX, mouseY, partialTicks);
+		this.renderTooltip(drawContext, mouseX, mouseY);
 
-		drawContext.pose().pushMatrix();
-		drawContext.pose().translate(this.leftPos, this.topPos);
+		// above the items, below tooltips
+		drawContext.pose().pushPose();
+		drawContext.pose().translate(this.leftPos, this.topPos, 300);
 		getTab().ifPresent(guiTab -> guiTab.draw(drawContext, mouseX, mouseY));
-		drawContext.pose().popMatrix();
+		drawContext.pose().popPose();
 	}
 
 	@Override
-	protected void extractTooltip(GuiGraphicsExtractor drawContext, int mouseX, int mouseY) {
+	protected void renderTooltip(GuiGraphics drawContext, int mouseX, int mouseY) {
 		if (isHovering(-25, 6, 24, 80, mouseX, mouseY) && upgrades
 				&& this.hoveredSlot != null && !this.hoveredSlot.hasItem()) {
 			List<Component> list = new ArrayList<>();
 			list.add(Component.translatable("reborncore.gui.tooltip.upgrades"));
-			drawContext.setComponentTooltipForNextFrame(Minecraft.getInstance().font, list, mouseX, mouseY);
+			GuiBuilder.drawTooltip(list);
 		}
 		int offset = upgrades ? 82 : 0;
 		for (GuiTab tab : getTabs()) {
 			if (isHovering(-26, 6 + offset, 24, 23, mouseX, mouseY)) {
-				drawContext.setComponentTooltipForNextFrame(Minecraft.getInstance().font, Collections.singletonList(Component.translatable(tab.name())), mouseX, mouseY);
+				GuiBuilder.drawTooltip(Collections.singletonList(Component.translatable(tab.name())));
 			}
 			offset += 24;
 		}
@@ -225,29 +231,29 @@ public class GuiBase<T extends AbstractContainerMenu> extends AbstractContainerS
 			}
 
 		}
-		super.extractTooltip(drawContext, mouseX, mouseY);
+		super.renderTooltip(drawContext, mouseX, mouseY);
 	}
 
-	protected void drawTitle(GuiGraphicsExtractor drawContext) {
+	protected void drawTitle(GuiGraphics drawContext) {
 		drawCentredText(drawContext, Component.translatable(be.getBlockState().getBlock().getDescriptionId()), 6, theme.titleColor().rgba(), Layer.FOREGROUND);
 	}
 
-	public void drawCentredText(GuiGraphicsExtractor drawContext, Component text, int y, int colour, Layer layer) {
+	public void drawCentredText(GuiGraphics drawContext, Component text, int y, int colour, Layer layer) {
 		drawText(drawContext, text, (imageWidth / 2 - getFont().width(text) / 2), y, colour, layer);
 	}
 
-	public void drawCentredText(GuiGraphicsExtractor drawContext, Component text, int y, int colour, int modifier, Layer layer) {
+	public void drawCentredText(GuiGraphics drawContext, Component text, int y, int colour, int modifier, Layer layer) {
 		drawText(drawContext, text, (imageWidth / 2 - (getFont().width(text)) / 2) + modifier, y, colour, layer);
 	}
 
-	public void drawText(GuiGraphicsExtractor drawContext, Component text, int x, int y, int colour, Layer layer) {
+	public void drawText(GuiGraphics drawContext, Component text, int x, int y, int colour, Layer layer) {
 		int factorX = 0;
 		int factorY = 0;
 		if (layer == Layer.BACKGROUND) {
 			factorX = this.leftPos;
 			factorY = this.topPos;
 		}
-		drawContext.text(Minecraft.getInstance().font, text, x + factorX, y + factorY, colour, false);
+		drawContext.drawString(Minecraft.getInstance().font, text, x + factorX, y + factorY, colour, false);
 	}
 
 	public GuiButtonHologram addHologramButton(int x, int y, int id, Layer layer) {
@@ -258,22 +264,22 @@ public class GuiBase<T extends AbstractContainerMenu> extends AbstractContainerS
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent mouse, boolean doubled) {
-		if (getTab().map(guiTab -> guiTab.click(mouse.x(), mouse.y(), mouse.button())).orElse(false)) {
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		if (getTab().map(guiTab -> guiTab.click(mouseX, mouseY, button)).orElse(false)) {
 			return true;
 		}
-		return super.mouseClicked(mouse, doubled);
+		return super.mouseClicked(mouseX, mouseY, button);
 	}
 
 	@Override
-	public boolean mouseReleased(MouseButtonEvent mouse) {
-		getTab().ifPresent(guiTab -> guiTab.mouseReleased(mouse.x(), mouse.y(), mouse.button()));
+	public boolean mouseReleased(double mouseX, double mouseY, int button) {
+		getTab().ifPresent(guiTab -> guiTab.mouseReleased(mouseX, mouseY, button));
 		int offset = 0;
 		if (!upgrades) {
 			offset = 80;
 		}
 		for (GuiTab tab : getTabs()) {
-			if (isHovering(-26, 84 - offset, 30, 23, mouse.x(), mouse.y())) {
+			if (isHovering(-26, 84 - offset, 30, 23, mouseX, mouseY)) {
 				if (selectedTab == tab) {
 					closeSelectedTab();
 				} else {
@@ -284,19 +290,19 @@ public class GuiBase<T extends AbstractContainerMenu> extends AbstractContainerS
 			offset -= 24;
 		}
 
-		return super.mouseReleased(mouse);
+		return super.mouseReleased(mouseX, mouseY, button);
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent key) {
-		if (getTab().map(guiTab -> guiTab.keyPress(key)).orElse(false)) {
+	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+		if (getTab().map(guiTab -> guiTab.keyPress(keyCode, scanCode, modifiers)).orElse(false)) {
 			return true;
 		}
-		if (selectedTab != null && key.key() == GLFW.GLFW_KEY_ESCAPE) {
+		if (selectedTab != null && keyCode == GLFW.GLFW_KEY_ESCAPE) {
 			closeSelectedTab();
 			return true;
 		}
-		return super.keyPressed(key);
+		return super.keyPressed(keyCode, scanCode, modifiers);
 	}
 
 	@Override
@@ -393,17 +399,26 @@ public class GuiBase<T extends AbstractContainerMenu> extends AbstractContainerS
 	}
 
 	@Override
-	protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
+	protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top, int button) {
 		// Upgrades are normally outside the bounds, so let's pretend we are within the bounds if there is a slot here.
-		return getHoveredSlot(mouseX, mouseY) == null && super.hasClickedOutside(mouseX, mouseY, left, top);
+		return !isOverSlot(mouseX, mouseY) && super.hasClickedOutside(mouseX, mouseY, left, top, button);
+	}
+
+	private boolean isOverSlot(double mouseX, double mouseY) {
+		for (Slot slot : menu.slots) {
+			if (slot.isActive() && isHovering(slot.x, slot.y, 16, 16, mouseX, mouseY)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public List<GuiTab> getTabs() {
 		return tabs;
 	}
 
-	public static TextureAtlasSprite getSprite(SpriteId spriteIdentifier) {
-		return Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(spriteIdentifier.atlasLocation()).getSprite(spriteIdentifier.texture());
+	public static TextureAtlasSprite getSprite(Material spriteIdentifier) {
+		return Minecraft.getInstance().getGuiSprites().getSprite(spriteIdentifier.texture());
 	}
 
 	@Override

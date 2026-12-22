@@ -25,7 +25,6 @@
 package techreborn.blockentity.storage.energy;
 
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.component.TypedEntityData;
 import org.jspecify.annotations.Nullable;
 import reborncore.api.blockentity.IUpgrade;
 import reborncore.common.blockentity.MachineBaseBlockEntity;
@@ -38,20 +37,16 @@ import techreborn.config.TechRebornConfig;
 import techreborn.init.TRBlockEntities;
 import techreborn.init.TRContent;
 
-import static techreborn.TechReborn.LOGGER;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.TagValueOutput;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 
 public class AdjustableSUBlockEntity extends EnergyStorageBlockEntity implements BuiltScreenHandlerProvider {
 
@@ -114,11 +109,7 @@ public class AdjustableSUBlockEntity extends EnergyStorageBlockEntity implements
 	public ItemStack getToolDrop(Player entityPlayer) {
 		ItemStack dropStack = TRContent.Machine.ADJUSTABLE_SU.getStack();
 		if (level != null){
-			try (ProblemReporter.ScopedCollector logging = new ProblemReporter.ScopedCollector(problemPath(), LOGGER)) {
-				TagValueOutput view = TagValueOutput.createWithContext(logging, level.registryAccess());
-				saveAdditional(view);
-				dropStack.set(DataComponents.BLOCK_ENTITY_DATA, TypedEntityData.of(getType(), view.buildResult()));
-			}
+			saveToItem(dropStack, level.registryAccess());
 		}
 
 		return dropStack;
@@ -151,15 +142,15 @@ public class AdjustableSUBlockEntity extends EnergyStorageBlockEntity implements
 	}
 
 	@Override
-	public void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
 		view.putInt("output", OUTPUT);
 	}
 
 	@Override
-	public void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
-		this.OUTPUT = view.getIntOr("output", 0);
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
+		this.OUTPUT = view.getInt("output");
 	}
 
 	// MachineBaseBlockEntity

@@ -31,8 +31,8 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -66,7 +66,7 @@ public record SizedIngredient(int count, Ingredient ingredient) implements Predi
 		return ingredient.test(itemStack);
 	}
 
-	public List<ItemStackTemplate> getPreviewStacks() {
-		return ingredient.items().map(item -> new ItemStackTemplate(item.value(), count)).toList();
+	public List<ItemStack> getPreviewStacks() {
+		return Arrays.stream(ingredient.getItems()).map(stack -> stack.copyWithCount(count)).toList();
 	}
 }

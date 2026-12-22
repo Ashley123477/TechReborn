@@ -26,8 +26,9 @@ package reborncore.common.util;
 
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 import reborncore.api.items.InventoryBase;
 import reborncore.common.blockentity.MachineBaseBlockEntity;
 import reborncore.common.blockentity.SlotConfiguration;
@@ -95,23 +96,23 @@ public class RebornInventory<T extends MachineBaseBlockEntity> extends Inventory
 		return stack;
 	}
 
-	public void read(ValueInput view) {
-		read(view, "Items");
+	public void read(CompoundTag view, HolderLookup.Provider registries) {
+		read(view, "Items", registries);
 	}
 
-	public void read(ValueInput view, String tag) {
-		view.child(tag).ifPresent(data -> {
-			readData(data);
+	public void read(CompoundTag view, String tag, HolderLookup.Provider registries) {
+		NbtHelper.getChild(view, tag).ifPresent(data -> {
+			readData(data, registries);
 			hasChanged = true;
 		});
 	}
 
-	public void write(ValueOutput view) {
-		write(view, "Items");
+	public void write(CompoundTag view, HolderLookup.Provider registries) {
+		write(view, "Items", registries);
 	}
 
-	public void write(ValueOutput view, String tag) {
-		writeData(view.child(tag));
+	public void write(CompoundTag view, String tag, HolderLookup.Provider registries) {
+		writeData(NbtHelper.createChild(view, tag), registries);
 	}
 
 

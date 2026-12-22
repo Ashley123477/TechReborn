@@ -24,14 +24,12 @@
 
 package reborncore.api.energy;
 
-import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
-
-public class SimpleEnergyStorage extends SnapshotJournal<Long> implements EnergyStorage {
+public class SimpleEnergyStorage implements EnergyStorage {
 	public final long capacity;
 	public final long maxInsert;
 	public final long maxExtract;
 	public long amount = 0;
+	public int remainder = 0;
 
 	public SimpleEnergyStorage(long capacity, long maxInsert, long maxExtract) {
 		if (capacity < 0 || maxInsert < 0 || maxExtract < 0) {
@@ -48,13 +46,15 @@ public class SimpleEnergyStorage extends SnapshotJournal<Long> implements Energy
 	}
 
 	@Override
-	public long insert(long maxAmount, TransactionContext transaction) {
+	public long insert(long maxAmount, boolean simulate) {
 		long inserted = Math.min(maxInsert, Math.min(maxAmount, capacity - amount));
 		if (inserted <= 0) {
 			return 0;
 		}
-		updateSnapshots(transaction);
-		amount += inserted;
+		if (!simulate) {
+			amount += inserted;
+			onChanged();
+		}
 		return inserted;
 	}
 
@@ -64,14 +64,25 @@ public class SimpleEnergyStorage extends SnapshotJournal<Long> implements Energy
 	}
 
 	@Override
-	public long extract(long maxAmount, TransactionContext transaction) {
+	public long extract(long maxAmount, boolean simulate) {
 		long extracted = Math.min(maxExtract, Math.min(maxAmount, amount));
 		if (extracted <= 0) {
 			return 0;
 		}
-		updateSnapshots(transaction);
-		amount -= extracted;
+		if (!simulate) {
+			amount -= extracted;
+			onChanged();
+		}
 		return extracted;
+	}
+
+	@Override
+	public void addForgeEnergy(long forgeEnergy) {
+		int rate = ForgeEnergy.rate();
+		long total = remainder + forgeEnergy;
+		amount += total / rate;
+		remainder = (int) (total % rate);
+		onChanged();
 	}
 
 	@Override
@@ -84,21 +95,6 @@ public class SimpleEnergyStorage extends SnapshotJournal<Long> implements Energy
 		return capacity;
 	}
 
-	@Override
-	protected Long createSnapshot() {
-		return amount;
-	}
-
-	@Override
-	protected void revertToSnapshot(Long snapshot) {
-		amount = snapshot;
-	}
-
-	@Override
-	protected final void onRootCommit(Long originalAmount) {
-		onFinalCommit();
-	}
-
-	protected void onFinalCommit() {
+	protected void onChanged() {
 	}
 }

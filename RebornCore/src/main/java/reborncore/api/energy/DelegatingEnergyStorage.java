@@ -24,7 +24,6 @@
 
 package reborncore.api.energy;
 
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jspecify.annotations.Nullable;
 
 import java.util.function.BooleanSupplier;
@@ -44,8 +43,8 @@ public class DelegatingEnergyStorage implements EnergyStorage {
 	}
 
 	@Override
-	public long insert(long maxAmount, TransactionContext transaction) {
-		return validPredicate.getAsBoolean() ? backingStorage.insert(maxAmount, transaction) : 0;
+	public long insert(long maxAmount, boolean simulate) {
+		return validPredicate.getAsBoolean() ? backingStorage.insert(maxAmount, simulate) : 0;
 	}
 
 	@Override
@@ -54,8 +53,18 @@ public class DelegatingEnergyStorage implements EnergyStorage {
 	}
 
 	@Override
-	public long extract(long maxAmount, TransactionContext transaction) {
-		return validPredicate.getAsBoolean() ? backingStorage.extract(maxAmount, transaction) : 0;
+	public long extract(long maxAmount, boolean simulate) {
+		return validPredicate.getAsBoolean() ? backingStorage.extract(maxAmount, simulate) : 0;
+	}
+
+	@Override
+	public void addForgeEnergy(long forgeEnergy) {
+		backingStorage.addForgeEnergy(forgeEnergy);
+	}
+
+	@Override
+	public boolean canAddForgeEnergy() {
+		return backingStorage.canAddForgeEnergy();
 	}
 
 	@Override

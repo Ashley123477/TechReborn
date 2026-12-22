@@ -6,10 +6,10 @@
         "ACA"
     ],
     "key": {
-        "A": "#c:plates/aluminum",
-        "C": "techreborn:advanced_circuit",
-        "D": "minecraft:black_dye",
-        "G": "minecraft:glass_pane"
+        "A": { "tag": "c:plates/aluminum" },
+        "C": { "item": "techreborn:advanced_circuit" },
+        "D": { "item": "minecraft:black_dye" },
+        "G": { "item": "minecraft:glass_pane" }
     },
     "result": {
         "id": "techreborn:digital_display"

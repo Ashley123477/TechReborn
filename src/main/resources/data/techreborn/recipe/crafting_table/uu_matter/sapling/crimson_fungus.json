@@ -6,8 +6,8 @@
         " P "
     ],
     "key": {
-        "P": "minecraft:nether_wart_block",
-        "U": "techreborn:uu_matter"
+        "P": { "item": "minecraft:nether_wart_block" },
+        "U": { "item": "techreborn:uu_matter" }
     },
     "result": {
         "id": "minecraft:crimson_fungus"

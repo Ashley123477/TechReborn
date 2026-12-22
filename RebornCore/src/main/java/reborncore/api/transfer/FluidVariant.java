@@ -34,7 +34,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 public record FluidVariant(Fluid fluid, DataComponentPatch components) {
 	private static final FluidVariant BLANK = new FluidVariant(Fluids.EMPTY, DataComponentPatch.EMPTY);
@@ -61,12 +61,12 @@ public record FluidVariant(Fluid fluid, DataComponentPatch components) {
 		return fluid == Fluids.EMPTY ? BLANK : new FluidVariant(fluid, components);
 	}
 
-	public static FluidVariant of(FluidResource resource) {
-		return resource.isEmpty() ? BLANK : new FluidVariant(resource.getFluid(), resource.getComponentsPatch());
+	public static FluidVariant of(FluidStack stack) {
+		return stack.isEmpty() ? BLANK : new FluidVariant(stack.getFluid(), stack.getComponentsPatch());
 	}
 
-	public FluidResource toResource() {
-		return isBlank() ? FluidResource.EMPTY : FluidResource.of(fluid, components);
+	public FluidStack toStack(int amount) {
+		return isBlank() ? FluidStack.EMPTY : new FluidStack(fluid.builtInRegistryHolder(), amount, components);
 	}
 
 	public Fluid getFluid() {

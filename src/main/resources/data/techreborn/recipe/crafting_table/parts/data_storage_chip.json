@@ -6,9 +6,9 @@
         "ADA"
     ],
     "key": {
-        "A": "techreborn:advanced_circuit",
-        "D": "techreborn:data_storage_core",
-        "I": "#c:ingots/iridium"
+        "A": { "item": "techreborn:advanced_circuit" },
+        "D": { "item": "techreborn:data_storage_core" },
+        "I": { "tag": "c:ingots/iridium" }
     },
     "result": {
         "id": "techreborn:data_storage_chip"

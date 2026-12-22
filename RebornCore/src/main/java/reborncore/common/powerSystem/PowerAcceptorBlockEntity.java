@@ -35,15 +35,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
-import net.neoforged.neoforge.transfer.item.VanillaContainerWrapper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 import org.jspecify.annotations.Nullable;
 import reborncore.api.IListInfoProvider;
 import reborncore.common.blockentity.MachineBaseBlockEntity;
 import reborncore.common.blockentity.RedstoneConfiguration;
 import reborncore.common.screen.BuiltScreenHandlerProvider;
+import reborncore.common.util.NbtHelper;
 import reborncore.common.util.StringUtils;
 import reborncore.api.energy.EnergyStorage;
 import reborncore.api.energy.SimpleSidedEnergyContainer;
@@ -72,7 +71,7 @@ public abstract class PowerAcceptorBlockEntity extends MachineBaseBlockEntity im
 		}
 
 		@Override
-		protected void onFinalCommit() {
+		protected void onChanged() {
 			if (level != null) {
 				level.updateNeighbourForOutputSignal(worldPosition, PowerAcceptorBlockEntity.this.getBlockState().getBlock());
 			}
@@ -167,12 +166,14 @@ public abstract class PowerAcceptorBlockEntity extends MachineBaseBlockEntity im
 		}
 		Container inventory = getOptionalInventory().get();
 
-		EnergyStorage.move(
-				EnergyStorage.find(ItemAccess.forHandlerIndexStrict(VanillaContainerWrapper.of(inventory), slot)),
+		long moved = EnergyStorage.move(
+				EnergyStorage.find(inventory.getItem(slot)),
 				getSideEnergyStorage(null),
-				Long.MAX_VALUE,
-				null
+				Long.MAX_VALUE
 		);
+		if (moved > 0) {
+			inventory.setChanged();
+		}
 	}
 
 	/**
@@ -195,12 +196,14 @@ public abstract class PowerAcceptorBlockEntity extends MachineBaseBlockEntity im
 
 		Container inventory = getOptionalInventory().get();
 
-		EnergyStorage.move(
+		long moved = EnergyStorage.move(
 				getSideEnergyStorage(null),
-				EnergyStorage.find(ItemAccess.forHandlerIndexStrict(VanillaContainerWrapper.of(inventory), slot)),
-				Long.MAX_VALUE,
-				null
+				EnergyStorage.find(inventory.getItem(slot)),
+				Long.MAX_VALUE
 		);
+		if (moved > 0) {
+			inventory.setChanged();
+		}
 	}
 
 	/**
@@ -349,8 +352,7 @@ public abstract class PowerAcceptorBlockEntity extends MachineBaseBlockEntity im
 			EnergyStorage.move(
 					getSideEnergyStorage(side),
 					EnergyStorage.find(level, pos.relative(side), side.getOpposite()),
-					Long.MAX_VALUE,
-					null
+					Long.MAX_VALUE
 			);
 		}
 
@@ -359,20 +361,25 @@ public abstract class PowerAcceptorBlockEntity extends MachineBaseBlockEntity im
 	}
 
 	@Override
-	public void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
 		if (shouldHandleEnergyNBT()) {
 			// Bypass overfill check in setStored() because upgrades have not yet been applied.
-			view.child("PowerAcceptor").ifPresent(data -> {
-				this.energyContainer.amount = data.getLongOr("energy", 0);
+			NbtHelper.getChild(view, "PowerAcceptor").ifPresent(data -> {
+				this.energyContainer.amount = data.getLong("energy");
+				this.energyContainer.remainder = data.getInt("remainder");
 			});
 		}
 	}
 
 	@Override
-	public void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
-		view.child("PowerAcceptor").putLong("energy", getStored());
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
+		CompoundTag data = NbtHelper.createChild(view, "PowerAcceptor");
+		data.putLong("energy", getStored());
+		if (energyContainer.remainder > 0) {
+			data.putInt("remainder", energyContainer.remainder);
+		}
 	}
 
 	@Override

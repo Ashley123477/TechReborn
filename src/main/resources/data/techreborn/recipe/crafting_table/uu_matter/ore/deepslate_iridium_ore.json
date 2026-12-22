@@ -6,8 +6,8 @@
         "US "
     ],
     "key": {
-        "S": "minecraft:deepslate",
-        "U": "techreborn:uu_matter"
+        "S": { "item": "minecraft:deepslate" },
+        "U": { "item": "techreborn:uu_matter" }
     },
     "result": {
         "id": "techreborn:deepslate_iridium_ore"

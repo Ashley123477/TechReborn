@@ -29,29 +29,20 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
 public class RecipeManager {
-	private static final List<RecipeType<?>> SYNCED_TYPES = new ArrayList<>();
-
-	// clients only get the recipes we send
-	public static void syncRecipes(OnDatapackSyncEvent event) {
-		event.sendRecipes(SYNCED_TYPES);
-	}
-
-	public static RecipeType<RebornRecipe> newRecipeType(Identifier name) {
+	public static RecipeType<RebornRecipe> newRecipeType(ResourceLocation name) {
 		return newRecipeType(name, RebornRecipe.CODEC, RebornRecipe.PACKET_CODEC);
 	}
 
-	public static <R extends RebornRecipe> RecipeType<R> newRecipeType(Identifier name, Function<RecipeType<R>, MapCodec<R>> codec, Function<RecipeType<R>, StreamCodec<RegistryFriendlyByteBuf, R>> packetCodec) {
+	public static <R extends RebornRecipe> RecipeType<R> newRecipeType(ResourceLocation name, Function<RecipeType<R>, MapCodec<R>> codec, Function<RecipeType<R>, StreamCodec<RegistryFriendlyByteBuf, R>> packetCodec) {
 		RecipeType<R> type = new RecipeType<R>() {
 			@Override
 			public String toString() {
@@ -60,9 +51,21 @@ public class RecipeManager {
 		};
 		Registry.register(BuiltInRegistries.RECIPE_TYPE, name, type);
 
-		RecipeSerializer<R> serializer = new RecipeSerializer<>(codec.apply(type), packetCodec.apply(type));
+		RecipeSerializer<R> serializer = new RecipeSerializer<>() {
+			private final MapCodec<R> mapCodec = codec.apply(type);
+			private final StreamCodec<RegistryFriendlyByteBuf, R> streamCodec = packetCodec.apply(type);
+
+			@Override
+			public MapCodec<R> codec() {
+				return mapCodec;
+			}
+
+			@Override
+			public StreamCodec<RegistryFriendlyByteBuf, R> streamCodec() {
+				return streamCodec;
+			}
+		};
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, name, serializer);
-		SYNCED_TYPES.add(type);
 
 		return type;
 	}
@@ -70,8 +73,8 @@ public class RecipeManager {
 	public static List<RecipeType<?>> getRecipeTypes(String namespace) {
 		//noinspection unchecked
 		return BuiltInRegistries.RECIPE_TYPE.registryKeySet().stream()
-			.filter(key -> key.identifier().getNamespace().startsWith(namespace))
-			.map((Function<ResourceKey<RecipeType<?>>, RecipeType<?>>) key -> BuiltInRegistries.RECIPE_TYPE.getValue(key.identifier()))
+			.filter(key -> key.location().getNamespace().startsWith(namespace))
+			.map((Function<ResourceKey<RecipeType<?>>, RecipeType<?>>) key -> BuiltInRegistries.RECIPE_TYPE.get(key.location()))
 			.toList();
 	}
 }

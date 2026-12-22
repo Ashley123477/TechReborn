@@ -4,8 +4,8 @@
         "RAR"
     ],
     "key": {
-        "A": "techreborn:advanced_alloy_plate",
-        "R": "techreborn:uranium_fuel_rod"
+        "A": { "item": "techreborn:advanced_alloy_plate" },
+        "R": { "item": "techreborn:uranium_fuel_rod" }
     },
     "result": {
         "id": "techreborn:dual_uranium_fuel_rod"

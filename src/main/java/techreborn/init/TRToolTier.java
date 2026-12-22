@@ -24,14 +24,16 @@
 
 package techreborn.init;
 
+import net.minecraft.world.item.crafting.Ingredient;
+import net.neoforged.neoforge.common.SimpleTier;
+import net.minecraft.world.item.Tier;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.item.ToolMaterial;
 
 public class TRToolTier {
-	public static final ToolMaterial BRONZE = new ToolMaterial(BlockTags.INCORRECT_FOR_IRON_TOOL, 375, 7.0F, 6, 6, TRContent.ItemTags.BRONZE_TOOL_MATERIALS);
-	public static final ToolMaterial RUBY = new ToolMaterial(BlockTags.INCORRECT_FOR_IRON_TOOL, 750, 6.0F, 5, 10, TRContent.ItemTags.RUBY_TOOL_MATERIALS);
-	public static final ToolMaterial SAPPHIRE = new ToolMaterial(BlockTags.INCORRECT_FOR_DIAMOND_TOOL, 1000, 7.0F, 5, 12, TRContent.ItemTags.SAPPHIRE_TOOL_MATERIALS);
-	public static final ToolMaterial PERIDOT = new ToolMaterial(BlockTags.INCORRECT_FOR_IRON_TOOL, 750, 7.0F, 5, 12, TRContent.ItemTags.PERIDOT_TOOL_MATERIALS);
+	public static final Tier BRONZE = new SimpleTier(BlockTags.INCORRECT_FOR_IRON_TOOL, 375, 7.0F, 6, 6, () -> Ingredient.of(TRContent.ItemTags.BRONZE_TOOL_MATERIALS));
+	public static final Tier RUBY = new SimpleTier(BlockTags.INCORRECT_FOR_IRON_TOOL, 750, 6.0F, 5, 10, () -> Ingredient.of(TRContent.ItemTags.RUBY_TOOL_MATERIALS));
+	public static final Tier SAPPHIRE = new SimpleTier(BlockTags.INCORRECT_FOR_DIAMOND_TOOL, 1000, 7.0F, 5, 12, () -> Ingredient.of(TRContent.ItemTags.SAPPHIRE_TOOL_MATERIALS));
+	public static final Tier PERIDOT = new SimpleTier(BlockTags.INCORRECT_FOR_IRON_TOOL, 750, 7.0F, 5, 12, () -> Ingredient.of(TRContent.ItemTags.PERIDOT_TOOL_MATERIALS));
 
 	private TRToolTier() {
 		// No instantiation

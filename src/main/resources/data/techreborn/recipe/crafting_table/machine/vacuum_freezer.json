@@ -6,10 +6,10 @@
         "SPS"
     ],
     "key": {
-        "P": "techreborn:extractor",
-        "S": "#c:plates/steel",
-        "C": "techreborn:advanced_circuit",
-        "G": "techreborn:reinforced_glass"
+        "P": { "item": "techreborn:extractor" },
+        "S": { "tag": "c:plates/steel" },
+        "C": { "item": "techreborn:advanced_circuit" },
+        "G": { "item": "techreborn:reinforced_glass" }
     },
     "result": {
         "id": "techreborn:vacuum_freezer"

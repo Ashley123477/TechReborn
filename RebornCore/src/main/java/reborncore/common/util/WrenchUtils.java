@@ -97,7 +97,7 @@ public class WrenchUtils {
 					return false;
 				}
 				worldIn.setBlockAndUpdate(pos, newState);
-				worldIn.neighborChanged(pos, newState.getBlock(), null);
+				worldIn.neighborChanged(pos, newState.getBlock(), pos);
 			}
 			return true;
 		}

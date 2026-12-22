@@ -24,8 +24,8 @@
 
 package reborncore.common.recipes;
 
-import net.minecraft.world.item.ItemStackTemplate;
 import org.jspecify.annotations.Nullable;
+import reborncore.common.util.NbtHelper;
 import reborncore.RebornCore;
 import reborncore.api.recipe.IRecipeCrafterProvider;
 import reborncore.common.blocks.BlockMachineBase;
@@ -46,8 +46,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
 
 /**
  * Use this in your blockEntity entity to craft things
@@ -210,7 +209,7 @@ public class RecipeCrafter implements IUpgradeHandler {
 		if (!recipe.canCraft(blockEntity)) return false;
 
 		// Check output slot
-		final List<ItemStack> outputs = recipe.outputs().stream().map(ItemStackTemplate::create).toList();
+		final List<ItemStack> outputs = recipe.outputs().stream().map(ItemStack::copy).toList();
 		for (int i = 0; i < outputs.size(); i++) {
 			if (!canFitOutput(outputs.get(i), outputSlots[i])) {
 				return false;
@@ -289,7 +288,7 @@ public class RecipeCrafter implements IUpgradeHandler {
 	 * An actual craft. Consumes ingredients and produces recipe outputs.
 	 */
 	protected void completeCraft() {
-		final List<ItemStack> outputs = currentRecipe.outputs().stream().map(ItemStackTemplate::create).toList();
+		final List<ItemStack> outputs = currentRecipe.outputs().stream().map(ItemStack::copy).toList();
 		ArrayList<Integer> filledSlots = new ArrayList<>();
 
 		// Check machine-specific on craft logic
@@ -359,12 +358,12 @@ public class RecipeCrafter implements IUpgradeHandler {
 	/**
 	 * NBT Stuff
 	 */
-	public void read(ValueInput view) {
-		if (view.child("Crafter").isPresent()) {
-			view.child("Crafter").ifPresent(data -> currentTickTime = data.getIntOr("currentTickTime", 0));
+	public void read(CompoundTag view) {
+		if (NbtHelper.getChild(view, "Crafter").isPresent()) {
+			NbtHelper.getChild(view, "Crafter").ifPresent(data -> currentTickTime = data.getInt("currentTickTime"));
 		} else {
 			// Fix for typo
-			view.child("Crater").ifPresent(data -> currentTickTime = data.getIntOr("currentTickTime", 0));
+			NbtHelper.getChild(view, "Crater").ifPresent(data -> currentTickTime = data.getInt("currentTickTime"));
 		}
 
 		if (blockEntity != null && blockEntity.getLevel() != null && blockEntity.getLevel().isClientSide()) {
@@ -377,8 +376,8 @@ public class RecipeCrafter implements IUpgradeHandler {
 	/**
 	 * NBT Stuff
 	 */
-	public void write(ValueOutput view) {
-		view.child("Crafter").putDouble("currentTickTime", currentTickTime);
+	public void write(CompoundTag view) {
+		NbtHelper.createChild(view, "Crafter").putDouble("currentTickTime", currentTickTime);
 	}
 
 	/**

@@ -6,10 +6,10 @@
         "RER"
     ],
     "key": {
-        "R": "#c:plates/iron",
-        "C": "techreborn:advanced_circuit",
-        "E": "techreborn:extractor",
-        "F": "techreborn:advanced_machine_frame"
+        "R": { "tag": "c:plates/iron" },
+        "C": { "item": "techreborn:advanced_circuit" },
+        "E": { "item": "techreborn:extractor" },
+        "F": { "item": "techreborn:advanced_machine_frame" }
     },
     "result": {
         "id": "techreborn:industrial_electrolyzer"

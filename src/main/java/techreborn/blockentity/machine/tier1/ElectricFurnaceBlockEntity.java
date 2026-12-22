@@ -100,12 +100,12 @@ public class ElectricFurnaceBlockEntity extends PowerAcceptorBlockEntity
 		}
 		currentRecipe = testRecipe.get();
 		cookTime = 0;
-		cookTimeTotal = Math.max((int) (currentRecipe.cookingTime() * (1.0 - getSpeedMultiplier())), 1);
+		cookTimeTotal = Math.max((int) (currentRecipe.getCookingTime() * (1.0 - getSpeedMultiplier())), 1);
 		updateState();
 	}
 
 	private boolean canAcceptOutput(SmeltingRecipe recipe, int slot) {
-		ItemStack recipeOutput = recipe.assemble(new SingleRecipeInput(inventory.getItem(slot)));
+		ItemStack recipeOutput = recipe.assemble(new SingleRecipeInput(inventory.getItem(slot)), level.registryAccess());
 		if (recipeOutput.isEmpty()) {
 			return false;
 		}
@@ -128,7 +128,7 @@ public class ElectricFurnaceBlockEntity extends PowerAcceptorBlockEntity
 		if (!canAcceptOutput(currentRecipe, outputSlot)) {
 			return false;
 		}
-		return !(getEnergy() < currentRecipe.cookingTime() * getEuPerTick(EnergyPerTick));
+		return !(getEnergy() < currentRecipe.getCookingTime() * getEuPerTick(EnergyPerTick));
 	}
 
 	private void resetCrafter() {
@@ -168,7 +168,7 @@ public class ElectricFurnaceBlockEntity extends PowerAcceptorBlockEntity
 			return;
 		}
 		ItemStack outputStack = inventory.getItem(outputSlot);
-		ItemStack result = recipe.assemble(new SingleRecipeInput(inventory.getItem(outputSlot)));
+		ItemStack result = recipe.assemble(new SingleRecipeInput(inventory.getItem(outputSlot)), level.registryAccess());
 		if (outputStack.isEmpty()) {
 			inventory.setItem(outputSlot, result.copy());
 		} else {

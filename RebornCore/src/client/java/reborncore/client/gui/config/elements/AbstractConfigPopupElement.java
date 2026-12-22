@@ -24,20 +24,20 @@
 
 package reborncore.client.gui.config.elements;
 
+import reborncore.client.gui.element.MachineFaceElementRenderer;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
+import net.minecraft.client.gui.components.Tooltip;
 import org.jspecify.annotations.Nullable;
-import org.joml.Matrix3x2f;
 import reborncore.client.gui.GuiBase;
-import reborncore.client.gui.element.MachineFaceState;
 import reborncore.common.blockentity.MachineBaseBlockEntity;
 import reborncore.common.util.MachineFacing;
 
 import java.util.Arrays;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.block.BlockStateModelSet;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.client.resources.model.sprite.SpriteId;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.resources.model.Material;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.state.BlockState;
@@ -69,7 +69,7 @@ public abstract class AbstractConfigPopupElement extends ElementBase {
 	@Nullable
 	public String pencil;
 
-	public AbstractConfigPopupElement(int x, int y, int height, SpriteId sprite, int textureWidth, int textureHeight, String[] pencils) {
+	public AbstractConfigPopupElement(int x, int y, int height, Material sprite, int textureWidth, int textureHeight, String[] pencils) {
 		super(x, y, sprite, textureWidth, textureHeight);
 		this.height = height;
 		this.pencils = pencils;
@@ -88,8 +88,8 @@ public abstract class AbstractConfigPopupElement extends ElementBase {
 	}
 
 	@Override
-	public final void draw(GuiGraphicsExtractor drawContext, GuiBase<?> gui, int mouseX, int mouseY) {
-		drawContext.pose().pushMatrix();
+	public final void draw(GuiGraphics drawContext, GuiBase<?> gui, int mouseX, int mouseY) {
+		drawContext.pose().pushPose();
 		int x = adjustX(gui, getX() - 8);
 		int y = adjustY(gui, getY() - 7);
 		gui.builder.drawDefaultBackground(
@@ -99,7 +99,7 @@ public abstract class AbstractConfigPopupElement extends ElementBase {
 			84,
 			height
 		);
-		drawContext.pose().popMatrix();
+		drawContext.pose().popPose();
 
 		super.draw(drawContext, gui, mouseX, mouseY);
 
@@ -107,15 +107,9 @@ public abstract class AbstractConfigPopupElement extends ElementBase {
 		final MachineBaseBlockEntity machine = ((MachineBaseBlockEntity) gui.be);
 		final BlockState state = machine.getBlockState();
 		final BlockState defaultState = state.getBlock().defaultBlockState();
-		final BlockStateModelSet modelSet = client.getModelManager().getBlockStateModelSet();
-		final BlockStateModel model = modelSet.get(defaultState);
+		final BakedModel model = client.getBlockRenderer().getBlockModel(defaultState);
 
-		drawContext.submitPictureInPictureRenderState(new MachineFaceState(
-			new Matrix3x2f(drawContext.pose()),
-			model,
-			gui.getGuiLeft() + getX(),
-			gui.getGuiTop() + getY()
-		));
+		MachineFaceElementRenderer.render(drawContext, model, defaultState, gui.getGuiLeft() + getX(), gui.getGuiTop() + getY());
 
 		if (mouseDown) {
 			for (int i = 0; i < 6; i++) {
@@ -170,7 +164,7 @@ public abstract class AbstractConfigPopupElement extends ElementBase {
 
 	protected abstract void cycleConfig(Direction side, GuiBase<?> guiBase);
 
-	protected abstract void drawSateColor(GuiGraphicsExtractor drawContext, GuiBase<?> gui, Direction side, int inx, int iny);
+	protected abstract void drawSateColor(GuiGraphics drawContext, GuiBase<?> gui, Direction side, int inx, int iny);
 
 	protected boolean isInBox(int rectX, int rectY, int rectWidth, int rectHeight, double pointX, double pointY, GuiBase<?> guiBase) {
 		rectX += getX();
@@ -181,7 +175,7 @@ public abstract class AbstractConfigPopupElement extends ElementBase {
 
 	protected abstract int getPencilColor(String pencil);
 
-	protected void drawPencil(GuiGraphicsExtractor drawContext, GuiBase<?> gui, int mouseX, int mouseY, int x, int y) {
+	protected void drawPencil(GuiGraphics drawContext, GuiBase<?> gui, int mouseX, int mouseY, int x, int y) {
 		int mx = mouseX - gui.getGuiLeft();
 		int my = mouseY - gui.getGuiTop();
 		x += 5;
@@ -195,7 +189,12 @@ public abstract class AbstractConfigPopupElement extends ElementBase {
 			if (pencil.equals(this.pencil)) {
 				color = getPencilColor(pencil);
 			} else if ((mx >= x && mx <= x2) && (my >= y && my < y2)) {
-				drawContext.setTooltipForNextFrame(textRenderer, Component.translatable("reborncore.gui.slotconfig." + pencil), mouseX, mouseY + 10);
+				gui.setTooltipForNextRenderPass(
+					Tooltip.create(Component.translatable("reborncore.gui.slotconfig." + pencil)),
+					(screenWidth, screenHeight, tooltipX, tooltipY, width, height) ->
+						DefaultTooltipPositioner.INSTANCE.positionTooltip(screenWidth, screenHeight, tooltipX, tooltipY + 10, width, height),
+					true
+				);
 				color = mx != x2 ? 0xff8b8b8b : 0x668b8b8b;
 			} else {
 				color = 0x668b8b8b;
@@ -203,7 +202,7 @@ public abstract class AbstractConfigPopupElement extends ElementBase {
 			drawContext.fill(x, y, x2, y2, color);
 		letter = Component.nullToEmpty(pencil.substring(0, 1));
 		x3 = x + (pencilWidth - textRenderer.width(letter)) / 2;
-		drawContext.text(textRenderer, letter, x3, y3, -1, false);
+		drawContext.drawString(textRenderer, letter, x3, y3, -1, false);
 		x = x2 + 1;
 		}
 	}

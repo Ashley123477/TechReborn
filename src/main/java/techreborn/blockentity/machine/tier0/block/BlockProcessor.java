@@ -26,8 +26,7 @@ package techreborn.blockentity.machine.tier0.block;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
 import reborncore.common.screen.builder.BlockEntityScreenHandlerBuilder;
 
 public interface BlockProcessor {
@@ -38,8 +37,8 @@ public interface BlockProcessor {
 	int getCurrentTickTime();
 	int getTickTime();
 
-	void readData(ValueInput view);
-	void writeData(ValueOutput view);
+	void readData(CompoundTag view);
+	void writeData(CompoundTag view);
 	BlockEntityScreenHandlerBuilder syncNbt(BlockEntityScreenHandlerBuilder builder);
 
 	default int getProgress() {

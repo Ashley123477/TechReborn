@@ -45,9 +45,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.item.VanillaContainerWrapper;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.items.wrapper.InvWrapper;
 import reborncore.api.ToolManager;
 import reborncore.api.blockentity.IMachineGuiHandler;
 import reborncore.api.blockentity.IUpgrade;
@@ -147,7 +146,7 @@ public abstract class BlockMachineBase extends BaseBlockEntityProvider implement
 	}
 
 	@Override
-	public int getAnalogOutputSignal(BlockState state, Level world, BlockPos pos, Direction direction) {
+	public int getAnalogOutputSignal(BlockState state, Level world, BlockPos pos) {
 		return AbstractContainerMenu.getRedstoneSignalFromContainer(getContainer(state, world, pos));
 	}
 
@@ -183,14 +182,9 @@ public abstract class BlockMachineBase extends BaseBlockEntityProvider implement
 				}
 			} else if (stack.getItem() instanceof IUpgrade && blockEntity instanceof IUpgradeable upgradeableEntity) {
 				if (upgradeableEntity.canBeUpgraded()) {
-					int inserted = ResourceHandlerUtil.insertStacking(
-							VanillaContainerWrapper.of(upgradeableEntity.getUpgradeInventory()),
-							ItemResource.of(stack),
-							stack.getCount(),
-							null
-					);
-					if (inserted > 0) {
-						stack.shrink(inserted);
+					ItemStack rest = ItemHandlerHelper.insertItemStacked(new InvWrapper(upgradeableEntity.getUpgradeInventory()), stack.copy(), false);
+					if (rest.getCount() < stack.getCount()) {
+						stack.setCount(rest.getCount());
 						return InteractionResult.SUCCESS;
 					}
 				}

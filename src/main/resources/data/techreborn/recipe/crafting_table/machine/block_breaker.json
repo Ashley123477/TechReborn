@@ -6,10 +6,10 @@
         "PXP"
     ],
     "key": {
-        "P": "techreborn:refined_iron_plate",
-        "C": "techreborn:electronic_circuit",
-        "H": "minecraft:hopper",
-        "X": "minecraft:sticky_piston"
+        "P": { "item": "techreborn:refined_iron_plate" },
+        "C": { "item": "techreborn:electronic_circuit" },
+        "H": { "item": "minecraft:hopper" },
+        "X": { "item": "minecraft:sticky_piston" }
     },
     "result": {
         "id": "techreborn:block_breaker"

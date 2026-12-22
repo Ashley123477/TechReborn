@@ -24,6 +24,7 @@
 
 package techreborn.blockentity.generator;
 
+import net.minecraft.core.HolderLookup;
 import net.minecraft.server.level.ServerLevel;
 import org.jspecify.annotations.Nullable;
 import reborncore.api.IToolDrop;
@@ -48,14 +49,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.nbt.CompoundTag;
 
 public class SolarPanelBlockEntity extends PowerAcceptorBlockEntity implements IToolDrop, BuiltScreenHandlerProvider {
 
@@ -127,7 +127,7 @@ public class SolarPanelBlockEntity extends PowerAcceptorBlockEntity implements I
 		// At this point, we know a light source is present, and it's clear weather. We need to determine
 		// the level of generation based on the actual vanilla sun angle, with peak production at noon
 		// and a smooth transition to night production as sun rises/sets.
-		float sunAngle = level.environmentAttributes().getValue(EnvironmentAttributes.SUN_ANGLE, worldPosition) * (float)(Math.PI / 180.0);
+		float sunAngle = level.getSunAngle(1F);
 		float daylightMultiplier = Math.max(0, (float)Math.cos(sunAngle));
 		SolarPanels panel = getPanel();
 
@@ -258,14 +258,14 @@ public class SolarPanelBlockEntity extends PowerAcceptorBlockEntity implements I
 	}
 
 	@Override
-	public void loadAdditional(ValueInput view) {
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
 		if (level == null) {
 			// We are in BlockEntity.create method during chunk load.
 			this.checkOverfill = false;
 			return;
 		}
 		updatePanel();
-		super.loadAdditional(view);
+		super.loadAdditional(view, registries);
 	}
 
 	// MachineBaseBlockEntity

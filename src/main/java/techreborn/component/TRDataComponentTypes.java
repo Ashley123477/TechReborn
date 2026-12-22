@@ -35,13 +35,13 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import techreborn.TechReborn;
 
 public class TRDataComponentTypes {
-	private static final StreamCodec<RegistryFriendlyByteBuf, BlockState> BLOCK_STATE_PACKET_CODEC = StreamCodec.ofMember((value, buf) -> buf.writeNbt(NbtUtils.writeBlockState(value)), buf -> NbtUtils.readBlockState(BuiltInRegistries.BLOCK, buf.readNbt()));
+	private static final StreamCodec<RegistryFriendlyByteBuf, BlockState> BLOCK_STATE_PACKET_CODEC = StreamCodec.ofMember((value, buf) -> buf.writeNbt(NbtUtils.writeBlockState(value)), buf -> NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), buf.readNbt()));
 
 	public static final DataComponentType<Boolean> IS_ACTIVE =
 		DataComponentType.<Boolean>builder().persistent(PrimitiveCodec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build();
@@ -65,12 +65,12 @@ public class TRDataComponentTypes {
 		DataComponentType.<Integer>builder().persistent(PrimitiveCodec.INT).networkSynchronized(ByteBufCodecs.INT).build();
 
 	public static void init(){
-		Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(TechReborn.MOD_ID, "is_active"), IS_ACTIVE);
-		Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(TechReborn.MOD_ID, "aoe5"), AOE5);
-		Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(TechReborn.MOD_ID, "frequency_transmitter"), FREQUENCY_TRANSMITTER);
-		Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(TechReborn.MOD_ID, "painting_cover"), PAINTING_COVER);
-		Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(TechReborn.MOD_ID, "fluid"), FLUID);
-		Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(TechReborn.MOD_ID, "stored_heat"), STORED_HEAT);
-		Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(TechReborn.MOD_ID, "fuel_remaining"), FUEL_REMAINING);
+		Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, ResourceLocation.fromNamespaceAndPath(TechReborn.MOD_ID, "is_active"), IS_ACTIVE);
+		Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, ResourceLocation.fromNamespaceAndPath(TechReborn.MOD_ID, "aoe5"), AOE5);
+		Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, ResourceLocation.fromNamespaceAndPath(TechReborn.MOD_ID, "frequency_transmitter"), FREQUENCY_TRANSMITTER);
+		Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, ResourceLocation.fromNamespaceAndPath(TechReborn.MOD_ID, "painting_cover"), PAINTING_COVER);
+		Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, ResourceLocation.fromNamespaceAndPath(TechReborn.MOD_ID, "fluid"), FLUID);
+		Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, ResourceLocation.fromNamespaceAndPath(TechReborn.MOD_ID, "stored_heat"), STORED_HEAT);
+		Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, ResourceLocation.fromNamespaceAndPath(TechReborn.MOD_ID, "fuel_remaining"), FUEL_REMAINING);
 	}
 }

@@ -60,8 +60,8 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 
 // TODO add tick and power bars.
 
@@ -121,7 +121,7 @@ public class RollingMachineBlockEntity extends PowerAcceptorBlockEntity
 			if (world.getGameTime() % 2 == 0) {
 				balanceRecipe(craftMatrix);
 			}
-			currentRecipeOutput = currentRecipe.getShapedRecipe().assemble(recipeInput(craftMatrix));
+			currentRecipeOutput = currentRecipe.getShapedRecipe().assemble(recipeInput(craftMatrix), world.registryAccess());
 		} else {
 			currentRecipeOutput = ItemStack.EMPTY;
 		}
@@ -200,9 +200,10 @@ public class RollingMachineBlockEntity extends PowerAcceptorBlockEntity
 			return Optional.empty();
 		}
 		List<Integer> possibleSlots = new ArrayList<>();
-		for (int s = 0; s < currentRecipe.placementInfo().ingredients().size(); s++) {
+		List<Ingredient> ingredients = currentRecipe.getShapedRecipe().getIngredients().stream().filter(ingredient -> !ingredient.isEmpty()).toList();
+		for (int s = 0; s < ingredients.size(); s++) {
 			ItemStack stackInSlot = inventory.getItem(s);
-			Ingredient ingredient = currentRecipe.placementInfo().ingredients().get(s);
+			Ingredient ingredient = ingredients.get(s);
 			if (ingredient != null && ingredient.test(sourceStack)) {
 				if (stackInSlot.isEmpty()) {
 					possibleSlots.add(s);
@@ -350,7 +351,7 @@ public class RollingMachineBlockEntity extends PowerAcceptorBlockEntity
 		if (recipe == null) {
 			return ItemStack.EMPTY;
 		}
-		return recipe.assemble(null);
+		return recipe.assemble(null, world.registryAccess());
 	}
 
 	public RollingMachineRecipe findMatchingRecipe(TransientCraftingContainer inv, Level world) {
@@ -393,16 +394,16 @@ public class RollingMachineBlockEntity extends PowerAcceptorBlockEntity
 	}
 
 	@Override
-	public void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
-		this.isRunning = view.getBooleanOr("isRunning", false);
-		this.tickTime = view.getIntOr("tickTime", 0);
-		this.locked = view.getBooleanOr("locked", false);
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
+		this.isRunning = view.getBoolean("isRunning");
+		this.tickTime = view.getInt("tickTime");
+		this.locked = view.getBoolean("locked");
 	}
 
 	@Override
-	public void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
 		view.putBoolean("isRunning", this.isRunning);
 		view.putInt("tickTime", this.tickTime);
 		view.putBoolean("locked", locked);

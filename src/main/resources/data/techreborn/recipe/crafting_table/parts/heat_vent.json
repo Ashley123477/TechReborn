@@ -6,9 +6,9 @@
         "BPB"
     ],
     "key": {
-        "B": "minecraft:iron_bars",
-        "P": "#c:plates/steel",
-        "C": "techreborn:electronic_circuit"
+        "B": { "item": "minecraft:iron_bars" },
+        "P": { "tag": "c:plates/steel" },
+        "C": { "item": "techreborn:electronic_circuit" }
     },
     "result": {
         "id": "techreborn:heat_vent"

@@ -24,14 +24,15 @@
 
 package techreborn.blockentity.storage.energy.idsu;
 
+import reborncore.common.util.NbtHelper;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
 import org.jspecify.annotations.NonNull;
 import reborncore.api.energy.EnergyStorage;
 import reborncore.api.energy.SimpleEnergyStorage;
@@ -42,10 +43,20 @@ import java.util.List;
 
 public class IDSUManager extends SavedData {
 	public static Codec<IDSUManager> CODEC = Codec.list(IDSUPlayer.CODEC).xmap(IDSUManager::fromIDSUPlayers, IDSUManager::getPlayers);
-	private static final SavedDataType<IDSUManager> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath("techreborn", "idsu"), IDSUManager::new, CODEC, null);
+	private static final SavedData.Factory<IDSUManager> TYPE = new SavedData.Factory<>(IDSUManager::new, IDSUManager::load, null);
 	private static final String KEY = "techreborn_idsu";
 
 	private IDSUManager() {
+	}
+
+	private static IDSUManager load(CompoundTag tag, HolderLookup.Provider registries) {
+		return NbtHelper.read(tag, "players", CODEC, registries).orElseGet(IDSUManager::new);
+	}
+
+	@Override
+	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+		NbtHelper.store(tag, "players", CODEC, this, registries);
+		return tag;
 	}
 
 	@NonNull
@@ -55,7 +66,7 @@ public class IDSUManager extends SavedData {
 
 	private static IDSUManager get(MinecraftServer server) {
 		ServerLevel serverWorld = server.getLevel(Level.OVERWORLD);
-		return serverWorld.getDataStorage().computeIfAbsent(TYPE);
+		return serverWorld.getDataStorage().computeIfAbsent(TYPE, KEY);
 	}
 
 	private final HashMap<String, IDSUPlayer> playerHashMap = new HashMap<>();
@@ -83,7 +94,8 @@ public class IDSUManager extends SavedData {
 		public static Codec<IDSUPlayer> CODEC = RecordCodecBuilder.create(instance ->
 			instance.group(
 				Codec.STRING.fieldOf("uuid").forGetter(IDSUPlayer::getUUID),
-				Codec.LONG.fieldOf("energy").forGetter(IDSUPlayer::getEnergy)
+				Codec.LONG.fieldOf("energy").forGetter(IDSUPlayer::getEnergy),
+				Codec.INT.optionalFieldOf("remainder", 0).forGetter(player -> player.storage.remainder)
 				)
 				.apply(instance, IDSUPlayer::new));
 		private String uuid;
@@ -91,7 +103,7 @@ public class IDSUManager extends SavedData {
 		// This storage is never exposed directly, it's always wrapped behind getMaxInput()/getMaxOutput() checks
 		private final SimpleEnergyStorage storage = new SimpleEnergyStorage(TechRebornConfig.idsuMaxEnergy, Long.MAX_VALUE, Long.MAX_VALUE) {
 			@Override
-			protected void onFinalCommit() {
+			protected void onChanged() {
 				markDirty.run();
 			}
 		};
@@ -101,9 +113,10 @@ public class IDSUManager extends SavedData {
 			this.markDirty = markDirty;
 		}
 
-		public IDSUPlayer(String uuid, Long energy) {
+		public IDSUPlayer(String uuid, Long energy, int remainder) {
 			this.uuid = uuid;
 			storage.amount = energy;
+			storage.remainder = remainder;
 		}
 
 		public void setMarkDirty(Runnable markDirty) {

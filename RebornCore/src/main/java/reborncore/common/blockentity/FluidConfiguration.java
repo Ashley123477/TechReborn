@@ -29,15 +29,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.jspecify.annotations.Nullable;
+import reborncore.api.transfer.FluidMover;
 import reborncore.api.transfer.TankHandler;
 import reborncore.common.fluid.FluidValue;
+import reborncore.common.util.NbtHelper;
 import reborncore.common.util.NBTSerializable;
 
 import java.util.*;
@@ -63,7 +62,7 @@ public class FluidConfiguration implements NBTSerializable {
 		Arrays.stream(Direction.values()).forEach(facing -> sideMap.put(facing, new FluidConfig(facing)));
 	}
 
-	public FluidConfiguration(ValueInput view) {
+	public FluidConfiguration(CompoundTag view) {
 		sideMap = new HashMap<>();
 		read(view);
 	}
@@ -108,22 +107,22 @@ public class FluidConfiguration implements NBTSerializable {
 			}
 
 			@Nullable
-			ResourceHandler<FluidResource> tank = getTank(machineBase, facing);
+			IFluidHandler tank = getTank(machineBase, facing);
 			TankHandler machineTank = new TankHandler(machineBase.getTank());
 			int maxAmount = (int) (machineBase.fluidTransferAmount().rawValue() / FluidValue.UNITS_PER_MILLIBUCKET);
 			if (autoInput() && fluidConfig.getIoConfig().isInsert()) {
-				ResourceHandlerUtil.move(tank, machineTank, fluid -> true, maxAmount, null);
+				FluidMover.move(tank, machineTank, maxAmount);
 			}
 			if (autoOutput() && fluidConfig.getIoConfig().isExtract()) {
-				ResourceHandlerUtil.move(machineTank, tank, fluid -> true, maxAmount, null);
+				FluidMover.move(machineTank, tank, maxAmount);
 			}
 		}
 	}
 
 	@Nullable
-	private ResourceHandler<FluidResource> getTank(MachineBaseBlockEntity machine, Direction facing) {
+	private IFluidHandler getTank(MachineBaseBlockEntity machine, Direction facing) {
 		BlockPos pos = machine.getBlockPos().relative(facing);
-		return machine.getLevel().getCapability(Capabilities.Fluid.BLOCK, pos, facing.getOpposite());
+		return machine.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, pos, facing.getOpposite());
 	}
 
 	public boolean autoInput() {
@@ -143,22 +142,22 @@ public class FluidConfiguration implements NBTSerializable {
 	}
 
 	@Override
-	public void write(ValueOutput view) {
-		Arrays.stream(Direction.values()).forEach(facing -> sideMap.get(facing).write(view.child("side_" + facing.ordinal())));
+	public void write(CompoundTag view) {
+		Arrays.stream(Direction.values()).forEach(facing -> sideMap.get(facing).write(NbtHelper.createChild(view, "side_" + facing.ordinal())));
 		view.putBoolean("input", input);
 		view.putBoolean("output", output);
 	}
 
 	@Override
-	public void read(ValueInput view) {
+	public void read(CompoundTag view) {
 		sideMap.clear();
 		Arrays.stream(Direction.values()).forEach(facing -> {
-			view.child("side_" + facing.ordinal()).ifPresent(config -> {
+			NbtHelper.getChild(view, "side_" + facing.ordinal()).ifPresent(config -> {
 				sideMap.put(facing, new FluidConfig(config));
 			});
 		});
-		input = view.getBooleanOr("input", false);
-		output = view.getBooleanOr("output", false);
+		input = view.getBoolean("input");
+		output = view.getBoolean("output");
 	}
 
 	public static class FluidConfig implements NBTSerializable {
@@ -181,7 +180,7 @@ public class FluidConfiguration implements NBTSerializable {
 			this.ioConfig = ioConfig;
 		}
 
-		public FluidConfig(ValueInput view) {
+		public FluidConfig(CompoundTag view) {
 			read(view);
 		}
 
@@ -194,15 +193,15 @@ public class FluidConfiguration implements NBTSerializable {
 		}
 
 		@Override
-		public void write(ValueOutput view) {
+		public void write(CompoundTag view) {
 			view.putInt("side", side.ordinal());
 			view.putInt("config", ioConfig.ordinal());
 		}
 
 		@Override
-		public void read(ValueInput view) {
-			side = Direction.values()[view.getIntOr("side", 0)];
-			ioConfig = FluidConfiguration.ExtractConfig.values()[view.getIntOr("config", 0)];
+		public void read(CompoundTag view) {
+			side = Direction.values()[view.getInt("side")];
+			ioConfig = FluidConfiguration.ExtractConfig.values()[view.getInt("config")];
 		}
 	}
 

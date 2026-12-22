@@ -27,6 +27,7 @@ package techreborn.datagen.tags
 import net.minecraft.core.registries.Registries
 import net.minecraft.core.HolderLookup
 import net.minecraft.data.PackOutput
+import net.neoforged.neoforge.common.data.ExistingFileHelper
 import net.minecraft.data.tags.TagsProvider
 import net.minecraft.tags.PoiTypeTags
 import net.minecraft.world.entity.ai.village.poi.PoiType
@@ -35,8 +36,8 @@ import net.minecraft.world.entity.ai.village.poi.PoiType
 import java.util.concurrent.CompletableFuture
 
 class TRPointOfInterestTagProvider extends TagsProvider<PoiType> {
-	TRPointOfInterestTagProvider(PackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registriesFuture) {
-		super(dataOutput, Registries.POINT_OF_INTEREST_TYPE, registriesFuture, "techreborn")
+	TRPointOfInterestTagProvider(PackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registriesFuture, ExistingFileHelper fileHelper) {
+		super(dataOutput, Registries.POINT_OF_INTEREST_TYPE, registriesFuture, "techreborn", fileHelper)
 	}
 
 	@Override

@@ -7,8 +7,8 @@
         "RRR"
     ],
     "key": {
-        "I": "minecraft:gold_ingot",
-        "R": "techreborn:rubber"
+        "I": { "item": "minecraft:gold_ingot" },
+        "R": { "item": "techreborn:rubber" }
     },
     "result": {
         "id": "techreborn:insulated_gold_cable",

@@ -25,7 +25,7 @@
 package techreborn.client.compat.jei.gui.render;
 
 import mezz.jei.api.gui.drawable.IDrawable;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import reborncore.client.gui.GuiBase;
 import reborncore.client.gui.GuiBuilder;
 import reborncore.common.crafting.RebornRecipe;
@@ -83,7 +83,7 @@ public class ProgressBarDrawable implements IDrawable {
 	}
 
 	@Override
-	public void draw(GuiGraphicsExtractor drawContext, int x, int y) {
+	public void draw(GuiGraphics drawContext, int x, int y) {
 		int progress = Math.toIntExact(System.currentTimeMillis() % millisPerCycle);
 		int maxProgress = millisPerCycle;
 		GuiBuilder.INSTANCE.drawProgressBar(drawContext, JeiRenderTarget.INSTANCE, progress, maxProgress, x, y, -1, -1, direction, GuiBase.Layer.FOREGROUND);

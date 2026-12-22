@@ -24,29 +24,36 @@
 
 package techreborn.datagen.models
 
-
-import net.minecraft.client.data.models.blockstates.BlockModelDefinitionGenerator
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelDispatcher
+import com.google.gson.JsonArray
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import net.minecraft.core.Direction
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.data.CachedOutput
+import net.minecraft.data.DataProvider
 import net.minecraft.data.PackOutput
 import net.minecraft.world.level.block.Block
-import net.minecraft.client.data.models.BlockModelGenerators
-import net.minecraft.client.data.models.ItemModelGenerators
-import net.minecraft.client.data.models.model.ItemModelUtils
-import net.minecraft.client.data.models.model.ModelLocationUtils
-import net.minecraft.client.data.models.model.ModelInstance
-import net.minecraft.client.data.models.model.ModelTemplates
-import net.minecraft.client.data.models.model.TextureMapping
-import net.minecraft.client.data.models.model.TexturedModel
+import net.minecraft.data.models.BlockModelGenerators
+import net.minecraft.data.models.ItemModelGenerators
+import net.minecraft.data.models.blockstates.BlockStateGenerator
+import net.minecraft.data.models.blockstates.MultiVariantGenerator
+import net.minecraft.data.models.blockstates.PropertyDispatch
+import net.minecraft.data.models.model.DelegatedModel
+import net.minecraft.data.models.model.ModelLocationUtils
+import net.minecraft.data.models.model.ModelTemplates
+import net.minecraft.data.models.model.TextureMapping
+import net.minecraft.data.models.model.TexturedModel
+import net.minecraft.data.models.model.TextureSlot
 import net.minecraft.data.BlockFamilies
 import net.minecraft.data.BlockFamily
+import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.Item
 import net.minecraft.world.level.ItemLike
-import net.minecraft.resources.Identifier
+import net.minecraft.resources.ResourceLocation
 import org.apache.commons.lang3.tuple.Pair
+import techreborn.TechReborn
 import techreborn.client.render.ActiveProperty
-import techreborn.client.render.ItemBucketModel
-import techreborn.client.render.ItemCellModel
-import techreborn.client.render.MachineCasingModel
+import techreborn.client.render.FluidContainerModel
 import techreborn.client.render.PowerType
 import techreborn.init.ModFluids
 import techreborn.init.TRContent
@@ -71,23 +78,150 @@ import techreborn.init.TRContent.Gems
 import techreborn.init.TRContent.Upgrades
 import techreborn.init.TRContent.Cables
 import techreborn.init.TRContent.NuclearReactorComponents
+import techreborn.utils.DirectionUtils
 
+import java.nio.file.Path
+import java.util.concurrent.CompletableFuture
 import java.util.function.BiConsumer
 import java.util.function.Consumer
+import java.util.function.Supplier
 
-class ModelProvider extends net.minecraft.client.data.models.ModelProvider {
+class ModelProvider implements DataProvider {
 	static BlockModelGenerators stateGenerator
 	static ItemModelGenerators itemGenerator
-	static BiConsumer<Identifier, ModelInstance> modelCollector
+	static BiConsumer<ResourceLocation, Supplier<JsonElement>> modelCollector
+
+	private final PackOutput.PathProvider blockStatePathProvider
+	private final PackOutput.PathProvider modelPathProvider
+	private final Map<Block, BlockStateGenerator> blockStates = [:]
+	private final Map<ResourceLocation, Supplier<JsonElement>> models = [:]
+	private final Map<Item, Supplier<JsonElement>> itemModels = [:]
 
 	ModelProvider(PackOutput output) {
-		super(output, "techreborn")
+		blockStatePathProvider = output.createPathProvider(PackOutput.Target.RESOURCE_PACK, "blockstates")
+		modelPathProvider = output.createPathProvider(PackOutput.Target.RESOURCE_PACK, "models")
 	}
 
 	@Override
-	protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
-		generateBlockStateModels(blockModels)
-		generateItemModels(itemModels)
+	CompletableFuture<?> run(CachedOutput cache) {
+		modelCollector = { ResourceLocation id, Supplier<JsonElement> model -> addUnique(models, id, model) }
+		generateBlockStateModels(new BlockModelGenerators({ BlockStateGenerator state -> addUnique(blockStates, state.getBlock(), state) }, modelCollector, { Item item -> }))
+		generateItemModels(new ItemModelGenerators(modelCollector))
+		addMissingItemModels()
+
+		List<CompletableFuture<?>> futures = []
+		blockStates.each { block, state -> futures.add(save(cache, state, blockStatePathProvider.json(BuiltInRegistries.BLOCK.getKey(block)))) }
+		models.each { id, model -> futures.add(save(cache, model, modelPathProvider.json(id))) }
+		return CompletableFuture.allOf(futures as CompletableFuture[])
+	}
+
+	@Override
+	String getName() {
+		return "Model Definitions"
+	}
+
+	private static CompletableFuture<?> save(CachedOutput cache, Supplier<JsonElement> json, Path path) {
+		return DataProvider.saveStable(cache, json.get(), path)
+	}
+
+	private static <K, V> void addUnique(Map<K, V> map, K key, V value) {
+		if (map.put(key, value) != null) {
+			throw new IllegalStateException("Duplicate definition for $key")
+		}
+	}
+
+	/**
+	 * The game looks up item models by the id of the item, while the models are sorted into sub folders.
+	 * Items without a model of their own use the model of their block.
+	 */
+	private void addMissingItemModels() {
+		def missing = BuiltInRegistries.BLOCK.findAll { isOwn(BuiltInRegistries.BLOCK.getKey(it)) && !blockStates.containsKey(it) }
+		if (!missing.isEmpty()) {
+			throw new IllegalStateException("Missing blockstate definitions for: $missing")
+		}
+
+		BuiltInRegistries.ITEM.findAll { isOwn(BuiltInRegistries.ITEM.getKey(it)) }.each { Item item ->
+			ResourceLocation id = BuiltInRegistries.ITEM.getKey(item).withPrefix("item/")
+			ResourceLocation location = ModelLocationUtils.getModelLocation(item)
+			Supplier<JsonElement> model = itemModels.get(item)
+
+			if (model == null && models.containsKey(location)) {
+				if (location == id) return
+				model = models.get(location) instanceof DelegatedModel ? models.remove(location) : new DelegatedModel(location)
+			}
+			if (model == null && item instanceof BlockItem) {
+				ResourceLocation blockModel = ModelLocationUtils.getModelLocation(item.getBlock())
+				if (models.containsKey(blockModel)) model = new DelegatedModel(blockModel)
+			}
+			if (model == null) {
+				throw new IllegalStateException("Missing item model for: $item")
+			}
+			addUnique(models, id, model)
+		}
+	}
+
+	private static boolean isOwn(ResourceLocation id) {
+		return id.getNamespace() == TechReborn.MOD_ID
+	}
+
+	private void addItemModel(Item item, Supplier<JsonElement> model) {
+		addUnique(itemModels, item, model)
+	}
+
+	/**
+	 * Uses the first model for unpowered items, the others are chosen by the power state of the item.
+	 */
+	private void addPoweredItemModel(Item item, ResourceLocation off, Map<PowerType, ResourceLocation> powered) {
+		addItemModel(item, {
+			JsonObject json = new JsonObject()
+			json.addProperty("parent", off.toString())
+			JsonArray overrides = new JsonArray()
+			// The last matching override wins
+			powered.sort { it.key.getPredicateValue() }.each { type, model ->
+				JsonObject predicate = new JsonObject()
+				predicate.addProperty(ActiveProperty.ID.toString(), type.getPredicateValue())
+				JsonObject override = new JsonObject()
+				override.add("predicate", predicate)
+				override.addProperty("model", model.toString())
+				overrides.add(override)
+			}
+			json.add("overrides", overrides)
+			return json
+		})
+	}
+
+	private void addFluidContainerModel(Item item, String name, boolean glass) {
+		addItemModel(item, {
+			JsonObject json = new JsonObject()
+			json.addProperty("loader", FluidContainerModel.ID.toString())
+			json.addProperty("base", TechReborn.MOD_ID + ":item/" + name + "_base")
+			json.addProperty("background", TechReborn.MOD_ID + ":item/" + name + "_background")
+			if (glass) json.addProperty("glass", TechReborn.MOD_ID + ":item/" + name + "_glass")
+			return json
+		})
+	}
+
+	/**
+	 * Connects the horizontal sides of the casings, which use another texture for each part of a row.
+	 */
+	private static void addCasingState(BlockModelGenerators generator, Block casing, ResourceLocation single) {
+		def dispatch = PropertyDispatch.property(DirectionUtils.HORIZONTAL_NEIGHBORS)
+		DirectionUtils.HORIZONTAL_NEIGHBORS.getPossibleValues().each { int neighbors ->
+			def parts = Direction.Plane.HORIZONTAL.collectEntries { [it, DirectionUtils.getHorizontalPart(it, neighbors)] }
+			if (parts.values().every { it == DirectionUtils.HORIZONTAL_PART.ALONE }) {
+				dispatch.select(neighbors, TemplateState.model(single))
+				return
+			}
+			TextureMapping textures = TextureMapping.singleSlot(TextureSlot.UP, single)
+				.put(TextureSlot.DOWN, single)
+				.put(TextureSlot.PARTICLE, single)
+			parts.each { direction, part ->
+				textures.put(TextureSlot.create(direction.getSerializedName()), part == DirectionUtils.HORIZONTAL_PART.ALONE ? single : single.withSuffix("_" + part.name().toLowerCase(Locale.ROOT)))
+			}
+			ResourceLocation model = new JsonModel().add(ResourceLocation.withDefaultNamespace("block/cube")).id(single.withSuffix("_neighbors_" + neighbors)).add(textures).upload()
+			dispatch.select(neighbors, TemplateState.model(model))
+		}
+		generator.blockStateOutput.accept(MultiVariantGenerator.multiVariant(casing).with(dispatch))
 	}
 
 	static <T extends Enum<T>> void add(Class<T> type, Closure closure) {
@@ -108,7 +242,6 @@ class ModelProvider extends net.minecraft.client.data.models.ModelProvider {
 
 	void generateBlockStateModels(BlockModelGenerators generator) {
 		stateGenerator = generator
-		modelCollector = generator.modelOutput
 
 		def toOrientable = { Block block ->
 			generator.createTrivialBlock(block, TexturedModel.ORIENTABLE_ONLY_TOP)
@@ -128,15 +261,15 @@ class ModelProvider extends net.minecraft.client.data.models.ModelProvider {
 			generator.family(info.block).generateFor(family)
 		}
 		def toFence = { Block block ->
-			generator.new BlockModelGenerators.BlockFamilyProvider(TextureMapping.defaultTexture(block)).fence(block)
+			new BlockModelGenerators.BlockFamilyProvider(generator, TextureMapping.defaultTexture(block)).fence(block)
 		}
 		def toWall = { Block block ->
-			generator.new BlockModelGenerators.BlockFamilyProvider(TextureMapping.cube(block)).wall(block)
+			new BlockModelGenerators.BlockFamilyProvider(generator, TextureMapping.cube(block)).wall(block)
 		}
 		def toRubberLog = { Block block ->
-			Identifier vertical = TexturedModel.COLUMN_ALT.create(block, modelCollector)
-			Identifier horizontal = TexturedModel.COLUMN_HORIZONTAL_ALT.create(block, modelCollector)
-			Identifier with_sap = TemplateModel.RUBBER_LOG_WITH_SAP.upload(block)
+			ResourceLocation vertical = TexturedModel.COLUMN_ALT.create(block, modelCollector)
+			ResourceLocation horizontal = TexturedModel.COLUMN_HORIZONTAL_ALT.create(block, modelCollector)
+			ResourceLocation with_sap = TemplateModel.RUBBER_LOG_WITH_SAP.upload(block)
 			TemplateState.RUBBER_LOG.apply(vertical, horizontal, with_sap).upload(block)
 		}
 		def toEnergyOrientable = { BlockInfo info ->
@@ -144,13 +277,13 @@ class ModelProvider extends net.minecraft.client.data.models.ModelProvider {
 			TemplateState.SINGLE_NORTH_DEFAULT_FACING.upload(info.block)
 		}
 		def toSolarPanelCubeBottomTop = { BlockInfo info ->
-			Pair<Identifier, Identifier> pair = TemplateModel.ACTIVE.upload(
+			Pair<ResourceLocation, ResourceLocation> pair = TemplateModel.ACTIVE.upload(
 				TemplateModel.SOLAR_PANEL.apply(info.block)
 			)
 			TemplateState.ACTIVE.apply(pair).upload(info.block)
 		}
 		def toQuantumSolarPanel = { BlockInfo info ->
-			Pair<Identifier, Identifier> pair = TemplateModel.ACTIVE.upload(
+			Pair<ResourceLocation, ResourceLocation> pair = TemplateModel.ACTIVE.upload(
 				TemplateModel.QUANTUM_SOLAR_PANEL.apply(info.block)
 			)
 			TemplateState.ACTIVE.apply(pair).upload(info.block)
@@ -160,61 +293,60 @@ class ModelProvider extends net.minecraft.client.data.models.ModelProvider {
 			TemplateState.SINGLE.upload(info.block)
 		}
 		def toGeneratorCubeBottomTop = { BlockInfo info ->
-			Pair<Identifier, Identifier> pair = TemplateModel.ACTIVE.upload(
+			Pair<ResourceLocation, ResourceLocation> pair = TemplateModel.ACTIVE.upload(
 				TemplateModel.GENERATOR_CUBE_BOTTOM_TOP.apply(info.block)
 			)
 			TemplateState.ACTIVE_NORTH_DEFAULT_H_FACING.apply(pair).upload(info.block)
 		}
 		def toPlasmaGenerator = { BlockInfo info ->
-			Pair<Identifier, Identifier> pair = TemplateModel.ACTIVE.upload(
+			Pair<ResourceLocation, ResourceLocation> pair = TemplateModel.ACTIVE.upload(
 				TemplateModel.CUBE_BOTTOM_TOP_SIDE.apply(info.block)
 			)
 			TemplateState.ACTIVE_NORTH_DEFAULT_H_FACING.apply(pair).upload(info.block)
 		}
 		def toGasTurbine = { BlockInfo info ->
-			Pair<Identifier, Identifier> pair = TemplateModel.ACTIVE.upload(
+			Pair<ResourceLocation, ResourceLocation> pair = TemplateModel.ACTIVE.upload(
 				TemplateModel.GAS_TURBINE.apply(info.block)
 			)
 			TemplateState.ACTIVE_NORTH_DEFAULT_H_FACING.apply(pair).upload(info.block)
 		}
 		def toFusionControlComputer = { BlockInfo info ->
-			Pair<Identifier, Identifier> pair = TemplateModel.ACTIVE.upload(
+			Pair<ResourceLocation, ResourceLocation> pair = TemplateModel.ACTIVE.upload(
 				TemplateModel.FUSION_CONTROL_COMPUTER.apply(info.block)
 			)
 			TemplateState.ACTIVE_NORTH_DEFAULT_H_FACING.apply(pair).upload(info.block)
 		}
 		def toSolidFuelGenerator = { BlockInfo info ->
-			Pair<Identifier, Identifier> pair = TemplateModel.ACTIVE.upload(
+			Pair<ResourceLocation, ResourceLocation> pair = TemplateModel.ACTIVE.upload(
 				TemplateModel.SOLID_FUEL_GENERATOR.apply(info.block)
 			)
 			TemplateState.ACTIVE_NORTH_DEFAULT_H_FACING.apply(pair).upload(info.block)
 		}
 		def toWindMill = { BlockInfo info ->
-			Identifier off = TemplateModel.WIND_MILL.upload(info.block)
+			ResourceLocation off = TemplateModel.WIND_MILL.upload(info.block)
 			TemplateState.ACTIVE_NORTH_DEFAULT_H_FACING.apply(Pair.of(off, off)).upload(info.block)
 		}
 		def toAlarm = { BlockInfo info ->
-			Pair<Identifier, Identifier> pair = TemplateModel.ACTIVE.upload(
+			Pair<ResourceLocation, ResourceLocation> pair = TemplateModel.ACTIVE.upload(
 				TemplateModel.ALARM_LIGHT.apply(info.block)
 			)
 			TemplateState.ACTIVE_UP_DEFAULT_FACING.apply(pair).upload(info.block)
 		}
 		def toLampIncandescent = { BlockInfo info ->
-			Pair<Identifier, Identifier> pair = TemplateModel.ACTIVE.upload(
+			Pair<ResourceLocation, ResourceLocation> pair = TemplateModel.ACTIVE.upload(
 				TemplateModel.LAMP_INCANDESCENT_LIGHT.apply(info.block)
 			)
 			TemplateState.ACTIVE_UP_DEFAULT_FACING.apply(pair).upload(info.block)
 		}
 		def toLampLed = { BlockInfo info ->
-			Pair<Identifier, Identifier> pair = TemplateModel.ACTIVE.upload(
+			Pair<ResourceLocation, ResourceLocation> pair = TemplateModel.ACTIVE.upload(
 				TemplateModel.LAMP_LED_LIGHT.apply(info.block)
 			)
 			TemplateState.ACTIVE_UP_DEFAULT_FACING.apply(pair).upload(info.block)
 		}
 		def toMachineBlock = { MachineBlockInfo info ->
 			generator.createTrivialCube(info.frame)
-			TexturedModel.CUBE.create(info.casing, modelCollector)
-			generator.blockStateOutput.accept([block: { info.casing }, create: { new BlockStateModelDispatcher(new MachineCasingModel.Definition()) }] as BlockModelDefinitionGenerator)
+			addCasingState(generator, info.casing, TexturedModel.CUBE.create(info.casing, modelCollector))
 		}
 		def toBasicTankUnit = { BlockInfo info ->
 			TemplateModel.BASIC_TANK_UNIT.upload(info.block)
@@ -225,7 +357,7 @@ class ModelProvider extends net.minecraft.client.data.models.ModelProvider {
 			TemplateState.SINGLE_NORTH_DEFAULT_H_FACING.upload(info.block)
 		}
 		def toBasicMachine = { BlockInfo info ->
-			Identifier off = TemplateModel.BASIC_MACHINE.upload(info.block)
+			ResourceLocation off = TemplateModel.BASIC_MACHINE.upload(info.block)
 			TemplateState.ACTIVE_NORTH_DEFAULT_H_FACING.apply(Pair.of(off, off)).upload(info.block)
 		}
 		def toSideFrontTopBottom = { BlockInfo info ->
@@ -233,15 +365,15 @@ class ModelProvider extends net.minecraft.client.data.models.ModelProvider {
 			TemplateState.SINGLE_NORTH_DEFAULT_H_FACING.upload(info.block)
 		}
 		def toActiveBasicMachine = { BlockInfo info ->
-			Pair<Identifier, Identifier> pair = TemplateModel.ACTIVE.upload(
+			Pair<ResourceLocation, ResourceLocation> pair = TemplateModel.ACTIVE.upload(
 				TemplateModel.BASIC_MACHINE.apply(info.block)
 			)
 			TemplateState.ACTIVE_NORTH_DEFAULT_H_FACING.apply(pair).upload(info.block)
 		}
 		def toResinBasin = { BlockInfo info ->
-			Identifier empty = TemplateModel.RESIN_BASIN_EMPTY.upload(info.block)
-			Identifier flowing = TemplateModel.RESIN_BASIN_FLOWING.upload(info.block)
-			Identifier full = TemplateModel.RESIN_BASIN_FULL.upload(info.block)
+			ResourceLocation empty = TemplateModel.RESIN_BASIN_EMPTY.upload(info.block)
+			ResourceLocation flowing = TemplateModel.RESIN_BASIN_FLOWING.upload(info.block)
+			ResourceLocation full = TemplateModel.RESIN_BASIN_FULL.upload(info.block)
 			TemplateState.RESIN_BASIN.apply(empty, flowing, full).upload(info.block)
 		}
 		def toAdvancedTankUnit = { BlockInfo info ->
@@ -253,7 +385,7 @@ class ModelProvider extends net.minecraft.client.data.models.ModelProvider {
 			TemplateState.SINGLE_NORTH_DEFAULT_H_FACING.upload(info.block)
 		}
 		def toActiveAdvancedMachine = { BlockInfo info ->
-			Pair<Identifier, Identifier> pair = TemplateModel.ACTIVE.upload(
+			Pair<ResourceLocation, ResourceLocation> pair = TemplateModel.ACTIVE.upload(
 				TemplateModel.ADVANCED_MACHINE.apply(info.block)
 			)
 			TemplateState.ACTIVE_NORTH_DEFAULT_H_FACING.apply(pair).upload(info.block)
@@ -267,23 +399,23 @@ class ModelProvider extends net.minecraft.client.data.models.ModelProvider {
 			TemplateState.SINGLE.upload(info.block)
 		}
 		def toGreenhouseController = { BlockInfo info ->
-			Identifier off = TemplateModel.ADVANCED_MACHINE.upload(info.block)
+			ResourceLocation off = TemplateModel.ADVANCED_MACHINE.upload(info.block)
 			TemplateState.ACTIVE_NORTH_DEFAULT_H_FACING.apply(Pair.of(off, off)).upload(info.block)
 		}
 		def toGrinder = { BlockInfo info ->
-			Pair<Identifier, Identifier> pair = TemplateModel.ACTIVE.upload(
+			Pair<ResourceLocation, ResourceLocation> pair = TemplateModel.ACTIVE.upload(
 				TemplateModel.ADVANCED_MACHINE_WITH_TOP.apply(info.block)
 			)
 			TemplateState.ACTIVE_NORTH_DEFAULT_H_FACING.apply(pair).upload(info.block)
 		}
 		def toPlayerDetector = { BlockInfo info ->
-			Identifier all = TemplateModel.CUBE_ALL.upload(info.block)
-			Identifier others = TemplateModel.PLAYER_DETECTOR_OTHERS.upload(info.block)
-			Identifier you = TemplateModel.PLAYER_DETECTOR_YOU.upload(info.block)
+			ResourceLocation all = TemplateModel.CUBE_ALL.upload(info.block)
+			ResourceLocation others = TemplateModel.PLAYER_DETECTOR_OTHERS.upload(info.block)
+			ResourceLocation you = TemplateModel.PLAYER_DETECTOR_YOU.upload(info.block)
 			TemplateState.PLAYER_DETECTOR.apply(all, others, you).upload(info.block)
 		}
 		def toChargeOMat = { BlockInfo info ->
-			Pair<Identifier, Identifier> pair = TemplateModel.ACTIVE.upload(
+			Pair<ResourceLocation, ResourceLocation> pair = TemplateModel.ACTIVE.upload(
 				TemplateModel.CHARGE_O_MAT.apply(info.block)
 			)
 			TemplateState.ACTIVE_NORTH_DEFAULT_H_FACING.apply(pair).upload(info.block)
@@ -293,7 +425,7 @@ class ModelProvider extends net.minecraft.client.data.models.ModelProvider {
 			TemplateState.SINGLE_NORTH_DEFAULT_H_FACING.upload(block)
 		}
 		def toActiveFrontMachine = { BlockInfo info ->
-			Pair<Identifier, Identifier> pair = TemplateModel.ACTIVE.upload(
+			Pair<ResourceLocation, ResourceLocation> pair = TemplateModel.ACTIVE.upload(
 				TemplateModel.ACTIVE_FRONT_MACHINE.apply(info.block)
 			)
 			TemplateState.ACTIVE_NORTH_DEFAULT_H_FACING.apply(pair).upload(info.block)
@@ -303,13 +435,13 @@ class ModelProvider extends net.minecraft.client.data.models.ModelProvider {
 			TemplateState.SINGLE_NORTH_DEFAULT_H_FACING.upload(info.block)
 		}
 		def toActiveSideMachine = { BlockInfo info ->
-			Pair<Identifier, Identifier> pair = TemplateModel.ACTIVE.upload(
+			Pair<ResourceLocation, ResourceLocation> pair = TemplateModel.ACTIVE.upload(
 				TemplateModel.ACTIVE_SIDE_MACHINE.apply(info.block)
 			)
 			TemplateState.ACTIVE_NORTH_DEFAULT_H_FACING.apply(pair).upload(info.block)
 		}
 		def toActiveTopFrontMachine = { BlockInfo info ->
-			Pair<Identifier, Identifier> pair = TemplateModel.ACTIVE.upload(
+			Pair<ResourceLocation, ResourceLocation> pair = TemplateModel.ACTIVE.upload(
 				TemplateModel.ACTIVE_TOP_FRONT_MACHINE.apply(info.block)
 			)
 			TemplateState.ACTIVE_NORTH_DEFAULT_H_FACING.apply(pair).upload(info.block)
@@ -327,7 +459,7 @@ class ModelProvider extends net.minecraft.client.data.models.ModelProvider {
 			TemplateState.SINGLE.upload(info.block)
 		}
 		def toPump = { BlockInfo info ->
-			Pair<Identifier, Identifier> pair = TemplateModel.ACTIVE.upload(
+			Pair<ResourceLocation, ResourceLocation> pair = TemplateModel.ACTIVE.upload(
 				TemplateModel.PUMP.apply(info.block)
 			)
 			TemplateState.ACTIVE_NORTH_DEFAULT_H_FACING.apply(pair).upload(info.block)
@@ -345,21 +477,21 @@ class ModelProvider extends net.minecraft.client.data.models.ModelProvider {
 			TemplateState.SINGLE_NORTH_DEFAULT_H_FACING.upload(info.block)
 		}
 		def toFluidReplicator = { BlockInfo info ->
-			Pair<Identifier, Identifier> pair = TemplateModel.ACTIVE.upload(
+			Pair<ResourceLocation, ResourceLocation> pair = TemplateModel.ACTIVE.upload(
 				TemplateModel.FLUID_REPLICATOR.apply(info.block)
 			)
 			TemplateState.ACTIVE_NORTH_DEFAULT_H_FACING.apply(pair).upload(info.block)
 		}
 		def toMatterFabricator = { BlockInfo info ->
-			Pair<Identifier, Identifier> pair = TemplateModel.ACTIVE.upload(
+			Pair<ResourceLocation, ResourceLocation> pair = TemplateModel.ACTIVE.upload(
 				TemplateModel.CUBE_BOTTOM_TOP_SIDE.apply(info.block)
 			)
 			TemplateState.ACTIVE.apply(pair).upload(info.block)
 		}
 		def toSolidCanningMachine = { BlockInfo info ->
-			Identifier off = ModelLocationUtils.getModelLocation(Machine.COMPRESSOR.block)
-			generator.registerSimpleItemModel(info.asItem(), off)
-			Identifier on = off.withSuffix("_on")
+			ResourceLocation off = ModelLocationUtils.getModelLocation(Machine.COMPRESSOR.block)
+			addItemModel(info.asItem(), new DelegatedModel(off))
+			ResourceLocation on = off.withSuffix("_on")
 			TemplateState.ACTIVE_NORTH_DEFAULT_H_FACING.apply(Pair.of(off, on)).upload(info.block)
 		}
 		def toFluid = { BlockInfo info ->
@@ -367,19 +499,19 @@ class ModelProvider extends net.minecraft.client.data.models.ModelProvider {
 			TemplateState.SINGLE.upload(info.block)
 		}
 		def toCable = { BlockInfo info ->
-			Identifier core = TemplateModel.CABLE_CORE.upload(info.block)
-			Identifier side = TemplateModel.CABLE_SIDE.upload(info.block)
+			ResourceLocation core = TemplateModel.CABLE_CORE.upload(info.block)
+			ResourceLocation side = TemplateModel.CABLE_SIDE.upload(info.block)
 			TemplateState.CABLE.apply(core, side).upload(info.block)
-			generator.registerSimpleFlatItemModel(info.asItem())
+			generator.createSimpleFlatItemModel(info.asItem())
 		}
 		def toThickCable = { BlockInfo info ->
-			Identifier core = TemplateModel.CABLE_THICK_CORE.upload(info.block)
-			Identifier side = TemplateModel.CABLE_THICK_SIDE.upload(info.block)
+			ResourceLocation core = TemplateModel.CABLE_THICK_CORE.upload(info.block)
+			ResourceLocation side = TemplateModel.CABLE_THICK_SIDE.upload(info.block)
 			TemplateState.CABLE.apply(core, side).upload(info.block)
-			generator.registerSimpleFlatItemModel(info.asItem())
+			generator.createSimpleFlatItemModel(info.asItem())
 		}
 		def toNuclearReactor = { BlockInfo info ->
-			Pair<Identifier, Identifier> pair = TemplateModel.ACTIVE.upload(
+			Pair<ResourceLocation, ResourceLocation> pair = TemplateModel.ACTIVE.upload(
 				TemplateModel.NUCLEAR_REACTOR.apply(info.block)
 			)
 			TemplateState.ACTIVE_NORTH_DEFAULT_H_FACING.apply(pair).upload(info.block)
@@ -518,7 +650,7 @@ class ModelProvider extends net.minecraft.client.data.models.ModelProvider {
 		add TRContent.COPPER_WALL, toWall
 		add Machine.NUCLEAR_REACTOR, toNuclearReactor
 
-		generator.createPlantWithDefaultItem(TRContent.RUBBER_SAPLING, TRContent.POTTED_RUBBER_SAPLING, BlockModelGenerators.PlantType.NOT_TINTED)
+		generator.createPlant(TRContent.RUBBER_SAPLING, TRContent.POTTED_RUBBER_SAPLING, BlockModelGenerators.TintState.NOT_TINTED)
 		generator.woodProvider(TRContent.RUBBER_LOG).wood(TRContent.RUBBER_WOOD)
 		generator.woodProvider(TRContent.RUBBER_LOG_STRIPPED).logWithHorizontal(TRContent.RUBBER_LOG_STRIPPED).wood(TRContent.STRIPPED_RUBBER_WOOD)
 		generator.createTrivialBlock(TRContent.RUBBER_LEAVES, TexturedModel.LEAVES)
@@ -534,52 +666,36 @@ class ModelProvider extends net.minecraft.client.data.models.ModelProvider {
 			.getFamily()
 		generator.family(TRContent.RUBBER_PLANKS).generateFor(family)
 
-		// The BasicItemModel model will be automatically registered through the resolveAndValidate function of the ModelProvider class
-		// Just make sure Registries.ITEM contains the id of the block
 	}
 
 	void generateItemModels(ItemModelGenerators generator) {
 		itemGenerator = generator
-		modelCollector = generator.modelOutput
 
 		def toGenerated = { ItemLike info ->
-			generator.generateFlatItem(info.asItem(), ModelTemplates.FLAT_ITEM)
+			ModelTemplates.FLAT_ITEM.create(ModelLocationUtils.getModelLocation(info.asItem()), TextureMapping.layer0(info.asItem()), modelCollector)
 		}
 		def toHandheld = { Item item ->
-			generator.generateFlatItem(item, ModelTemplates.FLAT_HANDHELD_ITEM)
+			ModelTemplates.FLAT_HANDHELD_ITEM.create(ModelLocationUtils.getModelLocation(item), TextureMapping.layer0(item), modelCollector)
 		}
 		def toEnergyItem = { Item item ->
-			Identifier id = TemplateModel.ENERGY_ITEM.upload(item)
-			Identifier active = TemplateModel.ENERGY_ITEM_ACTIVE.upload(item)
-			generator.itemModelOutput.accept(item, ItemModelUtils.select(
-				new ActiveProperty(),
-				ItemModelUtils.plainModel(id),
-				ItemModelUtils.when(PowerType.ON, ItemModelUtils.plainModel(active))
-			))
+			ResourceLocation id = TemplateModel.ENERGY_ITEM.upload(item)
+			ResourceLocation active = TemplateModel.ENERGY_ITEM_ACTIVE.upload(item)
+			addPoweredItemModel(item, id, [(PowerType.ON): active])
 		}
 		def toHandheldEnergyItem = { Item item ->
-			Identifier id = TemplateModel.ENERGY_ITEM_HANDHELD.upload(item)
-			Identifier active = TemplateModel.ENERGY_ITEM_HANDHELD_ACTIVE.upload(item)
-			generator.itemModelOutput.accept(item, ItemModelUtils.select(
-				new ActiveProperty(),
-				ItemModelUtils.plainModel(id),
-				ItemModelUtils.when(PowerType.ON, ItemModelUtils.plainModel(active))
-			))
+			ResourceLocation id = TemplateModel.ENERGY_ITEM_HANDHELD.upload(item)
+			ResourceLocation active = TemplateModel.ENERGY_ITEM_HANDHELD_ACTIVE.upload(item)
+			addPoweredItemModel(item, id, [(PowerType.ON): active])
 		}
 		def toNanosaber = { Item item ->
-			Identifier off = TemplateModel.NANOSABER_OFF.upload(item)
-			Identifier on = TemplateModel.NANOSABER_ON.upload(item)
-			Identifier low = TemplateModel.NANOSABER_LOW.upload(item)
-			generator.itemModelOutput.accept(item, ItemModelUtils.select(
-				new ActiveProperty(),
-				ItemModelUtils.plainModel(off),
-				ItemModelUtils.when(PowerType.ON, ItemModelUtils.plainModel(on)),
-				ItemModelUtils.when(PowerType.LOW, ItemModelUtils.plainModel(low)),
-			))
+			ResourceLocation off = TemplateModel.NANOSABER_OFF.upload(item)
+			ResourceLocation on = TemplateModel.NANOSABER_ON.upload(item)
+			ResourceLocation low = TemplateModel.NANOSABER_LOW.upload(item)
+			addPoweredItemModel(item, off, [(PowerType.LOW): low, (PowerType.ON): on])
 		}
 		def toCell = { TRContent.Cells cell ->
 			def item = cell.asItem()
-			generator.itemModelOutput.accept(item, new ItemCellModel.Unbaked())
+			addFluidContainerModel(item, "cell", true)
 			if (cell == TRContent.Cells.EMPTY) {
 				TemplateModel.CELL_BASE.upload(item)
 				TemplateModel.CELL_BACKGROUND.upload(item)
@@ -587,9 +703,9 @@ class ModelProvider extends net.minecraft.client.data.models.ModelProvider {
 			}
 		}
 		def toFluidBucket = { ModFluids modFluids ->
-			generator.itemModelOutput.accept(modFluids.bucket, new ItemBucketModel.Unbaked(modFluids.fluid))
+			addFluidContainerModel(modFluids.bucket, "bucket", false)
 		}
-		def toBucket = { Identifier id ->
+		def toBucket = { ResourceLocation id ->
 			TemplateModel.BUCKET_BASE.upload(id)
 			TemplateModel.BUCKET_BACKGROUND.upload(id)
 		}
@@ -699,6 +815,6 @@ class ModelProvider extends net.minecraft.client.data.models.ModelProvider {
 		add TRContent.NANOSABER, toNanosaber
 		add TRContent.Cells, toCell
 		add ModFluids, toFluidBucket
-		add ItemBucketModel.BUCKET, toBucket
+		add ResourceLocation.fromNamespaceAndPath(TechReborn.MOD_ID, "item/bucket"), toBucket
 	}
 }

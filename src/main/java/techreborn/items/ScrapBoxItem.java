@@ -24,6 +24,7 @@
 
 package techreborn.items;
 
+import net.minecraft.world.InteractionResultHolder;
 import reborncore.common.crafting.RecipeUtils;
 import reborncore.common.util.WorldUtils;
 import techreborn.init.ModRecipes;
@@ -33,7 +34,6 @@ import techreborn.recipe.recipes.ScrapBoxRecipe;
 
 import java.util.List;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -46,20 +46,20 @@ public class ScrapBoxItem extends Item {
 	}
 
 	@Override
-	public InteractionResult use(Level world, Player player, InteractionHand hand) {
+	public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
 		if (stack.is(TRContent.SCRAP_BOX)) {
 			if (world.isClientSide()) {
-				return InteractionResult.SUCCESS;
+				return InteractionResultHolder.success(stack);
 			}
 			List<ScrapBoxRecipe> scrapboxRecipeList = RecipeUtils.getRecipes(world, ModRecipes.SCRAPBOX);
 			int random = world.getRandom().nextInt(scrapboxRecipeList.size());
-			ItemStack out = scrapboxRecipeList.get(random).outputs().get(0).create();
+			ItemStack out = scrapboxRecipeList.get(random).outputs().get(0).copy();
 			WorldUtils.dropItem(out, world, player.blockPosition());
 			ItemStack copy = stack.copy();
 			copy.shrink(1);
-			return InteractionResult.SUCCESS.heldItemTransformedTo(copy);
+			return InteractionResultHolder.consume(copy);
 		}
-		return InteractionResult.PASS;
+		return InteractionResultHolder.pass(stack);
 	}
 }

@@ -1,7 +1,7 @@
 /*
  * This file is part of TechReborn, licensed under the MIT License (MIT).
  *
- * Copyright (c) 2024 TechReborn
+ * Copyright (c) 2020 TechReborn
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -24,23 +24,18 @@
 
 package techreborn.client.render;
 
-import com.mojang.serialization.Codec;
-import net.minecraft.util.StringRepresentable;
+public enum PowerType {
+	OFF(0F),
+	LOW(0.5F),
+	ON(1F);
 
-public enum PowerType implements StringRepresentable {
-	OFF("off"),
-	ON("on"),
-	LOW("low");
+	private final float predicateValue;
 
-	public static final Codec<PowerType> CODEC = StringRepresentable.fromEnum(PowerType::values);
-	private final String name;
-
-	PowerType(final String name) {
-		this.name = name;
+	PowerType(final float predicateValue) {
+		this.predicateValue = predicateValue;
 	}
 
-	@Override
-	public String getSerializedName() {
-		return this.name;
+	public float getPredicateValue() {
+		return predicateValue;
 	}
 }

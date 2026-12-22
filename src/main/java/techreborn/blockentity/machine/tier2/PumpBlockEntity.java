@@ -60,8 +60,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 
 /**
  * @author maxvar (coding), ashendi (textures)
@@ -157,18 +157,18 @@ public class PumpBlockEntity extends GenericMachineBlockEntity implements BuiltS
 	}
 
 	@Override
-	public void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
-		getTank().read(view);
-		this.range = view.getIntOr("range", 0);
-		this.depth = view.getIntOr("depth", 0);
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
+		getTank().read(view, registries);
+		this.range = view.getInt("range");
+		this.depth = view.getInt("depth");
 		finder = null;
 	}
 
 	@Override
-	public void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
-		getTank().write(view);
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
+		getTank().write(view, registries);
 		view.putInt("range", range);
 		view.putInt("depth", depth);
 	}

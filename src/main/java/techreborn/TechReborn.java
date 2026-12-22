@@ -25,7 +25,7 @@
 package techreborn;
 
 import net.minecraft.core.registries.Registries;
-import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.registries.RegisterEvent;
@@ -107,8 +107,8 @@ public class TechReborn {
 
 		Torus.genSizeMap(TechRebornConfig.fusionControlComputerMaxCoilSize);
 
-		RedstoneConfiguration.fluidStack = new ItemStackTemplate(TRContent.Cells.LAVA.asItem());
-		RedstoneConfiguration.powerStack = new ItemStackTemplate(TRContent.RED_CELL_BATTERY);
+		RedstoneConfiguration.fluidStack = new ItemStack(TRContent.Cells.LAVA.asItem());
+		RedstoneConfiguration.powerStack = new ItemStack(TRContent.RED_CELL_BATTERY);
 
 		TechRebornTemplates.init();
 

@@ -31,6 +31,10 @@ import reborncore.api.energy.EnergyStorage;
  * {@link EnergyStorage} adjacent to an energy cable, with some additional info.
  */
 record OfferedEnergyStorage(CableBlockEntity sourceCable, Direction direction, EnergyStorage storage) {
+	long convertForgeEnergy(long forgeEnergy) {
+		return sourceCable.energyContainer.convertForgeEnergy(forgeEnergy);
+	}
+
 	void afterTransfer() {
 		// Block insertions from this side.
 		sourceCable.blockedSides |= 1 << direction.ordinal();

@@ -1,10 +1,10 @@
 {
     "type": "minecraft:crafting_shapeless",
     "ingredients": [
-        "techreborn:coal_small_dust",
-        "techreborn:obsidian_small_dust",
-        "techreborn:coal_small_dust",
-        "techreborn:obsidian_small_dust"
+        { "item": "techreborn:coal_small_dust" },
+        { "item": "techreborn:obsidian_small_dust" },
+        { "item": "techreborn:coal_small_dust" },
+        { "item": "techreborn:obsidian_small_dust" }
     ],
     "result": {
         "id": "techreborn:basalt_dust"

@@ -6,9 +6,9 @@
         "THT"
     ],
     "key": {
-        "C": "minecraft:copper_ingot",
-        "T": "#c:ingots/tin",
-        "H": "techreborn:helium_coolant_cell_180k"
+        "C": { "item": "minecraft:copper_ingot" },
+        "T": { "tag": "c:ingots/tin" },
+        "H": { "item": "techreborn:helium_coolant_cell_180k" }
     },
     "result": {
         "id": "techreborn:helium_coolant_cell_360k"

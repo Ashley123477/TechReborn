@@ -6,10 +6,10 @@
         " E "
     ],
     "key": {
-        "B": "minecraft:purpur_block",
-        "E": "#c:small_dusts/endstone",
-        "P": "minecraft:purpur_pillar",
-        "T": "#c:dusts/ender_pearl"
+        "B": { "item": "minecraft:purpur_block" },
+        "E": { "tag": "c:small_dusts/endstone" },
+        "P": { "item": "minecraft:purpur_pillar" },
+        "T": { "tag": "c:dusts/ender_pearl" }
     },
     "result": {
         "id": "minecraft:shulker_shell"

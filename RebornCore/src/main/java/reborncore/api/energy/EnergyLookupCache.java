@@ -30,20 +30,20 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 import org.jspecify.annotations.Nullable;
 
 public final class EnergyLookupCache {
 	private final ServerLevel level;
 	private final BlockPos pos;
 	private final BlockCapabilityCache<EnergyStorage, @Nullable Direction> storages;
-	private final BlockCapabilityCache<EnergyHandler, @Nullable Direction> handlers;
+	private final BlockCapabilityCache<IEnergyStorage, @Nullable Direction> handlers;
 
 	public EnergyLookupCache(ServerLevel level, BlockPos pos, @Nullable Direction side) {
 		this.level = level;
 		this.pos = pos.immutable();
 		this.storages = BlockCapabilityCache.create(EnergyStorage.BLOCK, level, this.pos, side);
-		this.handlers = BlockCapabilityCache.create(Capabilities.Energy.BLOCK, level, this.pos, side);
+		this.handlers = BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, level, this.pos, side);
 	}
 
 	public @Nullable BlockEntity getBlockEntity() {
@@ -55,7 +55,7 @@ public final class EnergyLookupCache {
 		if (storage != null) {
 			return storage;
 		}
-		EnergyHandler handler = handlers.getCapability();
+		IEnergyStorage handler = handlers.getCapability();
 		return handler == null ? null : ForgeEnergy.fromHandler(handler);
 	}
 }

@@ -6,9 +6,9 @@
         "TTT"
     ],
     "key": {
-        "T": "#c:ingots/tin",
-        "C": "techreborn:electronic_circuit",
-        "B": "techreborn:basic_machine_frame"
+        "T": { "tag": "c:ingots/tin" },
+        "C": { "item": "techreborn:electronic_circuit" },
+        "B": { "item": "techreborn:basic_machine_frame" }
     },
     "result": {
         "id": "techreborn:solid_canning_machine"

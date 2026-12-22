@@ -27,7 +27,7 @@ package techreborn.init;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -160,11 +160,11 @@ public class TRBlockEntities {
 
 	public static <T extends BlockEntity> BlockEntityType<T> register(BiFunction<BlockPos, BlockState, T> supplier, String name, Block... blocks) {
 		Validate.isTrue(blocks.length > 0, "no blocks for blockEntity entity type!");
-		return register(Identifier.fromNamespaceAndPath(TechReborn.MOD_ID, name).toString(), new BlockEntityType<>(supplier::apply, Set.copyOf(Arrays.asList(blocks))));
+		return register(ResourceLocation.fromNamespaceAndPath(TechReborn.MOD_ID, name).toString(), new BlockEntityType<>(supplier::apply, Set.copyOf(Arrays.asList(blocks)), null));
 	}
 
 	public static <T extends BlockEntity> BlockEntityType<T> register(String id, BlockEntityType<T> blockEntityType) {
-		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Identifier.parse(id), blockEntityType);
+		Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, ResourceLocation.parse(id), blockEntityType);
 		TRBlockEntities.TYPES.add(blockEntityType);
 		return blockEntityType;
 	}

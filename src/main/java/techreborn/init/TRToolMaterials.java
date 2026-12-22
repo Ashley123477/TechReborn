@@ -24,29 +24,31 @@
 
 package techreborn.init;
 
-import net.minecraft.world.item.ToolMaterial;
+import net.neoforged.neoforge.common.SimpleTier;
+import net.minecraft.world.item.Tiers;
+import net.minecraft.world.item.Tier;
 
 /**
  * We use custom materials to allow LevelZ to tweak the mining level of our tools.
  */
 public class TRToolMaterials {
-	public static final ToolMaterial BASIC_CHAINSAW = copy(ToolMaterial.IRON, "basic_chainsaw");
-	public static final ToolMaterial BASIC_DRILL = copy(ToolMaterial.IRON, "basic_drill");
-	public static final ToolMaterial BASIC_JACKHAMMER = copy(ToolMaterial.DIAMOND, "basic_jackhammer");
+	public static final Tier BASIC_CHAINSAW = copy(Tiers.IRON);
+	public static final Tier BASIC_DRILL = copy(Tiers.IRON);
+	public static final Tier BASIC_JACKHAMMER = copy(Tiers.DIAMOND);
 
-	public static final ToolMaterial ADVANCED_CHAINSAW = copy(ToolMaterial.DIAMOND, "advanced_chainsaw");
-	public static final ToolMaterial ADVANCED_DRILL = copy(ToolMaterial.DIAMOND, "advanced_drill");
-	public static final ToolMaterial ADVANCED_JACKHAMMER = copy(ToolMaterial.DIAMOND, "advanced_jackhammer");
+	public static final Tier ADVANCED_CHAINSAW = copy(Tiers.DIAMOND);
+	public static final Tier ADVANCED_DRILL = copy(Tiers.DIAMOND);
+	public static final Tier ADVANCED_JACKHAMMER = copy(Tiers.DIAMOND);
 
-	public static final ToolMaterial INDUSTRIAL_CHAINSAW = copy(ToolMaterial.NETHERITE, "industrial_chainsaw");
-	public static final ToolMaterial INDUSTRIAL_DRILL = copy(ToolMaterial.NETHERITE, "industrial_drill");
-	public static final ToolMaterial INDUSTRIAL_JACKHAMMER = copy(ToolMaterial.NETHERITE, "industrial_jackhammer");
+	public static final Tier INDUSTRIAL_CHAINSAW = copy(Tiers.NETHERITE);
+	public static final Tier INDUSTRIAL_DRILL = copy(Tiers.NETHERITE);
+	public static final Tier INDUSTRIAL_JACKHAMMER = copy(Tiers.NETHERITE);
 
-	public static final ToolMaterial ROCK_CUTTER = copy(ToolMaterial.DIAMOND, "rock_cutter");
-	public static final ToolMaterial NANOSABER = copy(ToolMaterial.NETHERITE, "nanosaber");
-	public static final ToolMaterial OMNI_TOOL = copy(ToolMaterial.NETHERITE, "omni_tool");
+	public static final Tier ROCK_CUTTER = copy(Tiers.DIAMOND);
+	public static final Tier NANOSABER = copy(Tiers.NETHERITE);
+	public static final Tier OMNI_TOOL = copy(Tiers.NETHERITE);
 
-	public static ToolMaterial copy(ToolMaterial material, String id) {
-		return new ToolMaterial(material.incorrectBlocksForDrops(), material.durability(), material.speed(), material.attackDamageBonus(), material.enchantmentValue(), material.repairItems());
+	public static Tier copy(Tier tier) {
+		return new SimpleTier(tier.getIncorrectBlocksForDrops(), tier.getUses(), tier.getSpeed(), tier.getAttackDamageBonus(), tier.getEnchantmentValue(), tier::getRepairIngredient);
 	}
 }

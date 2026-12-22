@@ -7,7 +7,7 @@
         " X "
     ],
     "key": {
-        "X": "minecraft:sugar_cane"
+        "X": { "item": "minecraft:sugar_cane" }
     },
     "result": {
         "id": "techreborn:plantball"

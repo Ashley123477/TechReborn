@@ -24,37 +24,52 @@
 
 package techreborn.init;
 
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.Unit;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.DiggerItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.component.TooltipDisplay;
-import techreborn.TechReborn;
-
-import java.util.LinkedHashSet;
-import java.util.Set;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.Tier;
+import net.minecraft.world.item.component.Unbreakable;
+import net.minecraft.world.level.block.Block;
 
 public class TRItemSettings {
-	public static TooltipDisplay UNBREAKABLE_HIDE = new TooltipDisplay(
-		false, new LinkedHashSet<>(Set.of(DataComponents.UNBREAKABLE))
-	);
+	private static final Unbreakable UNBREAKABLE_HIDE = new Unbreakable(false);
 
 	public static Item.Properties item(String name) {
-		return new Item.Properties().setId(key(name));
+		return new Item.Properties();
 	}
 
 	public static Item.Properties unbreakable(String name) {
-		return item(name).component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
-			.component(DataComponents.TOOLTIP_DISPLAY, UNBREAKABLE_HIDE);
+		return item(name).component(DataComponents.UNBREAKABLE, UNBREAKABLE_HIDE);
 	}
 
 	public static Item.Properties reactorComponent(String name) {
 		return item(name);
 	}
 
-	public static ResourceKey<Item> key(String name) {
-		return ResourceKey.create(BuiltInRegistries.ITEM.key(), Identifier.fromNamespaceAndPath(TechReborn.MOD_ID, name));
+	public static Item.Properties armor(String name, Holder<ArmorMaterial> material, ArmorItem.Type type) {
+		return item(name).durability(type.getDurability(TRArmorMaterials.getDurability(material)));
+	}
+
+	public static Item.Properties unbreakableArmor(String name, Holder<ArmorMaterial> material, ArmorItem.Type type) {
+		return unbreakable(name).durability(type.getDurability(TRArmorMaterials.getDurability(material)));
+	}
+
+	public static Item.Properties unbreakableTool(String name, Tier tier, TagKey<Block> mineable, float attackDamage, float attackSpeed) {
+		return unbreakable(name)
+			.durability(tier.getUses())
+			.component(DataComponents.TOOL, tier.createToolProperties(mineable))
+			.attributes(DiggerItem.createAttributes(tier, attackDamage, attackSpeed));
+	}
+
+	public static Item.Properties unbreakableSword(String name, Tier tier, float attackDamage, float attackSpeed) {
+		return unbreakable(name)
+			.durability(tier.getUses())
+			.component(DataComponents.TOOL, SwordItem.createToolProperties())
+			.attributes(SwordItem.createAttributes(tier, attackDamage, attackSpeed));
 	}
 }

@@ -35,8 +35,8 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 import org.jspecify.annotations.Nullable;
 import reborncore.common.blockentity.MachineBaseBlockEntity;
 import reborncore.common.blockentity.MultiblockWriter;
@@ -159,7 +159,7 @@ public class FusionControlComputerBlockEntity extends GenericMachineBlockEntity 
 
 	private void setCurrentRecipe(RecipeHolder<FusionReactorRecipe> entry) {
 		currentRecipeEntry = entry;
-		activeRecipeId = entry.id() == null ? "" : entry.id().identifier().toString();
+		activeRecipeId = entry.id() == null ? "" : entry.id().toString();
 		craftingTickTime = 0;
 		craftingTotalTime = entry.value().time();
 		neededPower = entry.value().getStartEnergy();
@@ -168,7 +168,7 @@ public class FusionControlComputerBlockEntity extends GenericMachineBlockEntity 
 
 	private void restoreCurrentRecipe(ServerLevel level) {
 		for (RecipeHolder<FusionReactorRecipe> entry : RecipeUtils.getRecipeEntries(level, ModRecipes.FUSION_REACTOR)) {
-			String recipeId = entry.id() == null ? "" : entry.id().identifier().toString();
+			String recipeId = entry.id() == null ? "" : entry.id().toString();
 			if (!activeRecipeId.isEmpty() && activeRecipeId.equals(recipeId)) {
 				currentRecipeEntry = entry;
 				return;
@@ -190,7 +190,7 @@ public class FusionControlComputerBlockEntity extends GenericMachineBlockEntity 
 	 */
 	private boolean validateRecipe(RecipeHolder<FusionReactorRecipe> entry) {
 		FusionReactorRecipe recipe = entry.value();
-		return hasAllInputs(recipe) && canFitStack(recipe.outputs().getFirst().create(), outputStackSlot, true);
+		return hasAllInputs(recipe) && canFitStack(recipe.outputs().getFirst().copy(), outputStackSlot, true);
 	}
 
 	/**
@@ -334,7 +334,7 @@ public class FusionControlComputerBlockEntity extends GenericMachineBlockEntity 
 					craftingTickTime++;
 				}
 			} else if (craftingTickTime >= currentRecipe.time()) {
-				ItemStack result = currentRecipe.outputs().getFirst().create();
+				ItemStack result = currentRecipe.outputs().getFirst().copy();
 				if (canFitStack(result, outputStackSlot, true)) {
 					if (inventory.getItem(outputStackSlot).isEmpty()) {
 						inventory.setItem(outputStackSlot, result.copy());
@@ -369,24 +369,24 @@ public class FusionControlComputerBlockEntity extends GenericMachineBlockEntity 
 	}
 
 	@Override
-	public void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
-		this.craftingTickTime = view.getIntOr("craftingTickTime", 0);
-		this.craftingTotalTime = view.getIntOr("craftingTotalTime", 0);
-		this.neededPower = view.getIntOr("neededPower", 0);
-		this.hasStartedCrafting = view.getBooleanOr("hasStartedCrafting", false);
-		this.activeRecipeId = view.getStringOr("activeRecipeId", "");
-		if (view.getBooleanOr("hasActiveRecipe", false) && this.currentRecipeEntry == null) {
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
+		this.craftingTickTime = view.getInt("craftingTickTime");
+		this.craftingTotalTime = view.getInt("craftingTotalTime");
+		this.neededPower = view.getInt("neededPower");
+		this.hasStartedCrafting = view.getBoolean("hasStartedCrafting");
+		this.activeRecipeId = view.getString("activeRecipeId");
+		if (view.getBoolean("hasActiveRecipe") && this.currentRecipeEntry == null) {
 			checkNBTRecipe = true;
 		}
-		this.size = view.getIntOr("size", 0);
+		this.size = view.getInt("size");
 		//Done here to force the smaller size, will be useful if people lag out on a large one.
 		this.size = Math.min(size, TechRebornConfig.fusionControlComputerMaxCoilSize);
 	}
 
 	@Override
-	public void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
 		view.putInt("craftingTickTime", this.craftingTickTime);
 		view.putInt("craftingTotalTime", this.craftingTotalTime);
 		view.putInt("neededPower", this.neededPower);

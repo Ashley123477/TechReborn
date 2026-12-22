@@ -6,9 +6,9 @@
         "TRT"
     ],
     "key": {
-        "W": "techreborn:insulated_copper_cable",
-        "R": "minecraft:redstone",
-        "T": "#c:ingots/lead"
+        "W": { "item": "techreborn:insulated_copper_cable" },
+        "R": { "item": "minecraft:redstone" },
+        "T": { "tag": "c:ingots/lead" }
     },
     "result": {
         "id": "techreborn:red_cell_battery"

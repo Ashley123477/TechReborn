@@ -24,6 +24,7 @@
 
 package techreborn.blockentity.cable;
 
+import reborncore.common.util.NbtHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -39,10 +40,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.model.data.ModelData;
-import net.neoforged.neoforge.model.data.ModelProperty;
+import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.client.model.data.ModelProperty;
 import org.jspecify.annotations.Nullable;
 import reborncore.api.IListInfoProvider;
 import reborncore.api.IToolDrop;
@@ -236,19 +235,23 @@ public class CableBlockEntity extends BlockEntity
 	}
 
 	@Override
-	public void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
-		energyContainer.amount = view.getLongOr("energy", 0);
-		cover = view.read("cover", BlockState.CODEC).orElse(null);
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
+		energyContainer.amount = view.getLong("energy");
+		energyContainer.remainder = view.getInt("remainder");
+		cover = NbtHelper.read(view, "cover", BlockState.CODEC, registries).orElse(null);
 		requestModelDataUpdate();
 	}
 
 	@Override
-	public void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
 		view.putLong("energy", energyContainer.amount);
+		if (energyContainer.remainder > 0) {
+			view.putInt("remainder", energyContainer.remainder);
+		}
 		if (cover != null) {
-			view.store("cover", BlockState.CODEC, cover);
+			NbtHelper.store(view, "cover", BlockState.CODEC, cover, registries);
 		}
 	}
 

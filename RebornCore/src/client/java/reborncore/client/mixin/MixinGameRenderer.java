@@ -1,7 +1,7 @@
 /*
  * This file is part of RebornCore, licensed under the MIT License (MIT).
  *
- * Copyright (c) 2026 TeamReborn
+ * Copyright (c) 2021 TeamReborn
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -22,22 +22,34 @@
  * SOFTWARE.
  */
 
-package reborncore.mixin.common;
+package reborncore.client.mixin;
 
-import net.minecraft.world.entity.EntityFluidInteraction;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.world.item.ItemStack;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import reborncore.common.fluid.RebornFluidType;
+import org.spongepowered.asm.mixin.injection.Redirect;
+import reborncore.api.items.ArmorFovHandler;
 
-@Mixin(EntityFluidInteraction.class)
-public class MixinEntityFluidInteraction {
-	@Inject(method = "getTrackerFor(Lnet/neoforged/neoforge/fluids/FluidType;)Lnet/minecraft/world/entity/EntityFluidInteraction$Tracker;", at = @At("HEAD"), cancellable = true)
-	private void ignoreRebornFluids(FluidType fluid, CallbackInfoReturnable<Object> info) {
-		if (fluid instanceof RebornFluidType) {
-			info.setReturnValue(null);
+@Mixin(GameRenderer.class)
+public class MixinGameRenderer {
+
+	@Shadow
+	@Final
+	private Minecraft minecraft;
+
+	@Redirect(method = "tickFov", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/AbstractClientPlayer;getFieldOfViewModifier()F"))
+	private float modifyFov(AbstractClientPlayer playerEntity) {
+		float playerSpeed = playerEntity.getFieldOfViewModifier();
+		for (ItemStack stack : playerEntity.getArmorSlots()) {
+			if (stack.getItem() instanceof ArmorFovHandler armorFovHandler) {
+				playerSpeed = armorFovHandler.changeFov(playerSpeed, stack, minecraft.player);
+			}
 		}
+		return playerSpeed;
 	}
 }

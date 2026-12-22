@@ -24,27 +24,26 @@
 
 package techreborn.items.armor;
 
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.equipment.ArmorMaterial;
-import net.minecraft.world.item.equipment.ArmorType;
-import org.jspecify.annotations.Nullable;
+import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.ArmorItem;
 import reborncore.common.powerSystem.RcEnergyItem;
 import reborncore.common.powerSystem.RcEnergyTier;
 import reborncore.common.util.ItemUtils;
 
 public class BatpackItem extends TREnergyArmourItem implements RcEnergyItem {
 
-	public BatpackItem(long maxCharge, ArmorMaterial material, RcEnergyTier tier, String name) {
-		super(material, ArmorType.CHESTPLATE, maxCharge, tier, name);
+	public BatpackItem(long maxCharge, Holder<ArmorMaterial> material, RcEnergyTier tier, String name) {
+		super(material, ArmorItem.Type.CHESTPLATE, maxCharge, tier, name);
 	}
 
 	// Item
 	@Override
-	public void inventoryTick(ItemStack stack, ServerLevel worldIn, Entity entityIn, @Nullable EquipmentSlot slot) {
+	public void inventoryTick(ItemStack stack, Level worldIn, Entity entityIn, int slot, boolean selected) {
 		if (worldIn.isClientSide()) {
 			return;
 		}

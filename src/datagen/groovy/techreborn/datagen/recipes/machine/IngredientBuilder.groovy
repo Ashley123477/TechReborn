@@ -25,36 +25,31 @@
 package techreborn.datagen.recipes.machine
 
 import net.minecraft.world.item.Item
-import net.minecraft.world.item.ItemStackTemplate
 import net.minecraft.world.level.ItemLike
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.crafting.Ingredient
 import net.minecraft.core.registries.BuiltInRegistries
-import net.minecraft.core.HolderGetter
-import net.minecraft.core.HolderSet
 import net.minecraft.tags.TagKey
-import net.minecraft.resources.Identifier
+import net.minecraft.resources.ResourceLocation
 import reborncore.common.crafting.SizedIngredient
 
 class IngredientBuilder {
-	public HolderGetter<Item> itemLookup
 	private TagKey<Item> tag
 	private Integer tagCount = -1
-	private List<ItemStackTemplate> stacks = []
+	private List<ItemStack> stacks = []
 
-	private IngredientBuilder(HolderGetter<Item> itemLookup) {
-		this.itemLookup = itemLookup;
+	private IngredientBuilder() {
 	}
 
-	static IngredientBuilder create(HolderGetter<Item> itemLookup) {
-		return new IngredientBuilder(itemLookup)
+	static IngredientBuilder create() {
+		return new IngredientBuilder()
 	}
 
 	SizedIngredient build() {
 		checkHasSingleInputType()
 
 		if (tag != null) {
-			return new SizedIngredient(tagCount == -1 ? 1 : tagCount, Ingredient.of(itemLookup.getOrThrow(tag)))
+			return new SizedIngredient(tagCount == -1 ? 1 : tagCount, Ingredient.of(tag))
 		}
 
 		if (!stacks.isEmpty()) {
@@ -64,9 +59,9 @@ class IngredientBuilder {
 
 			def stack = stacks[0]
 
-			Ingredient ingredient = Ingredient.of(HolderSet.direct(stack.item()))
+			Ingredient ingredient = Ingredient.of(stack.getItem())
 
-			return new SizedIngredient(stack.count(), ingredient)
+			return new SizedIngredient(stack.getCount(), ingredient)
 		}
 
 		throw new IllegalStateException("No input")
@@ -79,17 +74,17 @@ class IngredientBuilder {
 	}
 
 	def item(ItemLike itemConvertible) {
-		return stack(new ItemStackTemplate(itemConvertible.asItem()))
+		return stack(new ItemStack(itemConvertible.asItem()))
 	}
 
-	def stack(ItemStackTemplate itemStack) {
+	def stack(ItemStack itemStack) {
 		stacks.add(itemStack)
 		return this
 	}
 
 	@Deprecated
-	def ident(Identifier identifier) {
-		return item(BuiltInRegistries.ITEM.getValue(identifier))
+	def ident(ResourceLocation identifier) {
+		return item(BuiltInRegistries.ITEM.get(identifier))
 	}
 
 	def checkHasSingleInputType() {

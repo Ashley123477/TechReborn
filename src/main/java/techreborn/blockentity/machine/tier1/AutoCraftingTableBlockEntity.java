@@ -44,8 +44,8 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 import org.jspecify.annotations.Nullable;
 import reborncore.api.IToolDrop;
 import reborncore.api.blockentity.InventoryProvider;
@@ -112,8 +112,8 @@ public class AutoCraftingTableBlockEntity extends PowerAcceptorBlockEntity
 			}
 
 			@Override
-			public void readData(ValueInput view) {
-				super.readData(view);
+			public void readData(CompoundTag view, HolderLookup.Provider registries) {
+				super.readData(view, registries);
 				for (int i = 0; i < CRAFTING_AREA; i++) {
 					inventoryCrafting.setItem(i, inventory.getItem(i));
 				}
@@ -155,19 +155,19 @@ public class AutoCraftingTableBlockEntity extends PowerAcceptorBlockEntity
 		if (lastRecipe != null && lastRecipe.matches(input, world)) {
 			if (outputPreview == ItemStack.EMPTY) {
 				balanceTable.updateLayout(input);
-				outputPreview = lastRecipe.assemble(input);
+				outputPreview = lastRecipe.assemble(input, world.registryAccess());
 			} else if (lastRecipe instanceof CustomRecipe && balanceTable.updateLayout(input)) {
-				outputPreview = lastRecipe.assemble(input);
+				outputPreview = lastRecipe.assemble(input, world.registryAccess());
 			}
 			return true;
 		}
 
 		if (balanceTable.updateLayout(input)) {
-			Optional<CraftingRecipe> testRecipe = world.recipeAccess()
+			Optional<CraftingRecipe> testRecipe = world.getRecipeManager()
 				.getRecipeFor(RecipeType.CRAFTING, input, world).map(RecipeHolder::value);
 			if (testRecipe.isPresent()) {
 				lastRecipe = testRecipe.get();
-				outputPreview = lastRecipe.assemble(input);
+				outputPreview = lastRecipe.assemble(input, world.registryAccess());
 				return true;
 			} else {
 				outputPreview = ItemStack.EMPTY;
@@ -325,15 +325,15 @@ public class AutoCraftingTableBlockEntity extends PowerAcceptorBlockEntity
 	}
 
 	@Override
-	public void saveAdditional(ValueOutput view) {
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
 		view.putBoolean("locked", locked);
-		super.saveAdditional(view);
+		super.saveAdditional(view, registries);
 	}
 
 	@Override
-	public void loadAdditional(ValueInput view) {
-		locked = view.getBooleanOr("locked", false);
-		super.loadAdditional(view);
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		locked = view.getBoolean("locked");
+		super.loadAdditional(view, registries);
 	}
 
 	// IToolDrop

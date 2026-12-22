@@ -7,7 +7,7 @@
         "AAA"
     ],
     "key": {
-        "A": "techreborn:refined_iron_storage_block"
+        "A": { "item": "techreborn:refined_iron_storage_block" }
     },
     "result": {
         "id": "techreborn:basic_machine_frame",

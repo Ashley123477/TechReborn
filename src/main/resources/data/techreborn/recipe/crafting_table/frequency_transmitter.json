@@ -1,8 +1,8 @@
 {
     "type": "minecraft:crafting_shapeless",
     "ingredients": [
-        "techreborn:electronic_circuit",
-        "techreborn:insulated_gold_cable"
+        { "item": "techreborn:electronic_circuit" },
+        { "item": "techreborn:insulated_gold_cable" }
     ],
     "result": {
         "id": "techreborn:frequency_transmitter"

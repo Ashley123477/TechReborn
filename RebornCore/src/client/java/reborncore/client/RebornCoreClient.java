@@ -24,27 +24,24 @@
 
 package reborncore.client;
 
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
-import net.neoforged.neoforge.client.event.lifecycle.ClientStartedEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import reborncore.RebornCore;
 import reborncore.client.gui.ThemeManager;
-import reborncore.client.gui.element.MachineFaceElementRenderer;
-import reborncore.client.gui.element.MachineFaceState;
 
 import java.util.Locale;
 
@@ -53,15 +50,13 @@ public class RebornCoreClient {
 
 	public RebornCoreClient(IEventBus modBus) {
 		modBus.addListener(RebornFluidRenderManager::register);
-		modBus.addListener(ClientBoundPacketHandlers::register);
+		ClientBoundPacketHandlers.register();
 		modBus.addListener(RegisterGuiLayersEvent.class, event ->
-			event.registerAboveAll(Identifier.fromNamespaceAndPath(RebornCore.MOD_ID, "item_stack_renderer"), new ItemStackRenderer()));
-		modBus.addListener(RegisterPictureInPictureRenderersEvent.class, event ->
-			event.register(MachineFaceState.class, MachineFaceElementRenderer::new));
-		modBus.addListener(AddClientReloadListenersEvent.class, event ->
-			event.addListener(Identifier.fromNamespaceAndPath(RebornCore.MOD_ID, "theme_manager"), new ThemeManager()));
+			event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(RebornCore.MOD_ID, "item_stack_renderer"), new ItemStackRenderer()));
+		modBus.addListener(RegisterClientReloadListenersEvent.class, event ->
+			event.registerReloadListener(new ThemeManager()));
 		modBus.addListener(AddPackFindersEvent.class, event -> event.addPackFinders(
-			Identifier.fromNamespaceAndPath(RebornCore.MOD_ID, "resourcepacks/reborncore_darkmode"),
+			ResourceLocation.fromNamespaceAndPath(RebornCore.MOD_ID, "resourcepacks/reborncore_darkmode"),
 			PackType.CLIENT_RESOURCES,
 			Component.literal("reborncore/reborncore_darkmode"),
 			PackSource.BUILT_IN,
@@ -72,10 +67,10 @@ public class RebornCoreClient {
 		NeoForge.EVENT_BUS.addListener(ItemTooltipEvent.class, event ->
 			StackToolTipHandler.getTooltip(event.getItemStack(), event.getContext(), event.getFlags(), event.getToolTip()));
 
-		NeoForge.EVENT_BUS.addListener(ClientStartedEvent.class, event -> {
+		modBus.addListener(FMLClientSetupEvent.class, event -> event.enqueueWork(() -> {
 			String strangeMcLang = Minecraft.getInstance().getLanguageManager().getSelected();
 			RebornCore.locale = Locale.forLanguageTag(strangeMcLang.substring(0, 2));
-		});
+		}));
 
 		NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> {
 			if (Minecraft.getInstance().options.keyJump.isDown()) {

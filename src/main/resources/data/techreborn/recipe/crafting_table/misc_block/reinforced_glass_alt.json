@@ -7,8 +7,8 @@
         "GGG"
     ],
     "key": {
-        "A": "#c:plates/lead",
-        "G": "minecraft:glass"
+        "A": { "tag": "c:plates/lead" },
+        "G": { "item": "minecraft:glass" }
     },
     "result": {
         "id": "techreborn:reinforced_glass",

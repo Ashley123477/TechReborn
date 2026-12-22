@@ -6,10 +6,10 @@
         " D "
     ],
     "key": {
-        "D": "minecraft:diamond",
-        "B": "techreborn:lithium_ion_battery",
-        "T": "#c:ingots/titanium",
-        "S": "techreborn:basic_jackhammer"
+        "D": { "item": "minecraft:diamond" },
+        "B": { "item": "techreborn:lithium_ion_battery" },
+        "T": { "tag": "c:ingots/titanium" },
+        "S": { "item": "techreborn:basic_jackhammer" }
     },
     "result": {
         "id": "techreborn:advanced_jackhammer"

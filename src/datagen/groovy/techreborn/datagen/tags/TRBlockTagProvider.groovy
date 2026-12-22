@@ -25,13 +25,15 @@
 package techreborn.datagen.tags
 
 import net.minecraft.data.PackOutput
+import net.neoforged.neoforge.common.data.ExistingFileHelper
 import net.neoforged.neoforge.common.data.BlockTagsProvider
 import net.minecraft.world.level.block.Blocks
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.core.registries.Registries
 import net.minecraft.core.HolderLookup
 import net.minecraft.tags.BlockTags
 import net.minecraft.tags.TagKey
-import net.minecraft.resources.Identifier
+import net.minecraft.resources.ResourceLocation
 import techreborn.init.ModFluids
 import techreborn.init.TRContent
 
@@ -39,8 +41,8 @@ import java.util.concurrent.CompletableFuture
 
 class TRBlockTagProvider extends BlockTagsProvider {
 
-	TRBlockTagProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
-		super(output, registriesFuture, "techreborn")
+	TRBlockTagProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture, ExistingFileHelper fileHelper) {
+		super(output, registriesFuture, "techreborn", fileHelper)
 	}
 
 	@Override
@@ -57,17 +59,17 @@ class TRBlockTagProvider extends BlockTagsProvider {
 			.addOptionalTag(BlockTags.SNOW)
 			.addOptionalTag(BlockTags.NYLIUM)
 			.addOptionalTag(BlockTags.WART_BLOCKS)
-			.addOptionalTag(TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("c","stone")))
-			.addOptional(Blocks.END_STONE)
-			.addOptional(Blocks.SAND)
-			.addOptional(Blocks.RED_SAND)
-			.addOptional(Blocks.SANDSTONE)
-			.addOptional(Blocks.RED_SANDSTONE)
-			.addOptional(Blocks.GRAVEL)
-			.addOptional(Blocks.CALCITE)
-			.addOptional(Blocks.SNOW)
-			.addOptional(Blocks.SOUL_SAND)
-			.addOptional(Blocks.SOUL_SOIL)
+			.addOptionalTag(TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("c","stone")))
+			.addOptional(BuiltInRegistries.BLOCK.getKey(Blocks.END_STONE))
+			.addOptional(BuiltInRegistries.BLOCK.getKey(Blocks.SAND))
+			.addOptional(BuiltInRegistries.BLOCK.getKey(Blocks.RED_SAND))
+			.addOptional(BuiltInRegistries.BLOCK.getKey(Blocks.SANDSTONE))
+			.addOptional(BuiltInRegistries.BLOCK.getKey(Blocks.RED_SANDSTONE))
+			.addOptional(BuiltInRegistries.BLOCK.getKey(Blocks.GRAVEL))
+			.addOptional(BuiltInRegistries.BLOCK.getKey(Blocks.CALCITE))
+			.addOptional(BuiltInRegistries.BLOCK.getKey(Blocks.SNOW))
+			.addOptional(BuiltInRegistries.BLOCK.getKey(Blocks.SOUL_SAND))
+			.addOptional(BuiltInRegistries.BLOCK.getKey(Blocks.SOUL_SOIL))
 
 		tag(TRContent.BlockTags.OMNI_TOOL_MINEABLE)
 			.addTag(TRContent.BlockTags.DRILL_MINEABLE)
@@ -85,7 +87,7 @@ class TRBlockTagProvider extends BlockTagsProvider {
 		}
 
 		TRContent.Ores.values().each {
-			tag(TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("c", "ores")))
+			tag(TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("c", "ores")))
 				.add(it.block)
 		}
 
@@ -178,7 +180,7 @@ class TRBlockTagProvider extends BlockTagsProvider {
 		}
 
 		tag(TRContent.BlockTags.NONE_SOLID_COVERS)
-			.addOptionalTag(TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("ae2", "whitelisted/facades")))
-			.addTag(TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("c", "glass_blocks")))
+			.addOptionalTag(TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("ae2", "whitelisted/facades")))
+			.addTag(TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("c", "glass_blocks")))
 	}
 }

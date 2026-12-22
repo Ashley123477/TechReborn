@@ -28,6 +28,7 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -104,7 +105,7 @@ public class StackToolTipHandler {
 
 		if (item instanceof UpgradeItem upgrade) {
 			ToolTipAssistUtils.addInfo(item.getDescriptionId(), lines, false);
-			lines.addAll(ToolTipAssistUtils.getUpgradeStats(TRContent.Upgrades.fromItem(upgrade), stack.getCount(), mc.hasShiftDown()));
+			lines.addAll(ToolTipAssistUtils.getUpgradeStats(TRContent.Upgrades.fromItem(upgrade), stack.getCount(), Screen.hasShiftDown()));
 		}
 
 		if (item instanceof CellItem cell) {
@@ -113,7 +114,7 @@ public class StackToolTipHandler {
 				ToolTipAssistUtils.addInfo("unplaceable_fluid", lines, false);
 		}
 
-		if (item == TRContent.Upgrades.SUPERCONDUCTOR.item && mc.hasControlDown()) {
+		if (item == TRContent.Upgrades.SUPERCONDUCTOR.item && Screen.hasControlDown()) {
 			lines.add(Component.literal(ChatFormatting.GOLD + "Blame obstinate_3 for this"));
 		}
 
@@ -121,7 +122,7 @@ public class StackToolTipHandler {
 			lines.add(Component.literal(ChatFormatting.YELLOW + I18n.get("techreborn.tooltip.omnitool_motto")));
 		}
 
-		if (block == TRContent.Machine.INDUSTRIAL_CENTRIFUGE.block && mc.hasControlDown()) {
+		if (block == TRContent.Machine.INDUSTRIAL_CENTRIFUGE.block && Screen.hasControlDown()) {
 			lines.add(Component.literal("Round and round it goes"));
 		}
 
@@ -134,9 +135,9 @@ public class StackToolTipHandler {
 		}
 
 		if (item instanceof NanoSuitItem suit) {
-			suit.appendArmorTooltip(stack, lines, mc.hasShiftDown());
+			suit.appendArmorTooltip(stack, lines, Screen.hasShiftDown());
 		} else if (item instanceof QuantumSuitItem suit) {
-			suit.appendArmorTooltip(stack, lines, mc.hasShiftDown());
+			suit.appendArmorTooltip(stack, lines, Screen.hasShiftDown());
 		}
 	}
 

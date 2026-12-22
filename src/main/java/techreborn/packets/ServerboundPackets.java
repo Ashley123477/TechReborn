@@ -24,8 +24,6 @@
 
 package techreborn.packets;
 
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -135,8 +133,7 @@ public class ServerboundPackets {
 		});
 
 		NetworkManager.registerServerReceiver(SuitNightVisionPayload.ID, (payload, context) -> {
-			for (EquipmentSlot equipmentSlot : EquipmentSlotGroup.ARMOR) {
-				ItemStack itemStack = context.player().getItemBySlot(equipmentSlot);
+			for (ItemStack itemStack : context.player().getArmorSlots()) {
 				if (itemStack.is(TRContent.NANO_HELMET) || itemStack.is(TRContent.QUANTUM_HELMET)) {
 					itemStack.set(TRDataComponentTypes.IS_ACTIVE, !itemStack.getOrDefault(TRDataComponentTypes.IS_ACTIVE, false));
 					break;
@@ -145,8 +142,7 @@ public class ServerboundPackets {
 		});
 
 		NetworkManager.registerServerReceiver(QuantumSuitSprintPayload.ID, (payload, context) -> {
-			for (EquipmentSlot equipmentSlot : EquipmentSlotGroup.ARMOR) {
-				ItemStack itemStack = context.player().getItemBySlot(equipmentSlot);
+			for (ItemStack itemStack : context.player().getArmorSlots()) {
 				if (itemStack.is(TRContent.QUANTUM_LEGGINGS)) {
 					itemStack.set(TRDataComponentTypes.IS_ACTIVE, !itemStack.getOrDefault(TRDataComponentTypes.IS_ACTIVE, false));
 					break;

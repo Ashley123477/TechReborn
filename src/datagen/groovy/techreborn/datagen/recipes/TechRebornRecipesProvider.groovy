@@ -24,24 +24,25 @@
 
 package techreborn.datagen.recipes
 
+import net.minecraft.data.CachedOutput
+import net.minecraft.data.DataProvider
 import net.minecraft.data.PackOutput
 import net.minecraft.advancements.Criterion
-import net.minecraft.advancements.criterion.InventoryChangeTrigger
+import net.minecraft.advancements.critereon.InventoryChangeTrigger
 import net.minecraft.data.recipes.RecipeProvider
 import net.minecraft.data.recipes.RecipeOutput
-import net.minecraft.world.item.ItemStackTemplate
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.material.Fluid
 import net.minecraft.world.item.Item
 import net.minecraft.world.level.ItemLike
-import net.minecraft.advancements.criterion.ItemPredicate
+import net.minecraft.advancements.critereon.ItemPredicate
 import net.minecraft.world.item.crafting.Ingredient
 import net.minecraft.world.item.crafting.RecipeType
 import net.minecraft.core.registries.BuiltInRegistries
-import net.minecraft.core.HolderGetter
 import net.minecraft.core.registries.Registries
 import net.minecraft.core.HolderLookup
 import net.minecraft.tags.TagKey
-import net.minecraft.resources.Identifier
+import net.minecraft.resources.ResourceLocation
 import techreborn.datagen.recipes.machine.MachineRecipeJsonFactory
 import techreborn.datagen.recipes.machine.assembling_machine.AssemblingMachineRecipeJsonFactory
 import techreborn.datagen.recipes.machine.blast_furnace.BlastFurnaceRecipeJsonFactory
@@ -61,22 +62,18 @@ import techreborn.recipe.recipes.FluidGeneratorRecipe
 
 import java.util.concurrent.CompletableFuture
 
-abstract class TechRebornRecipesProvider extends RecipeProvider.Runner {
+abstract class TechRebornRecipesProvider extends RecipeProvider {
 	protected RecipeOutput exporter
-	public Set<Identifier> exportedRecipes = []
-	public HolderGetter<Item> itemLookup
-	public RecipeProvider generator
+	public Set<ResourceLocation> exportedRecipes = []
 
 	TechRebornRecipesProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
 		super(output, registriesFuture)
 	}
 
 	@Override
-	protected RecipeProvider createRecipeProvider(HolderLookup.Provider wrapperLookup, RecipeOutput recipeExporter) {
-		itemLookup = wrapperLookup.lookupOrThrow(Registries.ITEM)
+	protected void buildRecipes(RecipeOutput recipeExporter) {
 		exporter = recipeExporter
-		generator = new TechRebornRecipeGenerator(wrapperLookup, recipeExporter)
-		return generator
+		generateRecipes()
 	}
 
 	abstract void generateRecipes()
@@ -89,7 +86,7 @@ abstract class TechRebornRecipesProvider extends RecipeProvider.Runner {
 			return Ingredient.of(input)
 		}
 		if (input instanceof TagKey) {
-			return Ingredient.of(itemLookup.getOrThrow(input))
+			return Ingredient.of(input as TagKey<Item>)
 		}
 
 		throw new IllegalArgumentException()
@@ -107,9 +104,9 @@ abstract class TechRebornRecipesProvider extends RecipeProvider.Runner {
 
 	Criterion<InventoryChangeTrigger.TriggerInstance> getCriterionConditions(def input) {
 		if (input instanceof ItemLike) {
-			return generator.has(input)
+			return has(input)
 		} else if (input instanceof TagKey) {
-			return generator.has(input)
+			return has(input)
 		} else if (input instanceof ItemPredicate)
 			return RecipeProvider.inventoryTrigger(input)
 
@@ -119,7 +116,7 @@ abstract class TechRebornRecipesProvider extends RecipeProvider.Runner {
 	ItemPredicate getCellItemPredicate(ModFluids fluid){
 		def cell = Cells.getCellByFluid(fluid.getFluid())
 		return ItemPredicate.Builder.item()
-			.of(itemLookup, cell.asItem())
+			.of(cell.asItem())
 			.build()
 	}
 
@@ -161,23 +158,23 @@ abstract class TechRebornRecipesProvider extends RecipeProvider.Runner {
 		throw new IllegalArgumentException()
 	}
 
-	static ItemStackTemplate stack(ItemLike itemConvertible, int count = 1) {
-		return new ItemStackTemplate(itemConvertible.asItem(), count)
+	static ItemStack stack(ItemLike itemConvertible, int count = 1) {
+		return new ItemStack(itemConvertible.asItem(), count)
 	}
 
-	static ItemStackTemplate cellStack(ModFluids fluid, int count = 1) {
+	static ItemStack cellStack(ModFluids fluid, int count = 1) {
 		return cellStack(fluid.getFluid(), count)
 	}
 
-	static ItemStackTemplate cellStack(Fluid fluid, int count = 1) {
+	static ItemStack cellStack(Fluid fluid, int count = 1) {
 		def cell = Cells.getCellByFluid(fluid)
-		return new ItemStackTemplate(cell.asItem(), count)
+		return new ItemStack(cell.asItem(), count)
 	}
 
 	// Todo refactor me out, used to help port json recipes
-	static ItemStackTemplate stack(String id, int count = 1) {
-		def item = BuiltInRegistries.ITEM.getValue(Identifier.parse(id))
-		return new ItemStackTemplate(item, count)
+	static ItemStack stack(String id, int count = 1) {
+		def item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(id))
+		return new ItemStack(item, count)
 	}
 
 	// Todo refactor me out, used to help port json recipes
@@ -186,7 +183,7 @@ abstract class TechRebornRecipesProvider extends RecipeProvider.Runner {
 			throw new UnsupportedOperationException()
 		}
 
-		return TagKey.create(Registries.ITEM, Identifier.parse(id))
+		return TagKey.create(Registries.ITEM, ResourceLocation.parse(id))
 	}
 
 	def offerAlloySmelterRecipe(@DelegatesTo(value = MachineRecipeJsonFactory.class, strategy = Closure.DELEGATE_FIRST) Closure closure) {
@@ -277,19 +274,21 @@ abstract class TechRebornRecipesProvider extends RecipeProvider.Runner {
 		FluidGeneratorRecipeJsonFactory.createFluidGenerator(type, this, closure).offerTo(exporter)
 	}
 
-	@Override
-	String getName() {
-		return "Recipes / " + getClass().name
-	}
+	/**
+	 * Recipe providers all share one name, but the generator only takes one provider for each name.
+	 */
+	DataProvider named() {
+		TechRebornRecipesProvider provider = this
+		return new DataProvider() {
+			@Override
+			CompletableFuture<?> run(CachedOutput cache) {
+				return provider.run(cache)
+			}
 
-	class TechRebornRecipeGenerator extends RecipeProvider {
-		protected TechRebornRecipeGenerator(HolderLookup.Provider registries, RecipeOutput exporter) {
-			super(registries, exporter)
-		}
-
-		@Override
-		void buildRecipes() {
-			TechRebornRecipesProvider.this.generateRecipes()
+			@Override
+			String getName() {
+				return "Recipes / " + provider.getClass().name
+			}
 		}
 	}
 }

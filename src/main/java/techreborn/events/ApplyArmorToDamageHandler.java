@@ -25,7 +25,6 @@
 package techreborn.events;
 
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -43,8 +42,8 @@ public class ApplyArmorToDamageHandler implements ApplyArmorToDamageCallback {
 	@Override
 	public float applyArmorToDamage(Player player, float amount) {
 		double damageAbsorbed = 0.0d;
-		for (EquipmentSlot equipmentSlot : EquipmentSlotGroup.ARMOR) {
-			if (equipmentSlot == EquipmentSlot.BODY) continue;
+		for (EquipmentSlot equipmentSlot : EquipmentSlot.values()) {
+			if (equipmentSlot.getType() != EquipmentSlot.Type.HUMANOID_ARMOR) continue;
 			ItemStack stack = player.getItemBySlot(equipmentSlot);
 			Item stackItem = stack.getItem();
 			if (stackItem instanceof NanoSuitItem item) {

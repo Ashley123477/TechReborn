@@ -7,9 +7,9 @@
         " C "
     ],
     "key": {
-        "B": "techreborn:quantum_storage_unit",
-        "C": "techreborn:cell",
-        "R": "techreborn:rubber"
+        "B": { "item": "techreborn:quantum_storage_unit" },
+        "C": { "item": "techreborn:cell" },
+        "R": { "item": "techreborn:rubber" }
     },
     "result": {
         "id": "techreborn:quantum_tank_unit"

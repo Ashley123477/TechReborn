@@ -7,7 +7,7 @@
         " X "
     ],
     "key": {
-        "X": "minecraft:kelp"
+        "X": { "item": "minecraft:kelp" }
     },
     "result": {
         "id": "techreborn:plantball"

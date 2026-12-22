@@ -24,14 +24,13 @@
 
 package reborncore.common.util;
 
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
 
 @Deprecated
 public interface NBTSerializable {
 
-	void write(ValueOutput view);
+	void write(CompoundTag view);
 
-	void read(ValueInput view);
+	void read(CompoundTag view);
 
 }

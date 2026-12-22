@@ -41,4 +41,10 @@ public class EnergyItemSubtypeInterpreter implements ISubtypeInterpreter<ItemSta
 		}
 		return null;
 	}
+
+	@Override
+	public String getLegacyStringSubtypeInfo(ItemStack ingredient, UidContext context) {
+		final Object data = getSubtypeData(ingredient, context);
+		return data == null ? "" : data.toString();
+	}
 }

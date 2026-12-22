@@ -32,21 +32,14 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.TagValueOutput;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.transfer.RangedResourceHandler;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.item.VanillaContainerWrapper;
+import net.neoforged.neoforge.items.IItemHandler;
 import org.apache.commons.lang3.Validate;
 import org.jspecify.annotations.Nullable;
+import reborncore.api.transfer.ItemMover;
+import reborncore.common.util.NbtHelper;
 import reborncore.common.util.NBTSerializable;
 import reborncore.common.util.RebornInventory;
 
@@ -97,7 +90,7 @@ public class SlotConfiguration implements NBTSerializable {
 		}
 	}
 
-	public SlotConfiguration(ValueInput view) {
+	public SlotConfiguration(CompoundTag view) {
 		read(view);
 	}
 
@@ -135,18 +128,18 @@ public class SlotConfiguration implements NBTSerializable {
 	}
 
 	@Override
-	public void write(ValueOutput view) {
+	public void write(CompoundTag view) {
 		view.putInt("size", slotDetails.size());
 		for (int i = 0; i < slotDetails.size(); i++) {
-			slotDetails.get(i).write(view.child("slot_" + i));
+			slotDetails.get(i).write(NbtHelper.createChild(view, "slot_" + i));
 		}
 	}
 
 	@Override
-	public void read(ValueInput view) {
-		int size = view.getIntOr("size", 0);
+	public void read(CompoundTag view) {
+		int size = view.getInt("size");
 		for (int i = 0; i < size; i++) {
-			view.child("slot_" + i).ifPresent(slot -> {
+			NbtHelper.getChild(view, "slot_" + i).ifPresent(slot -> {
 				updateSlotDetails(new SlotConfigHolder(slot));
 			});
 		}
@@ -184,7 +177,7 @@ public class SlotConfiguration implements NBTSerializable {
 			Arrays.stream(Direction.values()).forEach(facing -> sideMap.put(facing, new SlotConfig(facing, slotID)));
 		}
 
-		public SlotConfigHolder(ValueInput view) {
+		public SlotConfigHolder(CompoundTag view) {
 			sideMap = new HashMap<>();
 			read(view);
 			Validate.isTrue(Arrays.stream(Direction.values())
@@ -280,9 +273,9 @@ public class SlotConfiguration implements NBTSerializable {
 		}
 
 		@Override
-		public void write(ValueOutput view) {
+		public void write(CompoundTag view) {
 			view.putInt("slotID", slotID);
-			Arrays.stream(Direction.values()).forEach(facing -> sideMap.get(facing).write(view.child("side_" + facing.ordinal())));
+			Arrays.stream(Direction.values()).forEach(facing -> sideMap.get(facing).write(NbtHelper.createChild(view, "side_" + facing.ordinal())));
 			view.putBoolean("input", input);
 			view.putBoolean("output", output);
 			view.putBoolean("filter", filter);
@@ -292,21 +285,23 @@ public class SlotConfiguration implements NBTSerializable {
 		}
 
 		@Override
-		public void read(ValueInput view) {
+		public void read(CompoundTag view) {
 			sideMap.clear();
-			slotID = view.getIntOr("slotID", 0);
+			slotID = view.getInt("slotID");
 			Arrays.stream(Direction.values()).forEach(facing -> {
-				view.child("side_" + facing.ordinal()).ifPresent(config -> {
+				NbtHelper.getChild(view, "side_" + facing.ordinal()).ifPresent(config -> {
 					sideMap.put(facing, new SlotConfig(config));
 				});
 			});
-			input = view.getBooleanOr("input", false);
-			output = view.getBooleanOr("output", false);
-			filter = view.getBooleanOr("filter", false);
-			view.getInt("priority").ifPresentOrElse(this::setPriority, () -> {
+			input = view.getBoolean("input");
+			output = view.getBoolean("output");
+			filter = view.getBoolean("filter");
+			if (view.contains("priority")) {
+				setPriority(view.getInt("priority"));
+			} else {
 				first = null;
 				last = null;
-			});
+			}
 		}
 	}
 
@@ -334,7 +329,7 @@ public class SlotConfiguration implements NBTSerializable {
 			this.slotID = slotID;
 		}
 
-		public SlotConfig(ValueInput view) {
+		public SlotConfig(CompoundTag view) {
 			read(view);
 			Validate.notNull(side, "error when loading slot config");
 			Validate.notNull(slotIO, "error when loading slot config");
@@ -354,12 +349,8 @@ public class SlotConfiguration implements NBTSerializable {
 			return slotID;
 		}
 
-		private @Nullable ResourceHandler<ItemResource> getNeighbour(MachineBaseBlockEntity machineBase) {
-			return machineBase.getLevel().getCapability(Capabilities.Item.BLOCK, machineBase.getBlockPos().relative(side), side.getOpposite());
-		}
-
-		private ResourceHandler<ItemResource> getMachineSlot(MachineBaseBlockEntity machineBase) {
-			return RangedResourceHandler.ofSingleIndex(VanillaContainerWrapper.of(machineBase), slotID);
+		private @Nullable IItemHandler getNeighbour(MachineBaseBlockEntity machineBase) {
+			return machineBase.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, machineBase.getBlockPos().relative(side), side.getOpposite());
 		}
 
 		private void handleItemInput(MachineBaseBlockEntity machineBase) {
@@ -369,13 +360,8 @@ public class SlotConfiguration implements NBTSerializable {
 				return;
 			}
 
-			ResourceHandlerUtil.move(
-					getNeighbour(machineBase),
-					getMachineSlot(machineBase),
-					item -> true,
-					4, // Move up to 4 per tick.
-					null
-			);
+			// Move up to 4 per tick.
+			ItemMover.pull(getNeighbour(machineBase), machineBase, slotID, 4, machineBase.getLevel(), machineBase.getBlockPos());
 		}
 
 		private void handleItemOutput(MachineBaseBlockEntity machineBase) {
@@ -385,29 +371,23 @@ public class SlotConfiguration implements NBTSerializable {
 				return;
 			}
 
-			ResourceHandlerUtil.move(
-					getMachineSlot(machineBase),
-					getNeighbour(machineBase),
-					item -> true,
-					Integer.MAX_VALUE,
-					null
-			);
+			ItemMover.push(machineBase, slotID, getNeighbour(machineBase), Integer.MAX_VALUE, machineBase.getLevel(), machineBase.getBlockPos());
 		}
 
 		@Override
-		public void write(ValueOutput view) {
+		public void write(CompoundTag view) {
 			view.putInt("side", side.ordinal());
-			slotIO.write(view.child("config"));
+			slotIO.write(NbtHelper.createChild(view, "config"));
 			view.putInt("slot", slotID);
 		}
 
 		@Override
-		public void read(ValueInput view) {
-			side = Direction.values()[view.getIntOr("side", 0)];
-			view.child("config").ifPresent(config -> {
+		public void read(CompoundTag view) {
+			side = Direction.values()[view.getInt("side")];
+			NbtHelper.getChild(view, "config").ifPresent(config -> {
 				slotIO = new SlotIO(config);
 			});
-			slotID = view.getIntOr("slot", 0);
+			slotID = view.getInt("slot");
 		}
 	}
 
@@ -419,7 +399,7 @@ public class SlotConfiguration implements NBTSerializable {
 
 		ExtractConfig ioConfig;
 
-		public SlotIO(ValueInput view) {
+		public SlotIO(CompoundTag view) {
 			read(view);
 		}
 
@@ -432,13 +412,13 @@ public class SlotConfiguration implements NBTSerializable {
 		}
 
 		@Override
-		public void write(ValueOutput view) {
+		public void write(CompoundTag view) {
 			view.putInt("config", ioConfig.ordinal());
 		}
 
 		@Override
-		public void read(ValueInput view) {
-			ioConfig = ExtractConfig.values()[view.getIntOr("config", 0)];
+		public void read(CompoundTag view) {
+			ioConfig = ExtractConfig.values()[view.getInt("config")];
 		}
 	}
 
@@ -476,27 +456,23 @@ public class SlotConfiguration implements NBTSerializable {
 	}
 
 	public String toJson(String machineIdent, HolderLookup.Provider registryLookup) {
-		try (ProblemReporter.ScopedCollector logging = new ProblemReporter.ScopedCollector(() -> "SlotConfiguration", LOGGER)) {
-			TagValueOutput view = TagValueOutput.createWithContext(logging, registryLookup);
-			write(view.child("data"));
-			view.putString("machine", machineIdent);
-			return view.buildResult().toString();
-		}
+		CompoundTag view = new CompoundTag();
+		write(NbtHelper.createChild(view, "data"));
+		view.putString("machine", machineIdent);
+		return view.toString();
 	}
 
 	public void readJson(String json, String machineIdent, HolderLookup.Provider registryLookup) throws UnsupportedOperationException {
 		CompoundTag compound;
 		try {
-			compound = TagParser.parseCompoundFully(json);
+			compound = TagParser.parseTag(json);
 		} catch (CommandSyntaxException e) {
 			throw new UnsupportedOperationException("Clipboard contents isn't a valid slot configuration");
 		}
-		if (!compound.contains("machine") || !compound.getString("machine").orElseThrow().equals(machineIdent)) {
+		if (!compound.contains("machine") || !compound.getString("machine").equals(machineIdent)) {
 			throw new UnsupportedOperationException("Machine config is not for this machine.");
 		}
-		try (ProblemReporter.ScopedCollector logging = new ProblemReporter.ScopedCollector(() -> "SlotConfiguration", LOGGER)) {
-			read(TagValueInput.create(logging, registryLookup, compound.getCompoundOrEmpty("data")));
-		}
+		read(compound.getCompound("data"));
 	}
 
 	// DO NOT CALL THIS, use the inventory access on the inventory

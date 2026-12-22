@@ -24,12 +24,13 @@
 
 package techreborn.items;
 
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
@@ -42,17 +43,17 @@ public class GpsItem extends Item {
 	}
 
 	@Override
-	public InteractionResult use(Level world, Player player, InteractionHand hand) {
+	public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
 		if (player instanceof ServerPlayer serverPlayerEntity) {
 			BlockPos pos = player.blockPosition();
-			serverPlayerEntity.sendOverlayMessage(Component.literal(" X:").withStyle(ChatFormatting.GRAY)
+			serverPlayerEntity.displayClientMessage(Component.literal(" X:").withStyle(ChatFormatting.GRAY)
 											.append(Component.literal(String.valueOf(pos.getX())).withStyle(ChatFormatting.GOLD))
 											.append(Component.literal(" Y:").withStyle(ChatFormatting.GRAY))
 											.append(Component.literal(String.valueOf(pos.getY())).withStyle(ChatFormatting.GOLD))
 											.append(Component.literal(" Z:").withStyle(ChatFormatting.GRAY))
-											.append(Component.literal(String.valueOf(pos.getZ())).withStyle(ChatFormatting.GOLD)));
-			return InteractionResult.SUCCESS;
+											.append(Component.literal(String.valueOf(pos.getZ())).withStyle(ChatFormatting.GOLD)), true);
+			return InteractionResultHolder.consume(player.getItemInHand(hand));
 		}
-		return InteractionResult.PASS;
+		return InteractionResultHolder.pass(player.getItemInHand(hand));
 	}
 }

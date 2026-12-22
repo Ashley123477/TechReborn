@@ -25,7 +25,7 @@
 package techreborn.client.compat.jei.gui.render;
 
 import mezz.jei.api.gui.drawable.IDrawable;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import reborncore.client.gui.GuiBase;
 import reborncore.client.gui.GuiBuilder;
 import reborncore.common.crafting.RebornRecipe;
@@ -48,7 +48,7 @@ public class EnergyDisplayDrawable implements IDrawable {
 	}
 
 	@Override
-	public void draw(GuiGraphicsExtractor guiGraphics, int x, int y) {
+	public void draw(GuiGraphics guiGraphics, int x, int y) {
 		GuiBuilder.INSTANCE.drawMultiEnergyBar(guiGraphics, JeiRenderTarget.INSTANCE, x, y, recipe.power(), recipe.power(), -1, -1, 0, GuiBase.Layer.FOREGROUND);
 	}
 

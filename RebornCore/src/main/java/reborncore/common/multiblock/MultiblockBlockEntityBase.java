@@ -26,6 +26,7 @@ package reborncore.common.multiblock;
 
 import reborncore.RebornCore;
 import reborncore.api.blockentity.UnloadHandler;
+import reborncore.common.util.NbtHelper;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -39,9 +40,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.redstone.ExperimentalRedstoneUtils;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.core.HolderLookup;
 
 /**
  * Base logic class for Multiblock-connected {@link BlockEntity} entities. Most multiblock
@@ -115,26 +114,26 @@ public abstract class MultiblockBlockEntityBase extends IMultiblockPart implemen
 	// /// Overrides from base BlockEntity methods
 
 	@Override
-	public void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
 
 		// We can't directly initialize a multiblock controller yet, so we cache
 		// the data here until
 		// we receive a "validate()" call, which creates the controller and hands
 		// off the cached data.
-		view.read("multiblockData", CompoundTag.CODEC).ifPresent(data -> {
+		NbtHelper.getChild(view, "multiblockData").ifPresent(data -> {
 			this.cachedMultiblockData = data;
 		});
 	}
 
 	@Override
-	public void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
 
 		if (isMultiblockSaveDelegate() && isConnected()) {
 			CompoundTag multiblockData = new CompoundTag();
 			this.controller.write(multiblockData);
-			view.store("multiblockData", CompoundTag.CODEC, multiblockData);
+			view.put("multiblockData", multiblockData);
 		}
 	}
 
@@ -217,7 +216,7 @@ public abstract class MultiblockBlockEntityBase extends IMultiblockPart implemen
 	 */
 	protected void decodeDescriptionPacket(CompoundTag packetData) {
 		if (packetData.contains("multiblockData")) {
-			CompoundTag tag = packetData.getCompoundOrEmpty("multiblockData");
+			CompoundTag tag = packetData.getCompound("multiblockData");
 			if (isConnected()) {
 				getMultiblockController().decodeDescriptionPacket(tag);
 			} else {
@@ -350,11 +349,11 @@ public abstract class MultiblockBlockEntityBase extends IMultiblockPart implemen
 
 	// /// Helper functions for notifying neighboring blocks
 	protected void notifyNeighborsOfBlockChange() {
-		level.updateNeighborsAt(getBlockPos(), getBlockState().getBlock(), ExperimentalRedstoneUtils.initialOrientation(level, null, null));
+		level.updateNeighborsAt(getBlockPos(), getBlockState().getBlock());
 	}
 
 	protected void notifyNeighborsOfBlockEntityChange() {
-		level.updateNeighborsAt(getBlockPos(), getBlockState().getBlock(), ExperimentalRedstoneUtils.initialOrientation(level, null, null));
+		level.updateNeighborsAt(getBlockPos(), getBlockState().getBlock());
 	}
 
 	// /// Private/Protected Logic Helpers

@@ -24,10 +24,10 @@
 
 package reborncore.client.gui.config.elements;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.Direction;
 import net.minecraft.util.ColorRGBA;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 import reborncore.RebornCore;
 import reborncore.client.gui.GuiBase;
 import reborncore.client.gui.GuiSprites;
@@ -75,7 +75,7 @@ public class FluidConfigPopupElement extends AbstractConfigPopupElement {
 		}
 		FluidConfiguration.FluidConfig newConfig = new FluidConfiguration.FluidConfig(side, fluidIO);
 
-		ClientPacketDistributor.sendToServer(new FluidConfigSavePayload(guiBase.be.getBlockPos(), newConfig));
+		PacketDistributor.sendToServer(new FluidConfigSavePayload(guiBase.be.getBlockPos(), newConfig));
 	}
 
 	public void updateCheckBox(String type, GuiBase<?> guiBase) {
@@ -89,11 +89,11 @@ public class FluidConfigPopupElement extends AbstractConfigPopupElement {
 			output = !configHolder.autoOutput();
 		}
 
-		ClientPacketDistributor.sendToServer(new FluidIoSavePayload(guiBase.be.getBlockPos(), input, output));
+		PacketDistributor.sendToServer(new FluidIoSavePayload(guiBase.be.getBlockPos(), input, output));
 	}
 
 	@Override
-	protected void drawSateColor(GuiGraphicsExtractor drawContext, GuiBase<?> gui, Direction side, int inx, int iny) {
+	protected void drawSateColor(GuiGraphics drawContext, GuiBase<?> gui, Direction side, int inx, int iny) {
 		iny += 4;
 		int sx = inx + getX() + gui.getGuiLeft();
 		int sy = iny + getY() + gui.getGuiTop();

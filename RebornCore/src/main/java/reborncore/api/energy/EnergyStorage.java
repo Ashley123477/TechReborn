@@ -30,26 +30,29 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.ItemCapability;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 import org.jspecify.annotations.Nullable;
 
 public interface EnergyStorage {
-	BlockCapability<EnergyStorage, @Nullable Direction> BLOCK = BlockCapability.createSided(Identifier.fromNamespaceAndPath("reborncore", "energy"), EnergyStorage.class);
-	ItemCapability<EnergyStorage, ItemAccess> ITEM = ItemCapability.create(Identifier.fromNamespaceAndPath("reborncore", "energy"), EnergyStorage.class, ItemAccess.class);
+	BlockCapability<EnergyStorage, @Nullable Direction> BLOCK = BlockCapability.createSided(ResourceLocation.fromNamespaceAndPath("reborncore", "energy"), EnergyStorage.class);
+	ItemCapability<EnergyStorage, @Nullable Void> ITEM = ItemCapability.createVoid(ResourceLocation.fromNamespaceAndPath("reborncore", "energy"), EnergyStorage.class);
 
 	DataComponentType<Long> ENERGY_COMPONENT = DataComponentType.<Long>builder()
 		.persistent(Codec.LONG.validate(value -> value >= 0
 			? DataResult.success(value)
 			: DataResult.error(() -> "Energy can not be negative: " + value)))
 		.networkSynchronized(ByteBufCodecs.VAR_LONG)
+		.build();
+
+	DataComponentType<Integer> REMAINDER_COMPONENT = DataComponentType.<Integer>builder()
+		.persistent(Codec.intRange(0, Integer.MAX_VALUE))
+		.networkSynchronized(ByteBufCodecs.VAR_INT)
 		.build();
 
 	EnergyStorage EMPTY = new SimpleEnergyStorage(0, 0, 0);
@@ -59,41 +62,44 @@ public interface EnergyStorage {
 		if (storage != null) {
 			return storage;
 		}
-		EnergyHandler handler = level.getCapability(Capabilities.Energy.BLOCK, pos, side);
+		IEnergyStorage handler = level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, side);
 		return handler == null ? null : ForgeEnergy.fromHandler(handler);
 	}
 
-	static @Nullable EnergyStorage find(ItemAccess access) {
-		if (access.getAmount() <= 0 || access.getResource().isEmpty()) {
+	static @Nullable EnergyStorage find(ItemStack stack) {
+		if (stack.isEmpty()) {
 			return null;
 		}
-		EnergyStorage storage = access.getCapability(ITEM);
-		if (storage != null) {
-			return storage;
-		}
-		EnergyHandler handler = access.getCapability(Capabilities.Energy.ITEM);
-		return handler == null ? null : ForgeEnergy.fromHandler(handler);
+		EnergyStorage storage = stack.getCapability(ITEM);
+		return storage != null ? storage : ForgeEnergy.fromItem(stack);
 	}
 
 	static boolean isEnergyStorage(ItemStack stack) {
-		return !stack.isEmpty() && find(ItemAccess.forStack(stack.copy())) != null;
+		return !stack.isEmpty() && find(stack.copy()) != null;
 	}
 
-	static long move(@Nullable EnergyStorage from, @Nullable EnergyStorage to, long maxAmount, @Nullable TransactionContext transaction) {
-		return EnergyMover.move(from, to, maxAmount, transaction);
+	static long move(@Nullable EnergyStorage from, @Nullable EnergyStorage to, long maxAmount) {
+		return EnergyMover.move(from, to, maxAmount);
 	}
 
 	default boolean supportsInsertion() {
 		return true;
 	}
 
-	long insert(long maxAmount, TransactionContext transaction);
+	long insert(long maxAmount, boolean simulate);
 
 	default boolean supportsExtraction() {
 		return true;
 	}
 
-	long extract(long maxAmount, TransactionContext transaction);
+	long extract(long maxAmount, boolean simulate);
+
+	// keeps the leftover FE until it makes a whole unit
+	void addForgeEnergy(long forgeEnergy);
+
+	default boolean canAddForgeEnergy() {
+		return true;
+	}
 
 	long getAmount();
 

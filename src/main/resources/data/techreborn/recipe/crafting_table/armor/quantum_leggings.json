@@ -6,10 +6,10 @@
         "P P"
     ],
     "key": {
-        "P": "techreborn:tungstensteel_plate",
-        "S": "techreborn:superconductor",
-        "L": "techreborn:lapotron_crystal",
-        "D": "techreborn:data_storage_chip"
+        "P": { "item": "techreborn:tungstensteel_plate" },
+        "S": { "item": "techreborn:superconductor" },
+        "L": { "item": "techreborn:lapotron_crystal" },
+        "D": { "item": "techreborn:data_storage_chip" }
     },
     "result": {
         "id": "techreborn:quantum_leggings"

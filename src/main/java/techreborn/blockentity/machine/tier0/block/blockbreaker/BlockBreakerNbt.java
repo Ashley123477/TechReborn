@@ -25,8 +25,7 @@
 package techreborn.blockentity.machine.tier0.block.blockbreaker;
 
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
 import reborncore.common.screen.builder.BlockEntityScreenHandlerBuilder;
 import techreborn.blockentity.machine.tier0.block.ProcessingStatus;
 
@@ -43,16 +42,16 @@ class BlockBreakerNbt {
 	protected int currentBreakTime;
 	protected ProcessingStatus status = BlockBreakerStatus.IDLE;
 
-	public void writeData(ValueOutput view) {
+	public void writeData(CompoundTag view) {
 		view.putInt("breakTime", this.breakTime);
 		view.putInt("currentBreakTime", this.currentBreakTime);
 		view.putInt("blockBreakerStatus", getStatus());
 	}
 
-	public void readData(ValueInput view) {
-		this.breakTime = view.getIntOr("breakTime", 0);
-		this.currentBreakTime = view.getIntOr("currentBreakTime", 0);
-		setStatus(view.getIntOr("blockBreakerStatus", 0));
+	public void readData(CompoundTag view) {
+		this.breakTime = view.getInt("breakTime");
+		this.currentBreakTime = view.getInt("currentBreakTime");
+		setStatus(view.getInt("blockBreakerStatus"));
 	}
 
 	public BlockEntityScreenHandlerBuilder syncNbt(BlockEntityScreenHandlerBuilder builder) {

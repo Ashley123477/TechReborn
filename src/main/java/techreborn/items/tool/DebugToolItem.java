@@ -24,12 +24,13 @@
 
 package techreborn.items.tool;
 
+import net.minecraft.world.level.block.state.properties.Property;
 import reborncore.common.powerSystem.PowerSystem;
 import reborncore.api.energy.EnergyStorage;
 import techreborn.init.TRItemSettings;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -62,8 +63,8 @@ public class DebugToolItem extends Item {
 		}
 		sendMessage(context, Component.literal(getRegistryName(block)));
 
-		blockState.getValues().forEach(value -> {
-			sendMessage(context, Component.literal(getPropertyString(value)));
+		blockState.getValues().forEach((property, value) -> {
+			sendMessage(context, Component.literal(getPropertyString(property, value)));
 		});
 
 		EnergyStorage energyStorage = EnergyStorage.find(context.getLevel(), context.getClickedPos(), context.getClickedFace());
@@ -90,9 +91,7 @@ public class DebugToolItem extends Item {
 		context.getPlayer().sendSystemMessage(message);
 	}
 
-	private String getPropertyString(net.minecraft.world.level.block.state.properties.Property.Value<?> value) {
-		net.minecraft.world.level.block.state.properties.Property<?> property = value.property();
-		Comparable<?> comparable = value.value();
+	private String getPropertyString(Property<?> property, Comparable<?> comparable) {
 		String s = Util.getPropertyName(property, comparable);
 		if (Boolean.TRUE.equals(comparable)) {
 			s = ChatFormatting.GREEN + s;

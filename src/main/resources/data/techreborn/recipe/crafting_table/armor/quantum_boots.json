@@ -6,9 +6,9 @@
         "S S"
     ],
     "key": {
-        "S": "techreborn:superconductor",
-        "L": "techreborn:lapotron_crystal",
-        "D": "techreborn:data_storage_chip"
+        "S": { "item": "techreborn:superconductor" },
+        "L": { "item": "techreborn:lapotron_crystal" },
+        "D": { "item": "techreborn:data_storage_chip" }
     },
     "result": {
         "id": "techreborn:quantum_boots"

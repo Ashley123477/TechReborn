@@ -1,9 +1,9 @@
 {
     "type": "minecraft:crafting_shapeless",
     "ingredients": [
-        "techreborn:red_cell_battery",
-        "techreborn:basic_machine_frame",
-        "minecraft:furnace"
+        { "item": "techreborn:red_cell_battery" },
+        { "item": "techreborn:basic_machine_frame" },
+        { "item": "minecraft:furnace" }
     ],
     "result": {
         "id": "techreborn:solid_fuel_generator"

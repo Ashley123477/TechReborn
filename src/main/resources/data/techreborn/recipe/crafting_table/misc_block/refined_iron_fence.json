@@ -6,7 +6,7 @@
         " R "
     ],
     "key": {
-        "R": "techreborn:refined_iron_ingot"
+        "R": { "item": "techreborn:refined_iron_ingot" }
     },
     "result": {
         "id": "techreborn:refined_iron_fence"

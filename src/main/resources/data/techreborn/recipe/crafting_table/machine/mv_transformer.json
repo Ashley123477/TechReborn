@@ -6,8 +6,8 @@
         "G"
     ],
     "key": {
-        "G": "techreborn:insulated_gold_cable",
-        "M": "techreborn:basic_machine_frame"
+        "G": { "item": "techreborn:insulated_gold_cable" },
+        "M": { "item": "techreborn:basic_machine_frame" }
     },
     "result": {
         "id": "techreborn:mv_transformer"

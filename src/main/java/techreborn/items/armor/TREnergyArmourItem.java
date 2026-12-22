@@ -24,25 +24,21 @@
 
 package techreborn.items.armor;
 
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.Item;
+import net.minecraft.core.Holder;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.equipment.ArmorMaterial;
-import net.minecraft.world.item.equipment.ArmorType;
-import net.minecraft.world.item.equipment.Equippable;
-import org.jspecify.annotations.Nullable;
+import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.ArmorItem;
 import reborncore.common.powerSystem.RcEnergyItem;
 import reborncore.common.powerSystem.RcEnergyTier;
 import reborncore.common.util.ItemUtils;
 import techreborn.init.TRItemSettings;
 
-public abstract class TREnergyArmourItem extends Item implements RcEnergyItem {
+public abstract class TREnergyArmourItem extends ArmorItem implements RcEnergyItem {
 	public final long maxCharge;
 	private final RcEnergyTier energyTier;
 
-	public TREnergyArmourItem(ArmorMaterial material, ArmorType slot, long maxCharge, RcEnergyTier energyTier, String name) {
-		super(TRItemSettings.unbreakable(name).stacksTo(1).humanoidArmor(material, slot));
+	public TREnergyArmourItem(Holder<ArmorMaterial> material, ArmorItem.Type slot, long maxCharge, RcEnergyTier energyTier, String name) {
+		super(material, slot, TRItemSettings.unbreakableArmor(name, material, slot));
 		this.maxCharge = maxCharge;
 		this.energyTier = energyTier;
 	}
@@ -72,11 +68,5 @@ public abstract class TREnergyArmourItem extends Item implements RcEnergyItem {
 	@Override
 	public RcEnergyTier getTier() {
 		return energyTier;
-	}
-
-	@Nullable
-	public EquipmentSlot getSlotType() {
-		Equippable equippableComponent = this.components().get(DataComponents.EQUIPPABLE);
-		return equippableComponent != null ? equippableComponent.slot() : null;
 	}
 }

@@ -25,7 +25,7 @@
 package techreborn.client.compat.jei.gui.render;
 
 import mezz.jei.api.gui.drawable.IDrawable;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import reborncore.client.gui.GuiSprites;
 
 public record OutputSlotDrawable(boolean left, boolean center, boolean right) implements IDrawable {
@@ -50,7 +50,7 @@ public record OutputSlotDrawable(boolean left, boolean center, boolean right) im
 	}
 
 	@Override
-	public void draw(GuiGraphicsExtractor guiGraphics, int xOffset, int yOffset) {
+	public void draw(GuiGraphics guiGraphics, int xOffset, int yOffset) {
 		if(left) {
 			SLOT_BAR_LEFT.draw(guiGraphics, xOffset, yOffset);
 		}

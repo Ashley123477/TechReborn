@@ -24,6 +24,7 @@
 
 package techreborn.init;
 
+import java.util.Collection;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTab.TabVisibility;
@@ -58,7 +59,8 @@ public final class TabContents {
 	}
 
 	private static void replace(BuildCreativeModeTabContentsEvent event, List<ItemStack> stacks, TabVisibility visibility) {
-		event.removeIf(stack -> true, visibility);
+		Collection<ItemStack> entries = visibility == TabVisibility.PARENT_TAB_ONLY ? event.getParentEntries() : event.getSearchEntries();
+		List.copyOf(entries).forEach(stack -> event.remove(stack, visibility));
 		List<ItemStack> added = new ArrayList<>();
 		for (ItemStack stack : stacks) {
 			if (added.stream().noneMatch(other -> ItemStack.isSameItemSameComponents(other, stack))) {

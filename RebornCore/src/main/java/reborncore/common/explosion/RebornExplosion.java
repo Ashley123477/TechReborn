@@ -28,12 +28,10 @@ import org.apache.commons.lang3.time.StopWatch;
 import org.jspecify.annotations.Nullable;
 import reborncore.RebornCore;
 
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.ServerExplosion;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -41,7 +39,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * Created by modmuss50 on 12/03/2016.
  */
-public class RebornExplosion extends ServerExplosion {
+public class RebornExplosion extends Explosion {
+	private final ServerLevel world;
 	final BlockPos center;
 	final int radius;
 
@@ -49,7 +48,8 @@ public class RebornExplosion extends ServerExplosion {
 	LivingEntity livingBase;
 
 	public RebornExplosion(BlockPos center, ServerLevel world, int radius) {
-		super(world, null, null, null, center.getCenter(), radius, false, BlockInteraction.DESTROY);
+		super(world, null, center.getCenter().x, center.getCenter().y, center.getCenter().z, radius, false, BlockInteraction.DESTROY);
+		this.world = world;
 		this.center = center;
 		this.radius = radius;
 	}
@@ -64,53 +64,30 @@ public class RebornExplosion extends ServerExplosion {
 	}
 
 	@Override
-	public int explode() {
+	public void explode() {
 		StopWatch watch = new StopWatch();
 		watch.start();
-		int i = 0;
 		for (int tx = -radius; tx < radius + 1; tx++) {
 			for (int ty = -radius; ty < radius + 1; ty++) {
 				for (int tz = -radius; tz < radius + 1; tz++) {
 					if (Math.sqrt(Math.pow(tx, 2) + Math.pow(ty, 2) + Math.pow(tz, 2)) <= radius - 2) {
 						BlockPos pos = center.offset(tx, ty, tz);
-						BlockState state = level().getBlockState(pos);
+						BlockState state = world.getBlockState(pos);
 						Block block = state.getBlock();
 						if (block != Blocks.BEDROCK && !state.isAir()) {
-							block.wasExploded(level(), pos, this);
-							level().setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
-							i++;
+							block.wasExploded(world, pos, this);
+							world.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
 						}
 					}
 				}
 			}
 		}
 		RebornCore.LOGGER.info("The explosion took" + watch + " to explode");
-		return i;
 	}
 
 	@Nullable
 	@Override
 	public LivingEntity getIndirectSourceEntity() {
 		return livingBase;
-	}
-
-	@Override
-	public List<BlockPos> calculateExplodedPositions() {
-		List<BlockPos> poses = new ArrayList<>();
-		for (int tx = -radius; tx < radius + 1; tx++) {
-			for (int ty = -radius; ty < radius + 1; ty++) {
-				for (int tz = -radius; tz < radius + 1; tz++) {
-					if (Math.sqrt(Math.pow(tx, 2) + Math.pow(ty, 2) + Math.pow(tz, 2)) <= radius - 2) {
-						BlockPos pos = center.offset(tx, ty, tz);
-						BlockState state = level().getBlockState(pos);
-						Block block = state.getBlock();
-						if (block != Blocks.BEDROCK && !state.isAir()) {
-							poses.add(pos);
-						}
-					}
-				}
-			}
-		}
-		return poses;
 	}
 }

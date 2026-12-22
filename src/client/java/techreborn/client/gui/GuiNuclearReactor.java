@@ -26,7 +26,7 @@ package techreborn.client.gui;
 
 import java.util.List;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.player.Player;
 
 import reborncore.client.gui.GuiBase;
@@ -62,7 +62,7 @@ public class GuiNuclearReactor extends GuiBase<BuiltScreenHandler> {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor drawContext, int mouseX, int mouseY, float lastFrameDuration) {
+	protected void renderBg(GuiGraphics drawContext, float lastFrameDuration, int mouseX, int mouseY) {
 		// Note: we override the entire background drawing to fit the custom layout
 		// of the reactor. Draw background for the side where we generally have
 		// upgrades, but in this case we will have the energy bar and the multiblock
@@ -111,7 +111,7 @@ public class GuiNuclearReactor extends GuiBase<BuiltScreenHandler> {
 	 * Draw a locked slot indicator for unavailable reactor slots.
 	 * Shows an X mark over a grayed-out slot.
 	 */
-	private void drawLockedSlot(GuiGraphicsExtractor drawContext, int x, int y) {
+	private void drawLockedSlot(GuiGraphics drawContext, int x, int y) {
 		int absX = leftPos + x;
 		int absY = topPos + y;
 
@@ -131,7 +131,7 @@ public class GuiNuclearReactor extends GuiBase<BuiltScreenHandler> {
 	}
 
 	@Override
-	protected void extractLabels(GuiGraphicsExtractor drawContext, int mouseX, int mouseY) {
+	protected void renderLabels(GuiGraphics drawContext, int mouseX, int mouseY) {
 		// Draw title
 		drawTitle(drawContext);
 

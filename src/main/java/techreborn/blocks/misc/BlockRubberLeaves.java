@@ -25,11 +25,11 @@
 package techreborn.blocks.misc;
 
 
+import techreborn.init.TRContent;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.core.Direction;
 import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ColorParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.ParticleUtils;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
@@ -40,17 +40,15 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import techreborn.init.TRBlockSettings;
 
 public class BlockRubberLeaves extends LeavesBlock {
-	public static final MapCodec<BlockRubberLeaves> CODEC = RecordCodecBuilder.mapCodec(
-		instance -> instance.group(propertiesCodec()).apply(instance, BlockRubberLeaves::new)
-	);
+	public static final MapCodec<BlockRubberLeaves> CODEC = simpleCodec(BlockRubberLeaves::new);
 
 	public BlockRubberLeaves(String name) {
-		super(0.01F, TRBlockSettings.rubberLeaves(name));
+		this(TRBlockSettings.rubberLeaves(name));
 		((FireBlock) Blocks.FIRE).setFlammable(this, 30, 60);
 	}
 
 	public BlockRubberLeaves(BlockBehaviour.Properties settings) {
-		super(0.01F, settings);
+		super(settings);
 	}
 
 	@Override
@@ -59,8 +57,16 @@ public class BlockRubberLeaves extends LeavesBlock {
 	}
 
 	@Override
-	protected void spawnFallingLeavesParticle(Level world, BlockPos pos, RandomSource random) {
-		ColorParticleOption entityEffectParticleEffect = ColorParticleOption.create(ParticleTypes.TINTED_LEAVES, 0xff4d6148);
-		ParticleUtils.spawnParticleBelow(world, pos, random, entityEffectParticleEffect);
+	public void animateTick(BlockState state, Level world, BlockPos pos, RandomSource random) {
+		super.animateTick(state, world, pos, random);
+
+		if (random.nextFloat() >= 0.01F) {
+			return;
+		}
+
+		BlockPos below = pos.below();
+		if (!isFaceFull(world.getBlockState(below).getCollisionShape(world, below), Direction.UP)) {
+			ParticleUtils.spawnParticleBelow(world, pos, random, TRContent.RUBBER_LEAVES_PARTICLE);
+		}
 	}
 }

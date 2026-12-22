@@ -7,9 +7,9 @@
         "RRR"
     ],
     "key": {
-        "A": "techreborn:basic_machine_frame",
-        "R": "#c:ingots/refined_iron",
-        "C": "techreborn:electronic_circuit"
+        "A": { "item": "techreborn:basic_machine_frame" },
+        "R": { "tag": "c:ingots/refined_iron" },
+        "C": { "item": "techreborn:electronic_circuit" }
     },
     "result": {
         "id": "techreborn:basic_machine_casing",

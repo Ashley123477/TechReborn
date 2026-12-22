@@ -24,6 +24,7 @@
 
 package techreborn.blockentity.machine.tier1;
 
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import reborncore.api.IToolDrop;
 import reborncore.common.blockentity.MachineBaseBlockEntity;
@@ -40,7 +41,6 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Vec3i;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -49,9 +49,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 
 public class ElevatorBlockEntity extends PowerAcceptorBlockEntity implements IToolDrop, BuiltScreenHandlerProvider {
 
@@ -102,8 +100,8 @@ public class ElevatorBlockEntity extends PowerAcceptorBlockEntity implements ITo
 			if (!TechRebornConfig.allowElevatingThroughBlocks && !isAirOrElevator(upPos)) {
 				return Optional.empty();
 			}
-		} while (upPos.getY() <= getLevel().getMaxY() && !isValidTarget(upPos));
-		if (upPos.getY() < getLevel().getMaxY() || isValidTarget(upPos)) {
+		} while (upPos.getY() < getLevel().getMaxBuildHeight() && !isValidTarget(upPos));
+		if (upPos.getY() < getLevel().getMaxBuildHeight() - 1 || isValidTarget(upPos)) {
 			return Optional.of(upPos);
 		}
 		return Optional.empty();
@@ -119,8 +117,8 @@ public class ElevatorBlockEntity extends PowerAcceptorBlockEntity implements ITo
 			if (!TechRebornConfig.allowElevatingThroughBlocks && !isAirOrElevator(downPos)) {
 				return Optional.empty();
 			}
-		} while (downPos.getY() >= getLevel().getMinY() && !isValidTarget(downPos));
-		if (downPos.getY() > getLevel().getMinY() || isValidTarget(downPos)) {
+		} while (downPos.getY() >= getLevel().getMinBuildHeight() && !isValidTarget(downPos));
+		if (downPos.getY() > getLevel().getMinBuildHeight() || isValidTarget(downPos)) {
 			return Optional.of(downPos);
 		}
 		return Optional.empty();
@@ -145,14 +143,7 @@ public class ElevatorBlockEntity extends PowerAcceptorBlockEntity implements ITo
 			return false;
 		}
 		playTeleportSoundAt(getBlockPos());
-		player.teleport(new TeleportTransition(
-			(ServerLevel)getLevel(),
-			Vec3.atBottomCenterOf(new Vec3i(targetPos.getX(), targetPos.getY(), targetPos.getZ())),
-			Vec3.ZERO,
-			player.getYRot(),
-			player.getXRot(),
-			TeleportTransition.DO_NOTHING
-		));
+		player.teleportTo((ServerLevel) getLevel(), targetPos.getX() + 0.5D, targetPos.getY(), targetPos.getZ() + 0.5D, Set.of(), player.getYRot(), player.getXRot());
 
 		useEnergy(energy);
 		playTeleportSoundAt(targetPos);

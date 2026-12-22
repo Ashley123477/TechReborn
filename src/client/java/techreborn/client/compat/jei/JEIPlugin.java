@@ -30,12 +30,10 @@ import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.helpers.IJeiHelpers;
 import mezz.jei.api.registration.*;
 import mezz.jei.api.runtime.IJeiRuntime;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.crafting.RecipeMap;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.crafting.RecipeManager;
 import reborncore.client.gui.GuiBase;
 import techreborn.client.compat.jei.gui.handler.GuiBaseExtraAreaHandler;
 import techreborn.client.compat.jei.gui.render.RecipeClickAreaRenderable;
@@ -48,27 +46,19 @@ import techreborn.init.ModRecipes;
 import techreborn.init.TRContent;
 import techreborn.recipe.recipes.*;
 
-import java.util.List;
 import java.util.stream.IntStream;
 
 import static techreborn.client.compat.jei.JEIRecipeTypes.*;
 
 @JeiPlugin
 public class JEIPlugin implements IModPlugin {
-	public static final Identifier UID = Identifier.parse("techreborn:techreborn");
-
-	public static RecipeMap recipeMap = RecipeMap.EMPTY;
+	public static final ResourceLocation UID = ResourceLocation.parse("techreborn:techreborn");
 
 	public static IJeiHelpers jeiHelpers;
 	public static IJeiRuntime jeiRuntime;
 
-	public JEIPlugin() {
-		// needs the recipes first
-		NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, RecipesReceivedEvent.class, event -> recipeMap = event.getRecipeMap());
-	}
-
 	@Override
-	public Identifier getPluginUid() {
+	public ResourceLocation getPluginUid() {
 		return UID;
 	}
 
@@ -138,32 +128,34 @@ public class JEIPlugin implements IModPlugin {
 
 	@Override
 	public void registerRecipes(IRecipeRegistration registration) {
-		registration.addRecipes(ALLOY_SMELTER, List.copyOf(recipeMap.byType(ModRecipes.ALLOY_SMELTER)));
-		registration.addRecipes(ASSEMBLING_MACHINE, List.copyOf(recipeMap.byType(ModRecipes.ASSEMBLING_MACHINE)));
-		registration.addRecipes(BLAST_FURNACE, List.copyOf(recipeMap.byType(ModRecipes.BLAST_FURNACE)));
-		registration.addRecipes(CENTRIFUGE, List.copyOf(recipeMap.byType(ModRecipes.CENTRIFUGE)));
-		registration.addRecipes(CHEMICAL_REACTOR, List.copyOf(recipeMap.byType(ModRecipes.CHEMICAL_REACTOR)));
-		registration.addRecipes(COMPRESSOR, List.copyOf(recipeMap.byType(ModRecipes.COMPRESSOR)));
-		registration.addRecipes(DISTILLATION_TOWER, List.copyOf(recipeMap.byType(ModRecipes.DISTILLATION_TOWER)));
-		registration.addRecipes(EXTRACTOR, List.copyOf(recipeMap.byType(ModRecipes.EXTRACTOR)));
-		registration.addRecipes(FLUID_REPLICATOR, List.copyOf(recipeMap.byType(ModRecipes.FLUID_REPLICATOR)));
-		registration.addRecipes(FUSION_REACTOR, List.copyOf(recipeMap.byType(ModRecipes.FUSION_REACTOR)));
-		registration.addRecipes(GRINDER, List.copyOf(recipeMap.byType(ModRecipes.GRINDER)));
-		registration.addRecipes(IMPLOSION_COMPRESSOR, List.copyOf(recipeMap.byType(ModRecipes.IMPLOSION_COMPRESSOR)));
-		registration.addRecipes(INDUSTRIAL_ELECTROLYZER, List.copyOf(recipeMap.byType(ModRecipes.INDUSTRIAL_ELECTROLYZER)));
-		registration.addRecipes(INDUSTRIAL_GRINDER, List.copyOf(recipeMap.byType(ModRecipes.INDUSTRIAL_GRINDER)));
-		registration.addRecipes(INDUSTRIAL_SAWMILL, List.copyOf(recipeMap.byType(ModRecipes.INDUSTRIAL_SAWMILL)));
-		registration.addRecipes(ROLLING_MACHINE, List.copyOf(recipeMap.byType(ModRecipes.ROLLING_MACHINE)));
-		registration.addRecipes(SCRAPBOX, List.copyOf(recipeMap.byType(ModRecipes.SCRAPBOX)));
-		registration.addRecipes(SOLID_CANNING_MACHINE, List.copyOf(recipeMap.byType(ModRecipes.SOLID_CANNING_MACHINE)));
-		registration.addRecipes(VACUUM_FREEZER, List.copyOf(recipeMap.byType(ModRecipes.VACUUM_FREEZER)));
-		registration.addRecipes(WIRE_MILL, List.copyOf(recipeMap.byType(ModRecipes.WIRE_MILL)));
+		final RecipeManager recipes = Minecraft.getInstance().level.getRecipeManager();
 
-		registration.addRecipes(THERMAL_GENERATOR, List.copyOf(recipeMap.byType(ModRecipes.THERMAL_GENERATOR)));
-		registration.addRecipes(GAS_GENERATOR, List.copyOf(recipeMap.byType(ModRecipes.GAS_GENERATOR)));
-		registration.addRecipes(DIESEL_GENERATOR, List.copyOf(recipeMap.byType(ModRecipes.DIESEL_GENERATOR)));
-		registration.addRecipes(SEMI_FLUID_GENERATOR, List.copyOf(recipeMap.byType(ModRecipes.SEMI_FLUID_GENERATOR)));
-		registration.addRecipes(PLASMA_GENERATOR, List.copyOf(recipeMap.byType(ModRecipes.PLASMA_GENERATOR)));
+		registration.addRecipes(ALLOY_SMELTER, recipes.getAllRecipesFor(ModRecipes.ALLOY_SMELTER));
+		registration.addRecipes(ASSEMBLING_MACHINE, recipes.getAllRecipesFor(ModRecipes.ASSEMBLING_MACHINE));
+		registration.addRecipes(BLAST_FURNACE, recipes.getAllRecipesFor(ModRecipes.BLAST_FURNACE));
+		registration.addRecipes(CENTRIFUGE, recipes.getAllRecipesFor(ModRecipes.CENTRIFUGE));
+		registration.addRecipes(CHEMICAL_REACTOR, recipes.getAllRecipesFor(ModRecipes.CHEMICAL_REACTOR));
+		registration.addRecipes(COMPRESSOR, recipes.getAllRecipesFor(ModRecipes.COMPRESSOR));
+		registration.addRecipes(DISTILLATION_TOWER, recipes.getAllRecipesFor(ModRecipes.DISTILLATION_TOWER));
+		registration.addRecipes(EXTRACTOR, recipes.getAllRecipesFor(ModRecipes.EXTRACTOR));
+		registration.addRecipes(FLUID_REPLICATOR, recipes.getAllRecipesFor(ModRecipes.FLUID_REPLICATOR));
+		registration.addRecipes(FUSION_REACTOR, recipes.getAllRecipesFor(ModRecipes.FUSION_REACTOR));
+		registration.addRecipes(GRINDER, recipes.getAllRecipesFor(ModRecipes.GRINDER));
+		registration.addRecipes(IMPLOSION_COMPRESSOR, recipes.getAllRecipesFor(ModRecipes.IMPLOSION_COMPRESSOR));
+		registration.addRecipes(INDUSTRIAL_ELECTROLYZER, recipes.getAllRecipesFor(ModRecipes.INDUSTRIAL_ELECTROLYZER));
+		registration.addRecipes(INDUSTRIAL_GRINDER, recipes.getAllRecipesFor(ModRecipes.INDUSTRIAL_GRINDER));
+		registration.addRecipes(INDUSTRIAL_SAWMILL, recipes.getAllRecipesFor(ModRecipes.INDUSTRIAL_SAWMILL));
+		registration.addRecipes(ROLLING_MACHINE, recipes.getAllRecipesFor(ModRecipes.ROLLING_MACHINE));
+		registration.addRecipes(SCRAPBOX, recipes.getAllRecipesFor(ModRecipes.SCRAPBOX));
+		registration.addRecipes(SOLID_CANNING_MACHINE, recipes.getAllRecipesFor(ModRecipes.SOLID_CANNING_MACHINE));
+		registration.addRecipes(VACUUM_FREEZER, recipes.getAllRecipesFor(ModRecipes.VACUUM_FREEZER));
+		registration.addRecipes(WIRE_MILL, recipes.getAllRecipesFor(ModRecipes.WIRE_MILL));
+
+		registration.addRecipes(THERMAL_GENERATOR, recipes.getAllRecipesFor(ModRecipes.THERMAL_GENERATOR));
+		registration.addRecipes(GAS_GENERATOR, recipes.getAllRecipesFor(ModRecipes.GAS_GENERATOR));
+		registration.addRecipes(DIESEL_GENERATOR, recipes.getAllRecipesFor(ModRecipes.DIESEL_GENERATOR));
+		registration.addRecipes(SEMI_FLUID_GENERATOR, recipes.getAllRecipesFor(ModRecipes.SEMI_FLUID_GENERATOR));
+		registration.addRecipes(PLASMA_GENERATOR, recipes.getAllRecipesFor(ModRecipes.PLASMA_GENERATOR));
 	}
 
 	@Override
@@ -174,47 +166,47 @@ public class JEIPlugin implements IModPlugin {
 
 	@Override
 	public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
-		registration.addCraftingStation(ALLOY_SMELTER, TRContent.Machine.IRON_ALLOY_FURNACE);
-		registration.addCraftingStation(RecipeTypes.SMELTING_FUEL, TRContent.Machine.IRON_ALLOY_FURNACE);
-		registration.addCraftingStation(ALLOY_SMELTER, TRContent.Machine.ALLOY_SMELTER);
-		registration.addCraftingStation(ASSEMBLING_MACHINE, TRContent.Machine.ASSEMBLY_MACHINE);
-		registration.addCraftingStation(BLAST_FURNACE, TRContent.Machine.INDUSTRIAL_BLAST_FURNACE);
-		registration.addCraftingStation(CENTRIFUGE, TRContent.Machine.INDUSTRIAL_CENTRIFUGE);
-		registration.addCraftingStation(CHEMICAL_REACTOR, TRContent.Machine.CHEMICAL_REACTOR);
-		registration.addCraftingStation(COMPRESSOR, TRContent.Machine.COMPRESSOR);
-		registration.addCraftingStation(DISTILLATION_TOWER, TRContent.Machine.DISTILLATION_TOWER);
-		registration.addCraftingStation(EXTRACTOR, TRContent.Machine.EXTRACTOR);
-		registration.addCraftingStation(FLUID_REPLICATOR, TRContent.Machine.FLUID_REPLICATOR);
-		registration.addCraftingStation(FUSION_REACTOR, TRContent.Machine.FUSION_CONTROL_COMPUTER);
-		registration.addCraftingStation(GRINDER, TRContent.Machine.GRINDER);
-		registration.addCraftingStation(IMPLOSION_COMPRESSOR, TRContent.Machine.IMPLOSION_COMPRESSOR);
-		registration.addCraftingStation(INDUSTRIAL_ELECTROLYZER, TRContent.Machine.INDUSTRIAL_ELECTROLYZER);
-		registration.addCraftingStation(INDUSTRIAL_GRINDER, TRContent.Machine.INDUSTRIAL_GRINDER);
-		registration.addCraftingStation(INDUSTRIAL_SAWMILL, TRContent.Machine.INDUSTRIAL_SAWMILL);
-		registration.addCraftingStation(ROLLING_MACHINE, TRContent.Machine.ROLLING_MACHINE);
-		registration.addCraftingStation(SCRAPBOX, TRContent.SCRAP_BOX);
-		registration.addCraftingStation(SCRAPBOX, TRContent.Machine.SCRAPBOXINATOR);
-		registration.addCraftingStation(SOLID_CANNING_MACHINE, TRContent.Machine.SOLID_CANNING_MACHINE);
-		registration.addCraftingStation(VACUUM_FREEZER, TRContent.Machine.VACUUM_FREEZER);
-		registration.addCraftingStation(WIRE_MILL, TRContent.Machine.WIRE_MILL);
+		registration.addRecipeCatalyst(TRContent.Machine.IRON_ALLOY_FURNACE, ALLOY_SMELTER);
+		registration.addRecipeCatalyst(TRContent.Machine.IRON_ALLOY_FURNACE, RecipeTypes.FUELING);
+		registration.addRecipeCatalyst(TRContent.Machine.ALLOY_SMELTER, ALLOY_SMELTER);
+		registration.addRecipeCatalyst(TRContent.Machine.ASSEMBLY_MACHINE, ASSEMBLING_MACHINE);
+		registration.addRecipeCatalyst(TRContent.Machine.INDUSTRIAL_BLAST_FURNACE, BLAST_FURNACE);
+		registration.addRecipeCatalyst(TRContent.Machine.INDUSTRIAL_CENTRIFUGE, CENTRIFUGE);
+		registration.addRecipeCatalyst(TRContent.Machine.CHEMICAL_REACTOR, CHEMICAL_REACTOR);
+		registration.addRecipeCatalyst(TRContent.Machine.COMPRESSOR, COMPRESSOR);
+		registration.addRecipeCatalyst(TRContent.Machine.DISTILLATION_TOWER, DISTILLATION_TOWER);
+		registration.addRecipeCatalyst(TRContent.Machine.EXTRACTOR, EXTRACTOR);
+		registration.addRecipeCatalyst(TRContent.Machine.FLUID_REPLICATOR, FLUID_REPLICATOR);
+		registration.addRecipeCatalyst(TRContent.Machine.FUSION_CONTROL_COMPUTER, FUSION_REACTOR);
+		registration.addRecipeCatalyst(TRContent.Machine.GRINDER, GRINDER);
+		registration.addRecipeCatalyst(TRContent.Machine.IMPLOSION_COMPRESSOR, IMPLOSION_COMPRESSOR);
+		registration.addRecipeCatalyst(TRContent.Machine.INDUSTRIAL_ELECTROLYZER, INDUSTRIAL_ELECTROLYZER);
+		registration.addRecipeCatalyst(TRContent.Machine.INDUSTRIAL_GRINDER, INDUSTRIAL_GRINDER);
+		registration.addRecipeCatalyst(TRContent.Machine.INDUSTRIAL_SAWMILL, INDUSTRIAL_SAWMILL);
+		registration.addRecipeCatalyst(TRContent.Machine.ROLLING_MACHINE, ROLLING_MACHINE);
+		registration.addRecipeCatalyst(TRContent.SCRAP_BOX, SCRAPBOX);
+		registration.addRecipeCatalyst(TRContent.Machine.SCRAPBOXINATOR, SCRAPBOX);
+		registration.addRecipeCatalyst(TRContent.Machine.SOLID_CANNING_MACHINE, SOLID_CANNING_MACHINE);
+		registration.addRecipeCatalyst(TRContent.Machine.VACUUM_FREEZER, VACUUM_FREEZER);
+		registration.addRecipeCatalyst(TRContent.Machine.WIRE_MILL, WIRE_MILL);
 
-		registration.addCraftingStation(THERMAL_GENERATOR, TRContent.Machine.THERMAL_GENERATOR);
-		registration.addCraftingStation(GAS_GENERATOR, TRContent.Machine.GAS_TURBINE);
-		registration.addCraftingStation(DIESEL_GENERATOR, TRContent.Machine.DIESEL_GENERATOR);
-		registration.addCraftingStation(SEMI_FLUID_GENERATOR, TRContent.Machine.SEMI_FLUID_GENERATOR);
-		registration.addCraftingStation(PLASMA_GENERATOR, TRContent.Machine.PLASMA_GENERATOR);
+		registration.addRecipeCatalyst(TRContent.Machine.THERMAL_GENERATOR, THERMAL_GENERATOR);
+		registration.addRecipeCatalyst(TRContent.Machine.GAS_TURBINE, GAS_GENERATOR);
+		registration.addRecipeCatalyst(TRContent.Machine.DIESEL_GENERATOR, DIESEL_GENERATOR);
+		registration.addRecipeCatalyst(TRContent.Machine.SEMI_FLUID_GENERATOR, SEMI_FLUID_GENERATOR);
+		registration.addRecipeCatalyst(TRContent.Machine.PLASMA_GENERATOR, PLASMA_GENERATOR);
 
-		registration.addCraftingStation(RecipeTypes.CRAFTING, TRContent.Machine.AUTO_CRAFTING_TABLE);
-		registration.addCraftingStation(RecipeTypes.SMELTING, TRContent.Machine.IRON_FURNACE);
-		registration.addCraftingStation(RecipeTypes.SMELTING_FUEL, TRContent.Machine.IRON_FURNACE);
-		registration.addCraftingStation(RecipeTypes.SMELTING, TRContent.Machine.ELECTRIC_FURNACE);
+		registration.addRecipeCatalyst(TRContent.Machine.AUTO_CRAFTING_TABLE, RecipeTypes.CRAFTING);
+		registration.addRecipeCatalyst(TRContent.Machine.IRON_FURNACE, RecipeTypes.SMELTING);
+		registration.addRecipeCatalyst(TRContent.Machine.IRON_FURNACE, RecipeTypes.FUELING);
+		registration.addRecipeCatalyst(TRContent.Machine.ELECTRIC_FURNACE, RecipeTypes.SMELTING);
 
-		registration.addCraftingStation(RecipeTypes.SMELTING_FUEL, TRContent.Machine.SOLID_FUEL_GENERATOR);
+		registration.addRecipeCatalyst(TRContent.Machine.SOLID_FUEL_GENERATOR, RecipeTypes.FUELING);
 	}
 
 	@Override
 	public void registerGuiHandlers(IGuiHandlerRegistration registration) {
-		registration.addRecipeClickArea(GuiAlloyFurnace.class, 158, 5, 12, 12, ALLOY_SMELTER, RecipeTypes.SMELTING_FUEL);
+		registration.addRecipeClickArea(GuiAlloyFurnace.class, 158, 5, 12, 12, ALLOY_SMELTER, RecipeTypes.FUELING);
 		registration.addRecipeClickArea(GuiAlloySmelter.class, 158, 5, 12, 12, ALLOY_SMELTER);
 		registration.addRecipeClickArea(GuiAssemblingMachine.class, 158, 5, 12, 12, ASSEMBLING_MACHINE);
 		registration.addRecipeClickArea(GuiBlastFurnace.class, 158, 5, 12, 12, BLAST_FURNACE);
@@ -243,10 +235,10 @@ public class JEIPlugin implements IModPlugin {
 		registration.addRecipeClickArea(GuiPlasmaGenerator.class, 158, 5, 12, 12, PLASMA_GENERATOR);
 
 		registration.addRecipeClickArea(GuiAutoCrafting.class, 158, 18, 12, 12, RecipeTypes.CRAFTING);
-		registration.addRecipeClickArea(GuiIronFurnace.class, 158, 5, 12, 12, RecipeTypes.SMELTING, RecipeTypes.SMELTING_FUEL);
+		registration.addRecipeClickArea(GuiIronFurnace.class, 158, 5, 12, 12, RecipeTypes.SMELTING, RecipeTypes.FUELING);
 		registration.addRecipeClickArea(GuiElectricFurnace.class, 158, 5, 12, 12, RecipeTypes.SMELTING);
 
-		registration.addRecipeClickArea(GuiGenerator.class, 158, 5, 12, 12, RecipeTypes.SMELTING_FUEL);
+		registration.addRecipeClickArea(GuiGenerator.class, 158, 5, 12, 12, RecipeTypes.FUELING);
 
 		registration.addGenericGuiContainerHandler(GuiBase.class, new GuiBaseExtraAreaHandler());
 

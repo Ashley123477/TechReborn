@@ -24,6 +24,7 @@
 
 package techreborn.blockentity.generator.basic;
 
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -34,8 +35,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 import org.jspecify.annotations.Nullable;
 import reborncore.api.IToolDrop;
 import reborncore.api.blockentity.InventoryProvider;
@@ -68,7 +69,7 @@ public class SolidFuelGeneratorBlockEntity extends PowerAcceptorBlockEntity impl
 		if (stack.isEmpty()) {
 			return 0;
 		}
-		return world.fuelValues().burnDuration(stack) / 4;
+		return stack.getBurnTime(RecipeType.SMELTING) / 4;
 	}
 
 	private void updateState() {
@@ -146,15 +147,15 @@ public class SolidFuelGeneratorBlockEntity extends PowerAcceptorBlockEntity impl
 	}
 
 	@Override
-	public void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
-		burnTime = view.getIntOr("BurnTime", 0);
-		totalBurnTime = view.getIntOr("TotalBurnTime", 0);
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
+		burnTime = view.getInt("BurnTime");
+		totalBurnTime = view.getInt("TotalBurnTime");
 	}
 
 	@Override
-	public void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
 		view.putInt("BurnTime", burnTime);
 		view.putInt("TotalBurnTime", totalBurnTime);
 	}

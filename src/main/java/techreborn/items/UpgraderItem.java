@@ -31,11 +31,9 @@ import techreborn.init.TRContent.StorageUnit;
 import techreborn.init.TRContent.TankUnit;
 import techreborn.init.TRItemSettings;
 
-import static techreborn.TechReborn.LOGGER;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -43,7 +41,6 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.TagValueInput;
 
 public class UpgraderItem extends Item {
 
@@ -84,18 +81,19 @@ public class UpgraderItem extends Item {
 		CompoundTag data = oldBlockEntity.saveWithoutMetadata(world.registryAccess());
 		data.putString("unitType", newType);
 
-		try (ProblemReporter.ScopedCollector logging = new ProblemReporter.ScopedCollector(() -> "UpgraderItem", LOGGER)) {
-			// empty storage to prevent item spill
-			oldBlockEntity.loadWithComponents(TagValueInput.create(logging, world.registryAccess(), new CompoundTag()));
+		// empty storage to prevent item spill
+		oldBlockEntity.loadWithComponents(new CompoundTag(), world.registryAccess());
+		// loading an empty tag doesn't clear the slots
+		((MachineBaseBlockEntity) oldBlockEntity).clearContent();
+		((MachineBaseBlockEntity) oldBlockEntity).getUpgradeInventory().clearContent();
 
-			world.setBlockAndUpdate(blockPos, newBlockState);
+		world.setBlockAndUpdate(blockPos, newBlockState);
 
-			// restore content and set a new storage type
-			BlockEntity newBlockEntity = world.getBlockEntity(blockPos);
-			if (newBlockEntity != null){
-				newBlockEntity.loadWithComponents(TagValueInput.create(logging, world.registryAccess(), data));
-				((MachineBaseBlockEntity) newBlockEntity).syncWithAll();
-			}
+		// restore content and set a new storage type
+		BlockEntity newBlockEntity = world.getBlockEntity(blockPos);
+		if (newBlockEntity != null){
+			newBlockEntity.loadWithComponents(data, world.registryAccess());
+			((MachineBaseBlockEntity) newBlockEntity).syncWithAll();
 		}
 
 		ItemStack stack = context.getItemInHand();

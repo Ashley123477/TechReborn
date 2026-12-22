@@ -7,8 +7,8 @@
         "IFI"
     ],
     "key": {
-        "F": "minecraft:furnace",
-        "I": "minecraft:iron_ingot"
+        "F": { "item": "minecraft:furnace" },
+        "I": { "item": "minecraft:iron_ingot" }
     },
     "result": {
         "id": "techreborn:iron_furnace"

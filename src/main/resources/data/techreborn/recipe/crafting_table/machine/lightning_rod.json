@@ -6,8 +6,8 @@
         "CAC"
     ],
     "key": {
-        "A": "techreborn:advanced_machine_casing",
-        "C": "techreborn:energy_flow_chip"
+        "A": { "item": "techreborn:advanced_machine_casing" },
+        "C": { "item": "techreborn:energy_flow_chip" }
     },
     "result": {
         "id": "techreborn:lightning_rod"

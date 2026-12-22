@@ -27,7 +27,6 @@ package techreborn.recipe.recipes;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import reborncore.common.crafting.RebornRecipe;
-import reborncore.common.crafting.RebornRecipeDisplay;
 import reborncore.common.crafting.SizedIngredient;
 import techreborn.init.ModRecipes;
 import techreborn.init.TRContent;
@@ -42,10 +41,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.display.RecipeDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.level.material.Fluid;
 
 public record FluidGeneratorRecipe(RecipeType<? extends FluidGeneratorRecipe> type, int power, Fluid fluid) implements RebornRecipe {
@@ -69,7 +65,7 @@ public record FluidGeneratorRecipe(RecipeType<? extends FluidGeneratorRecipe> ty
 	}
 
 	@Override
-	public List<ItemStackTemplate> outputs() {
+	public List<ItemStack> outputs() {
 		return List.of();
 	}
 
@@ -79,7 +75,7 @@ public record FluidGeneratorRecipe(RecipeType<? extends FluidGeneratorRecipe> ty
 	}
 
 	@Override
-	public List<RecipeDisplay> display() {
+	public ItemStack getToastSymbol() {
 		final RecipeType<?> type = getType();
 		ItemStack stack = null;
 
@@ -95,10 +91,10 @@ public record FluidGeneratorRecipe(RecipeType<? extends FluidGeneratorRecipe> ty
 			stack = new ItemStack(TRContent.Machine.PLASMA_GENERATOR);
 		}
 		if (stack != null) {
-			return List.of(new RebornRecipeDisplay(new SlotDisplay.ItemStackSlotDisplay(ItemStackTemplate.fromNonEmptyStack(stack))));
+			return stack;
 		}
 
-		return RebornRecipe.super.display();
+		return RebornRecipe.super.getToastSymbol();
 	}
 
 	public Fluid getFluid() {

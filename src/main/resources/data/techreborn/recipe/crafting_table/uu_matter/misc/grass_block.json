@@ -5,7 +5,7 @@
         "  U"
     ],
     "key": {
-        "U": "techreborn:uu_matter"
+        "U": { "item": "techreborn:uu_matter" }
     },
     "result": {
         "id": "minecraft:grass_block",

@@ -28,9 +28,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.Nullable;
 import reborncore.common.powerSystem.RcEnergyTier;
@@ -68,13 +67,13 @@ public class InterdimensionalSUBlockEntity extends EnergyStorageBlockEntity impl
 		EnergyStorage globalStorage = IDSUManager.getPlayer(level.getServer(), ownerUdid).getStorage();
 		return new DelegatingEnergyStorage(globalStorage, null) {
 			@Override
-			public long insert(long maxAmount, TransactionContext transaction) {
-				return backingStorage.insert(Math.min(maxAmount, getMaxInput(side)), transaction);
+			public long insert(long maxAmount, boolean simulate) {
+				return backingStorage.insert(Math.min(maxAmount, getMaxInput(side)), simulate);
 			}
 
 			@Override
-			public long extract(long maxAmount, TransactionContext transaction) {
-				return backingStorage.extract(Math.min(maxAmount, getMaxOutput(side)), transaction);
+			public long extract(long maxAmount, boolean simulate) {
+				return backingStorage.extract(Math.min(maxAmount, getMaxOutput(side)), simulate);
 			}
 		};
 	}
@@ -124,14 +123,14 @@ public class InterdimensionalSUBlockEntity extends EnergyStorageBlockEntity impl
 	}
 
 	@Override
-	public void loadAdditional(ValueInput view) {
-		super.loadAdditional(view);
-		this.ownerUdid = view.getStringOr("ownerUdid", null);
+	public void loadAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.loadAdditional(view, registries);
+		this.ownerUdid = view.contains("ownerUdid") ? view.getString("ownerUdid") : null;
 	}
 
 	@Override
-	public void saveAdditional(ValueOutput view) {
-		super.saveAdditional(view);
+	public void saveAdditional(CompoundTag view, HolderLookup.Provider registries) {
+		super.saveAdditional(view, registries);
 		if (ownerUdid == null || StringUtils.isEmpty(ownerUdid)) {
 			return;
 		}

@@ -24,15 +24,15 @@
 
 package reborncore.client.gui.config;
 
+import net.minecraft.client.gui.screens.Screen;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import reborncore.client.ClientChatUtils;
@@ -69,7 +69,7 @@ public class SlotConfigGui extends GuiTab {
 
 	@Override
 	public ItemStack stack() {
-		return GuiBase.wrenchStack.create();
+		return GuiBase.wrenchStack.copy();
 	}
 
 	@Override
@@ -103,7 +103,7 @@ public class SlotConfigGui extends GuiTab {
 	}
 
 	@Override
-	public void draw(GuiGraphicsExtractor drawContext, int x, int y) {
+	public void draw(GuiGraphics drawContext, int x, int y) {
 		BuiltScreenHandler container = guiBase.builtScreenHandler;
 		for (Slot slot : container.slots) {
 			if (guiBase.be != slot.container) {
@@ -148,12 +148,11 @@ public class SlotConfigGui extends GuiTab {
 	}
 
 	@Override
-	public boolean keyPress(KeyEvent key) {
-		int keyCode = key.key();
-		if (key.hasControlDown() && keyCode == GLFW.GLFW_KEY_C) {
+	public boolean keyPress(int keyCode, int scanCode, int modifiers) {
+		if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_C) {
 			copyToClipboard();
 			return true;
-		} else if (key.hasControlDown() && keyCode == GLFW.GLFW_KEY_V) {
+		} else if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_V) {
 			pasteFromClipboard();
 			return true;
 		} else if (keyCode == GLFW.GLFW_KEY_ESCAPE && selectedSlot != null) {
@@ -190,7 +189,7 @@ public class SlotConfigGui extends GuiTab {
 		String json = client.keyboardHandler.getClipboard();
 		try {
 			machine.getSlotConfiguration().readJson(json, machine.getClass().getCanonicalName(), client.level.registryAccess());
-			ClientPacketDistributor.sendToServer(new SlotConfigSavePayload(machine.getBlockPos(), machine.getSlotConfiguration()));
+			PacketDistributor.sendToServer(new SlotConfigSavePayload(machine.getBlockPos(), machine.getSlotConfiguration()));
 			ClientChatUtils.addHudMessage(Component.literal("Slot configuration loaded from clipboard"));
 		} catch (UnsupportedOperationException e) {
 			ClientChatUtils.addHudMessage(Component.literal(e.getMessage()));

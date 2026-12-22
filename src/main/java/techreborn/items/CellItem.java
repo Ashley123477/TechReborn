@@ -24,18 +24,18 @@
 
 package techreborn.items;
 
+import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -53,10 +53,6 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.transfer.ItemAccessResourceHandler;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.item.ItemResource;
 import org.jspecify.annotations.Nullable;
 import reborncore.common.fluid.FluidUtils;
 import reborncore.common.fluid.container.ItemFluidInfo;
@@ -86,9 +82,9 @@ public class CellItem extends Item implements ItemFluidInfo {
 		world.playSound(playerEntity, blockPos, soundEvent, SoundSource.BLOCKS, 1.0F, 1.0F);
 	}
 
-	private void insertOrDropStack(Player playerEntity, ServerLevel world, ItemStack stack) {
+	private void insertOrDropStack(Player playerEntity, ItemStack stack) {
 		if (!playerEntity.getInventory().add(stack)) {
-			playerEntity.spawnAtLocation(world, stack);
+			playerEntity.spawnAtLocation(stack);
 		}
 	}
 
@@ -104,7 +100,7 @@ public class CellItem extends Item implements ItemFluidInfo {
 			return hitResult != null && this.placeFluid(player, world, hitResult.getBlockPos().relative(hitResult.getDirection()), null, filledCell);
 		} else {
 			@SuppressWarnings("deprecation")
-			boolean evaporates = world.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos) && fluid.is(FluidTags.WATER);
+			boolean evaporates = world.dimensionType().ultraWarm() && fluid.is(FluidTags.WATER);
 			if (evaporates) {
 				int i = pos.getX();
 				int j = pos.getY();
@@ -139,33 +135,33 @@ public class CellItem extends Item implements ItemFluidInfo {
 	}
 
 	@Override
-	public InteractionResult use(Level world, Player player, InteractionHand hand) {
+	public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
 
 		BlockHitResult hitResult = getPlayerPOVHitResult(world, player, fluid == Fluids.EMPTY ? ClipContext.Fluid.SOURCE_ONLY : ClipContext.Fluid.NONE);
 		if (hitResult.getType() == HitResult.Type.MISS || !(fluid instanceof FlowingFluid || Fluids.EMPTY == fluid)) {
-			return InteractionResult.PASS;
+			return InteractionResultHolder.pass(stack);
 		}
 		if (hitResult.getType() != HitResult.Type.BLOCK) {
-			return InteractionResult.PASS;
+			return InteractionResultHolder.pass(stack);
 		}
 
 		BlockPos hitPos = hitResult.getBlockPos();
 		if (!world.mayInteract(player, hitPos)) {
-			return InteractionResult.FAIL;
+			return InteractionResultHolder.fail(stack);
 		}
 
 		Direction side = hitResult.getDirection();
 		BlockPos placePos = hitPos.relative(side);
 		if (!player.mayUseItemAt(placePos, side, stack)) {
-			return InteractionResult.FAIL;
+			return InteractionResultHolder.fail(stack);
 		}
 
 		BlockState hitState = world.getBlockState(hitPos);
 
 		if (fluid == Fluids.EMPTY) {
 			if (!(hitState.getBlock() instanceof BucketPickup fluidDrainable)) {
-				return InteractionResult.FAIL;
+				return InteractionResultHolder.fail(stack);
 			}
 			ItemStack itemStack = fluidDrainable.pickupBlock(player, world, hitPos, hitState);
 			if (!itemStack.isEmpty() && itemStack.getItem() instanceof ItemFluidInfo) {
@@ -174,33 +170,29 @@ public class CellItem extends Item implements ItemFluidInfo {
 				world.gameEvent(player, GameEvent.FLUID_PICKUP, hitPos);
 				ItemStack filledCell = TRContent.Cells.getCellByFluid(drainFluid).getStack();
 				ItemStack resultStack = ItemUtils.createFilledResult(stack, player, filledCell, false);
-				if (resultStack == stack) {
-					return InteractionResult.SUCCESS;
-				} else {
-					return InteractionResult.SUCCESS.heldItemTransformedTo(resultStack);
-				}
+				return InteractionResultHolder.sidedSuccess(resultStack, world.isClientSide());
 			}
 		} else {
 			placePos = hitState.getBlock() instanceof LiquidBlockContainer ? hitPos : placePos;
 			if (this.placeFluid(player, world, placePos, hitResult, stack)) {
 				if (player.getAbilities().instabuild) {
-					return InteractionResult.SUCCESS;
+					return InteractionResultHolder.sidedSuccess(stack, world.isClientSide());
 				}
 
 				if (stack.getCount() == 1) {
-					return InteractionResult.SUCCESS.heldItemTransformedTo(getEmpty());
+					return InteractionResultHolder.sidedSuccess(getEmpty(), world.isClientSide());
 				} else {
 					stack.shrink(1);
 					if (!world.isClientSide()) {
-						insertOrDropStack(player, (ServerLevel) world, getEmpty());
+						insertOrDropStack(player, getEmpty());
 					}
 
-					return InteractionResult.SUCCESS;
+					return InteractionResultHolder.sidedSuccess(stack, world.isClientSide());
 				}
 			}
 		}
 
-		return InteractionResult.FAIL;
+		return InteractionResultHolder.fail(stack);
 	}
 
 	// ItemFluidInfo
@@ -219,38 +211,81 @@ public class CellItem extends Item implements ItemFluidInfo {
 		return fluid;
 	}
 
-	public static class CellStorage extends ItemAccessResourceHandler<FluidResource> {
-		public CellStorage(ItemAccess access) {
-			super(access, 1);
+	public static class CellStorage implements IFluidHandlerItem {
+		private ItemStack container;
+
+		public CellStorage(ItemStack container) {
+			this.container = container;
+		}
+
+		private FluidStack getFluid() {
+			if (!(container.getItem() instanceof CellItem cell) || cell.isEmpty()) {
+				return FluidStack.EMPTY;
+			}
+
+			return new FluidStack(cell.getCellFluid(), FluidType.BUCKET_VOLUME);
 		}
 
 		@Override
-		protected FluidResource getResourceFrom(ItemResource accessResource, int index) {
-			return accessResource.getItem() instanceof CellItem cell ? FluidResource.of(cell.getCellFluid()) : FluidResource.EMPTY;
+		public ItemStack getContainer() {
+			return container;
 		}
 
 		@Override
-		protected int getAmountFrom(ItemResource accessResource, int index) {
-			return getResourceFrom(accessResource, index).isEmpty() ? 0 : FluidType.BUCKET_VOLUME;
+		public int getTanks() {
+			return 1;
 		}
 
 		@Override
-		public boolean isValid(int index, FluidResource resource) {
-			return TRContent.Cells.getCellByFluid(resource.getFluid()) != TRContent.Cells.EMPTY;
+		public FluidStack getFluidInTank(int tank) {
+			return getFluid();
 		}
 
 		@Override
-		protected int getCapacity(int index, FluidResource resource) {
+		public int getTankCapacity(int tank) {
 			return FluidType.BUCKET_VOLUME;
 		}
 
 		@Override
-		protected ItemResource update(ItemResource accessResource, int index, FluidResource newResource, int newAmount) {
-			if (newAmount == 0) {
-				return ItemResource.of(TRContent.Cells.EMPTY);
+		public boolean isFluidValid(int tank, FluidStack stack) {
+			return TRContent.Cells.getCellByFluid(stack.getFluid()) != TRContent.Cells.EMPTY;
+		}
+
+		@Override
+		public int fill(FluidStack resource, FluidAction action) {
+			if (container.getCount() != 1 || !getFluid().isEmpty() || resource.getAmount() < FluidType.BUCKET_VOLUME || !isFluidValid(0, resource)) {
+				return 0;
 			}
-			// empty = refused
-			return newAmount == FluidType.BUCKET_VOLUME ? ItemResource.of(TRContent.Cells.getCellByFluid(newResource.getFluid())) : ItemResource.EMPTY;
+
+			if (action.execute()) {
+				container = TRContent.Cells.getCellByFluid(resource.getFluid()).getStack();
+			}
+
+			return FluidType.BUCKET_VOLUME;
+		}
+
+		@Override
+		public FluidStack drain(FluidStack resource, FluidAction action) {
+			if (!FluidStack.isSameFluidSameComponents(resource, getFluid())) {
+				return FluidStack.EMPTY;
+			}
+
+			return drain(resource.getAmount(), action);
+		}
+
+		@Override
+		public FluidStack drain(int maxDrain, FluidAction action) {
+			FluidStack drained = getFluid();
+
+			if (container.getCount() != 1 || drained.isEmpty() || maxDrain < FluidType.BUCKET_VOLUME) {
+				return FluidStack.EMPTY;
+			}
+
+			if (action.execute()) {
+				container = TRContent.Cells.EMPTY.getStack();
+			}
+
+			return drained;
 		}
 	}
 }

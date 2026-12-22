@@ -1,8 +1,8 @@
 {
     "type": "minecraft:crafting_shapeless",
     "ingredients": [
-        "minecraft:stone",
-        "techreborn:iridium_alloy_plate"
+        { "item": "minecraft:stone" },
+        { "item": "techreborn:iridium_alloy_plate" }
     ],
     "result": {
         "id": "techreborn:iridium_reinforced_stone_storage_block"

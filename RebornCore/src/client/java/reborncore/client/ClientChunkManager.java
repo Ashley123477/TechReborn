@@ -24,16 +24,17 @@
 
 package reborncore.client;
 
+import net.minecraft.util.FastColor;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.MultiBufferSource;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gizmos.Gizmos;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.ARGB;
-import net.minecraft.util.debug.DebugValueAccess;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.network.PacketDistributor;
 import reborncore.common.chunkloading.ChunkLoaderManager;
 import reborncore.common.network.serverbound.ChunkLoaderRequestPayload;
 import java.util.ArrayList;
@@ -50,7 +51,7 @@ public class ClientChunkManager {
 
 	public static void toggleLoadedChunks(BlockPos chunkLoader) {
 		if (loadedChunks.isEmpty()) {
-			ClientPacketDistributor.sendToServer(new ChunkLoaderRequestPayload(chunkLoader));
+			PacketDistributor.sendToServer(new ChunkLoaderRequestPayload(chunkLoader));
 		} else {
 			loadedChunks.clear();
 		}
@@ -66,14 +67,14 @@ public class ClientChunkManager {
 				.anyMatch(loadedChunk -> loadedChunk.world().equals(ChunkLoaderManager.getWorldName(Minecraft.getInstance().level)));
 	}
 
-	public static void render(double camX, double camY, double camZ, DebugValueAccess debugValues, final Frustum frustum, final float partialTicks) {
+	public static void render(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, double camX, double camY, double camZ) {
 		int size = loadedChunks.size();
 		if (size == 0) {
 			return;
 		}
 
 		final Minecraft minecraftClient = Minecraft.getInstance();
-		Identifier worldName = ChunkLoaderManager.getWorldName(minecraftClient.level);
+		ResourceLocation worldName = ChunkLoaderManager.getWorldName(minecraftClient.level);
 		int[] posX = new int[size], posZ = new int[size];
 		int right = 0, startX, startZ, maxX = Integer.MIN_VALUE, minX = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE;
 		for (int i = 0; i < size; i++) {
@@ -94,9 +95,9 @@ public class ClientChunkManager {
 		}
 		size = right;
 
-		int bottom = minecraftClient.level.getMinY();
-		int top = minecraftClient.level.getMaxY() + 1;
-		DrawContext ctx = new DrawContext(bottom, top);
+		int bottom = minecraftClient.level.getMinBuildHeight();
+		int top = minecraftClient.level.getMaxBuildHeight();
+		DrawContext ctx = new DrawContext(poseStack.last(), bufferSource.getBuffer(RenderType.lines()), new Vec3(camX, camY, camZ), bottom, top);
 
 		int chunkSize = 16, middle = chunkSize / 2, end = chunkSize;
 		for (int i = 0; i < size; i++) {
@@ -133,13 +134,17 @@ public class ClientChunkManager {
 			}
 		}
 		ctx.drawHorizontalBlue(top);
+		bufferSource.endBatch(RenderType.lines());
 	}
 
 	static class DrawContext {
-		private static final int RED = ARGB.color(127, 255, 0, 0);
-		private static final int BLUE = ARGB.color(255, 63, 63, 255);
-		private static final int DARK_CYAN = ARGB.color(255, 0, 155, 155);
-		private static final int YELLOW = ARGB.color(255, 255, 255, 0);
+		private static final int RED = FastColor.ARGB32.color(127, 255, 0, 0);
+		private static final int BLUE = FastColor.ARGB32.color(255, 63, 63, 255);
+		private static final int DARK_CYAN = FastColor.ARGB32.color(255, 0, 155, 155);
+		private static final int YELLOW = FastColor.ARGB32.color(255, 255, 255, 0);
+		private final PoseStack.Pose pose;
+		private final VertexConsumer lines;
+		private final Vec3 camera;
 		private final float bottom;
 		private final float top;
 		private float x1 = 0;
@@ -147,7 +152,10 @@ public class ClientChunkManager {
 		private float x2 = 0;
 		private float z2 = 0;
 
-		DrawContext(int bottom, int top) {
+		DrawContext(PoseStack.Pose pose, VertexConsumer lines, Vec3 camera, int bottom, int top) {
+			this.pose = pose;
+			this.lines = lines;
+			this.camera = camera;
 			this.bottom = bottom;
 			this.top = top;
 		}
@@ -164,8 +172,20 @@ public class ClientChunkManager {
 			this.z2 = z2;
 		}
 
+		private void line(Vec3 from, Vec3 to, int color) {
+			final Vec3 normal = to.subtract(from).normalize();
+			vertex(from, normal, color);
+			vertex(to, normal, color);
+		}
+
+		private void vertex(Vec3 position, Vec3 normal, int color) {
+			lines.addVertex(pose, position.subtract(camera).toVector3f())
+				.setColor(color)
+				.setNormal(pose, (float) normal.x(), (float) normal.y(), (float) normal.z());
+		}
+
 		public void drawVertical(int color, float x, float z) {
-			Gizmos.line(new Vec3(x, bottom, z), new Vec3(x, top, z), color);
+			line(new Vec3(x, bottom, z), new Vec3(x, top, z), color);
 		}
 
 		public void drawVerticalRed(int x, int z) {
@@ -185,10 +205,10 @@ public class ClientChunkManager {
 		}
 
 		public void drawHorizontal(int color, float y) {
-			Gizmos.line(new Vec3(x1, y, z1), new Vec3(x1, y, z2), color);
-			Gizmos.line(new Vec3(x1, y, z2), new Vec3(x2, y, z2), color);
-			Gizmos.line(new Vec3(x2, y, z2), new Vec3(x2, y, z1), color);
-			Gizmos.line(new Vec3(x2, y, z1), new Vec3(x1, y, z1), color);
+			line(new Vec3(x1, y, z1), new Vec3(x1, y, z2), color);
+			line(new Vec3(x1, y, z2), new Vec3(x2, y, z2), color);
+			line(new Vec3(x2, y, z2), new Vec3(x2, y, z1), color);
+			line(new Vec3(x2, y, z1), new Vec3(x1, y, z1), color);
 		}
 
 		public void drawHorizontalBlue(int y) {

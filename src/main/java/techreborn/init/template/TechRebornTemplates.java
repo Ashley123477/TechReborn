@@ -24,13 +24,12 @@
 
 package techreborn.init.template;
 
+import net.minecraft.commands.Commands;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.permissions.Permission;
-import net.minecraft.server.permissions.PermissionLevel;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -52,8 +51,8 @@ public class TechRebornTemplates {
 		NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, event -> event.getDispatcher().register(
 				literal("techreborn")
 						.then(literal("template")
-								.requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.ADMINS)))
-								.requires(source -> !FMLEnvironment.isProduction())
+								.requires(source -> source.hasPermission(Commands.LEVEL_ADMINS))
+								.requires(source -> !FMLEnvironment.production)
 								.then(literal("generate")
 										.then(
 												argument("path", greedyString())
