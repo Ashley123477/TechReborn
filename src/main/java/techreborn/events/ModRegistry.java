@@ -40,6 +40,7 @@ import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.fluids.capability.wrappers.FluidBucketWrapper;
 import reborncore.RebornRegistry;
 import reborncore.api.transfer.TransferCapabilities;
 import reborncore.common.powerSystem.RcEnergyTier;
@@ -273,5 +274,6 @@ public class ModRegistry {
 			(blockEntity, side) -> blockEntity instanceof ReactorChamberBlockEntity chamber ? chamber.getSideEnergyStorage(side) : null,
 			TRContent.Machine.REACTOR_CHAMBER.block);
 		event.registerItem(Capabilities.FluidHandler.ITEM, (stack, context) -> new CellItem.CellStorage(stack), TRContent.Cells.values());
+		event.registerItem(Capabilities.FluidHandler.ITEM, (stack, context) -> new FluidBucketWrapper(stack), ModFluids.values());
 	}
 }
