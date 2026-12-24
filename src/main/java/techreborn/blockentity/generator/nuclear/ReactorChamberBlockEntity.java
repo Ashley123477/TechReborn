@@ -143,6 +143,7 @@ public class ReactorChamberBlockEntity extends BlockEntity {
 		this.linkedReactorPos = pos;
 		setChanged();
 		if (level != null) {
+			invalidateCapabilities();
 			level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
 		}
 	}
